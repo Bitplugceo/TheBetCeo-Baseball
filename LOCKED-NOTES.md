@@ -233,3 +233,8 @@ Where: `index.html`
 Before: The shared part that makes room on a full phone was a copy of its own here: it knew baseball's ready copies and not those of American football, and the other engines did not know baseball's.  
 Now: The file is the same in all engines again and knows the ready copies of all of them.  
 Where: `shared/phone-room.js`
+
+**#47 Cloudbet's line first, SportyBet asked less often**  
+Before: SportyBet's copy of a game took the place of Cloudbet's line while it was at most 45 minutes old.  
+Now: By the owner's order of 24 Dec 2026 Cloudbet's line stands before SportyBet's in all five engines, whatever number a game is asked by. The main line is the pair closest to 50/50; where Cloudbet shows no price it is the line it lists first. SportyBet's stored copy gives the games Cloudbet does not list, and for 90 minutes a market Cloudbet does not list. SportyBet is asked for one page every 30 minutes, not every 10, because it refused about every second read. Booking has its own lane and does not wait for it.  
+Where: `worker/cb-fallback.js`
