@@ -1,0 +1,57 @@
+name: Baseball engine tests
+on:
+  push:
+    paths: ["index.html", "engine/**", "worker/**", "shared/**", "tests/**", "tools/**", ".github/workflows/tests.yml"]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: The page carries the current shared files
+        run: node tools/sync-formula.mjs --check
+      - name: Baseball worker (ESPN finals, SportyBet snapshot, ESPN tagging, history, head to head)
+        run: node tests/bz-worker.test.mjs
+      - name: Tracked picks stored and settled by the worker (ESPN finals)
+        run: node tests/picks.test.mjs
+      - name: Automatic learner (rows, settlement, nightly thresholds, change log)
+        run: node tests/learn.test.mjs
+      - name: League trust
+        run: node tests/league-trust.test.mjs
+      - name: Shared SportyBet gate (Baseball + ice hockey take turns)
+        run: node tests/gate-turns.test.mjs
+      - name: Book on SportyBet routes
+        run: node tests/book.test.mjs
+      - name: N/100k usage route
+        run: node tests/usage.test.mjs
+      - name: Lock choice (LOCK-RANK-V1, shared module)
+        run: node tests/lock-rank.test.mjs
+      - name: Cloudbet backup (BZ-CB-FALLBACK-V1)
+        run: node tests/cb-fallback.test.mjs
+      - name: Line history (both bookmakers, final scores, clock)
+        run: node tests/lines.test.mjs
+      - name: Formula, ratings, past seasons and the backtest
+        run: node tests/seasons.test.mjs && node tests/honest.test.mjs && node tests/room.test.mjs && node tests/brain-watch.test.mjs && node tests/slip-book.test.mjs && node tests/own.test.mjs && node tests/money.test.mjs && node tests/locked-notes.test.mjs && node tests/locked-inputs.test.mjs
+  page:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Playwright (Chromium)
+        run: |
+          npm i --no-save playwright@1
+          npx playwright install --with-deps chromium
+      - name: Page tests (six markets, lines without a price, buffer line, results table)
+        run: |
+          node tests/bz-page.test.mjs
+          node tests/noprice-line-page.test.mjs
+          node tests/names-page.test.mjs
+          node tests/buffer-line.test.mjs
+          node tests/results-view.test.mjs
+          node tests/early-settle-page.test.mjs && node tests/one-pick-page.test.mjs && node tests/raid-page.test.mjs && node tests/lock-ended-page.test.mjs && node tests/lock-behaviour-page.test.mjs && node tests/lock-rank-page.test.mjs && node tests/instant-page.test.mjs && node tests/learn-page.test.mjs && node tests/book-page.test.mjs && node tests/app-light-open.test.mjs && node tests/ratings-page.test.mjs
+      - name: A full phone storage costs nothing (and the page tests once more on a full phone)
+        run: node tests/full-phone-page.test.mjs

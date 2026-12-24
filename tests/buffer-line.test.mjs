@@ -1,0 +1,60 @@
+/* No buffer (owner's order of 22 Dec 2026): every pick stands on the bookmaker's main line; only a whole number becomes the .5 line in the pick's favour. Open picks saved
+   one line beside go back to the main line. Synthetic markets only. */
+import { createRequire } from "module"; const require = createRequire(import.meta.url); const { chromium } = require("playwright");
+import path from "path"; import { fileURLToPath } from "url";
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+let pass = 0, fail = 0; const ok = (name, c, extra) => { if (c) pass++; else { fail++; console.log("  FAIL " + name + (extra ? " — " + extra : "")); } };
+const browser = await chromium.launch(); const page = await browser.newPage();
+const errors = []; page.on("pageerror", (e) => errors.push(String(e)));
+await page.route("**/*", (r) => r.request().url().startsWith("file:") ? r.continue() : r.abort());
+await page.goto("file://" + path.join(__dirname, "..", "index.html"));
+await page.waitForTimeout(2500);
+const R = await page.evaluate(() => {
+  const out = {};
+  const mkt = (ln, fav) => ({ id: 258, favourite: fav ? 1 : 0, specifier: "total=" + ln, status: 0, outcomes: [{ id: "12", desc: "Over " + ln, isActive: 1 }, { id: "13", desc: "Under " + ln, isActive: 1 }] });
+  const main = pickMainLine([mkt(73.5), mkt(74.5, 1), mkt(75.5), mkt(76.5)], "ft", "sr:match:1");
+  out.main = main && main.line; out.ladder = main && main.ladder.map((x) => x.line); out.bookOk = !!(main && main.ladder[2].underBook);
+  const calls = [];
+  const decAt = (sideAt) => (x) => { calls.push(x.line); return { p: { pick: sideAt(x.line) + " " + x.line, side: sideAt(x.line), line: x.line }, gated: false }; };
+  const u = bzMainLeg(main, "UNDER", decAt(() => "UNDER")); out.u = u && { line: u.o.line, steps: u.steps, priced: 'price' in u, book: u.o.underBook && u.o.underBook.specifier };
+  const o = bzMainLeg(main, "OVER", decAt(() => "OVER")); out.o = o && { line: o.o.line };
+  const flip = bzMainLeg(main, "UNDER", decAt((l) => l > 75 ? "OVER" : "UNDER")); out.flip = flip;
+  const noplay = bzMainLeg(main, "UNDER", () => ({ p: { pick: "NO PLAY" }, gated: false })); out.noplay = noplay;
+  const gated = bzMainLeg(main, "UNDER", (x) => ({ p: { pick: "UNDER " + x.line, side: "UNDER" }, gated: true })); out.gated = gated;
+  out.single = bzMainLeg(Object.assign({}, main, { ladder: [main.ladder[1]] }), "UNDER", decAt(() => "UNDER"));
+  /* handicap 256: hcp=X is the home handicap, outcomes 1714 home / 1715 away; the line is the home margin -X */
+  const hm = (x, fav) => ({ id: 256, favourite: fav ? 1 : 0, specifier: "hcp=" + x, status: 0, outcomes: [{ id: "1714", desc: "Home (" + x + ")", isActive: 1 }, { id: "1715", desc: "Away (" + (-x) + ")", isActive: 1 }] });
+  const hc = pickMainLine([hm(-1.5), hm(-2.5, 1), hm(-3.5)], "hcp", "sr:match:1", { homeTeamName: "A", awayTeamName: "B" });
+  out.hcp = hc && { line: hc.line, ladder: hc.ladder.map((x) => x.line), home: hc.overBook.outcomeId, away: hc.underBook.outcomeId, text: bzPickText("hcp", "OVER", hc.line) + " / " + bzPickText("hcp", "UNDER", hc.line), box: bzLineBoxValue("hcp", hc.line) };
+  const hb = bzMainLeg(hc, "UNDER", decAt(() => "UNDER")); out.hb = hb;
+  /* whole-number lines: the pick gets the half point in its own favour, a safer line never stops on a whole number */
+  const leg = (b) => b && [b.o.line, b.o.overBook.specifier, b.o.underBook.specifier, b.steps].join(" ");
+  const w = pickMainLine([mkt(7), mkt(7.5), mkt(8, 1), mkt(8.5), mkt(9)], "ft", "sr:match:1"), one = pickMainLine([mkt(8, 1)], "ft", "sr:match:1"), next = pickMainLine([mkt(8.5, 1), mkt(9), mkt(10)], "ft", "sr:match:1");
+  out.wU = leg(bzMainLeg(w, "UNDER", decAt(() => "UNDER"))); out.wO = leg(bzMainLeg(w, "OVER", decAt(() => "OVER"))); out.oneU = leg(bzMainLeg(one, "UNDER", decAt(() => "UNDER"))); out.nextU = leg(bzMainLeg(next, "UNDER", decAt(() => "UNDER")));
+  const wh = pickMainLine([hm(-2, 1), hm(-3)], "hcp", "sr:match:1", { homeTeamName: "A", awayTeamName: "B" }), hA = bzMainLeg(wh, "OVER", decAt(() => "OVER")), hB = bzMainLeg(wh, "UNDER", decAt((l) => l > 3 ? "OVER" : "UNDER"));
+  out.hA = hA && bzPickText("hcp", "OVER", hA.o.line) + " " + hA.o.overBook.specifier; out.hB = hB && bzPickText("hcp", "UNDER", hB.o.line) + " " + hB.o.underBook.specifier;
+  out.typed = leg(bzMainLeg({ line: 8 }, "UNDER", decAt(() => "UNDER"), true) ? Object.assign({ steps: 0 }, { o: { line: bzMainLeg({ line: 8 }, "UNDER", decAt(() => "UNDER"), true).o.line, overBook: { specifier: "" }, underBook: { specifier: "" } } }) : null);
+  const none = bzMainLeg(one, "UNDER", (x) => ({ p: { pick: Number.isInteger(x.line) ? "UNDER 8" : "NO PLAY", side: "UNDER", line: x.line }, gated: false })); out.none = none && none.dec.p.pick + " " + none.o.line;
+  out.untouched = bzMainLeg({ line: 8.5, ladder: null }, "UNDER", decAt(() => "UNDER"), true);
+  const H = 36e5, now = Date.now(), pk = (sig, x) => Object.assign({ signature: sig, eventId: sig, marketKey: "ft", side: "OVER", line: 6.5, midLine: 8.5, pick: "OVER 6.5", grade: "A", prob: 0.8, proj: 10.5, edge: 4, eventDate: now + H, resultStatus: "pending", synced: true, bufferSteps: 1 }, x || {});
+  const keep = g_tracker; g_tracker = { picks: [pk("a"), pk("b", { eventDate: now - H }), pk("c", { line: 7.5, midLine: 8 }), pk("d", { resultStatus: "win" }), pk("e", { side: "UNDER", line: 11, midLine: 8, proj: 5.5, edge: -5.5, prob: 0.8 })] };
+  out.fixed = bzMainLineOnly(); out.second = bzMainLineOnly(); out.picks = g_tracker.picks.map((p) => [p.pick, p.line, p.grade, p.prob, p.edge, p.synced, p.lineCorrected ? p.lineCorrected.from : null]); g_tracker = keep;
+  return out;
+});
+ok("UNDER 8 becomes UNDER 8.5, OVER 8 becomes OVER 7.5, with the bookmaker's own listed lines", R.wU === "8.5 total=8.5 total=8.5 0" && R.wO === "7.5 total=7.5 total=7.5 0", R.wU + " | " + R.wO);
+ok("a single whole-number line still becomes the .5 line", R.oneU === "8.5 total=8.5 total=8.5 0", R.oneU);
+ok("a .5 main line stays, whatever else is listed", R.u === null && R.o === null && R.hb === null && R.single === null && !R.nextU, JSON.stringify([R.u, R.o, R.hb, R.single, R.nextU]));
+ok("a -2 handicap: home -1.5, away +2.5", R.hA === "HOME -1.5 hcp=-1.5" && R.hB === "AWAY +2.5 hcp=-2.5", R.hA + " | " + R.hB);
+ok("a typed whole number follows the same rule, a typed .5 line stays", /^8\.5 /.test(R.typed) && R.untouched === null, R.typed);
+ok("when nothing plays at the .5 line nothing is played, never the whole number", R.none === "NO PLAY 8.5", R.none);
+ok("handicap main line is the home margin", R.hcp && R.hcp.line === 2.5 && JSON.stringify(R.hcp.ladder) === "[1.5,2.5,3.5]" && R.hcp.home === "1714" && R.hcp.away === "1715", JSON.stringify(R.hcp));
+ok("handicap pick text and box", R.hcp && R.hcp.text === "HOME -2.5 / AWAY +2.5" && R.hcp.box === "-2.5", JSON.stringify(R.hcp));
+ok("main line is the marked one", R.main === 74.5, String(R.main));
+ok("ladder keeps every open line", JSON.stringify(R.ladder) === "[73.5,74.5,75.5,76.5]", JSON.stringify(R.ladder));
+ok("ladder lines carry booking selections", R.bookOk);
+ok("open picks go back to the main line with the chance they had there", R.fixed === 2 && JSON.stringify(R.picks[0].slice(0, 3).concat(R.picks[0].slice(4))) === '["OVER 8.5",8.5,"A",2,false,6.5]' && R.picks[0][3] < 0.8 && R.picks[0][3] > 0.5 && R.picks[4][0] === "UNDER 8.5" && R.picks[4][4] === -3 && R.picks[4][3] < 0.8, JSON.stringify(R.picks));
+ok("started and finished games and .5 steps stay, a second pass changes nothing", R.second === 0 && [1, 2, 3].every((i) => R.picks[i][5] === true && R.picks[i][6] === null), JSON.stringify(R.picks));
+ok("no page errors", errors.length === 0, errors.join(" | "));
+await browser.close();
+console.log((fail ? "FAIL" : "PASS") + " baseball buffer-line: " + pass + " passed, " + fail + " failed");
+process.exit(fail ? 1 : 0);

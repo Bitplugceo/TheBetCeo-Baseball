@@ -1,12 +1,41 @@
 # TheBetCeo Baseball
 
-A new engine in the style of the other four. Status: past games collected and tested; the app and the worker are not built yet.
+The baseball engine, with the same app as the other four. MLB, six markets: Total Runs, First 5 Innings, Home Team Runs, Away Team Runs, Run Line, Winner.
 
-| Step | Command |
+**Every market starts on No Play.** A market opens by itself once at least 300 of its picks have earned a clear profit (more than twice its uncertainty) at real prices, on past seasons or in the engine's own finished predictions. It closes again by itself when that is no longer so. Results so far: [docs/BACKTEST-1.md](docs/BACKTEST-1.md).
+
+## How a prediction is made
+
+1. Both starting pitchers, the bats, the line-up, the relief pitchers and how tired they are, the ground and the league's level give our own runs for each side (`tools/ratings-core.mjs`).
+2. The bookmaker's line and his fair chance (his margin taken out) are the start. Our number moves them only as far as past games have shown our difference to be real (`shared/bz-formula.js`).
+3. The edge is our win chance less the bookmaker's fair chance. No price is asked for.
+4. A game waits until both starting pitchers are named.
+
+## Setting it up
+
+In the settings of this repository, under Secrets and variables, Actions:
+
+| Secret | What |
 |---|---|
-| Collect past MLB seasons (ESPN, about 15,000 games) | `node tools/mlb-games.mjs data/mlb 2021 2022 2023 2024 2025 2026` |
-| What was known before each game | `python3 research/features.py` |
-| Our numbers against the bookmakers' | `python3 research/backtest.py` |
-| Do the odds move toward our number? | `python3 research/line-moves.py` |
+| `CLOUDFLARE_API_TOKEN` | A token of the Cloudflare account that also runs the tennis engine: Workers, R2 storage, Account Analytics (read) |
+| `CLOUDFLARE_ACCOUNT_ID` | The ID of that account |
+| `ENGINE_PIN` | The PIN of the app, 4 to 8 digits |
+| `CLOUDBET_API_KEY` | Not needed; a second source of lines |
 
-Needs Node 22 and Python with pandas, scipy, scikit-learn and statsmodels. Results: [docs/BACKTEST-1.md](docs/BACKTEST-1.md).
+Then GitHub Pages: deploy from the branch `main`. The server is put up, the past seasons are read and the ratings are made without any further step; without the secrets the jobs do nothing.
+
+## Limits
+
+The account's 100,000 free requests a day are shared with tennis: the server's own jobs stop at 90,000, and everything heavy runs on GitHub and goes straight to the storage. SportyBet is asked only through the tennis engine's gate, one request at a time for all engines on it.
+
+## Jobs
+
+| Job | When | What |
+|---|---|---|
+| `deploy-bz-worker.yml` | after a change | tests, then the server |
+| `clock.yml` | every hour | ratings of the coming games; starts what is late |
+| `shadow-run.yml` | every hour | predictions of every game, for the learner |
+| `backtest.yml` | every day | new results, the past seasons played again, the markets' profit |
+| `tests.yml` | after a change | all tests |
+
+Node 22. `for f in tests/*.test.mjs; do node $f; done`. The first study (Python) is in `research/`.

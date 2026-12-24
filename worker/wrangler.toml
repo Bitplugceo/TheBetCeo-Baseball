@@ -1,0 +1,17 @@
+name = "thebetceo-baseball"
+main = "bz-worker.js"
+compatibility_date = "2026-12-05"
+workers_dev = true
+
+[[r2_buckets]]
+binding = "BZ_BUCKET"
+bucket_name = "thebetceo-baseball"
+
+# The tennis worker's door to SportyBet, in the same account. This worker has none of its own.
+[[durable_objects.bindings]]
+name = "SB_SHARED_GATE"
+class_name = "SbGate"
+script_name = "thebetceo-tennis"
+
+[triggers]
+crons = ["*/5 * * * *"]
