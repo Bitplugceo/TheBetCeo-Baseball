@@ -84,9 +84,9 @@
   }
 
   /* Design: What plays. A pick needs a chance that is better than the bookmaker's fair one by more than his margin: one twentieth more of it (52.5% where
-     he says 50%, 42% where he says 40%), in Strong mode 8% more. No price is asked for anywhere. Where our number stands more than `cap` runs from the
+     he says 50%, 42% where he says 40%). No price is asked for anywhere. Where our number stands more than `cap` runs from the
      bookmaker's, he knows something that we do not (a changed pitcher, another game), and nothing plays. */
-  var PLAY = { from: 0.525, strong: 0.54, cap: 3 };
+  var PLAY = { from: 0.525, cap: 3 };
   /* Design: All six markets play (the owner's order of 24 December 2026), although no market had proved a profit on past games by then. The past seasons and the engine's own
      finished predictions are gone through again every day (tools/ratings-job.mjs), and a market whose picks have clearly lost money stops by itself. */
   var OPEN = { mlb: { ft: 1, h1: 1, tth: 1, tta: 1, hcp: 1, ml: 1 } };

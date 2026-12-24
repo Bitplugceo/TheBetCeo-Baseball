@@ -11,11 +11,13 @@ export const LEARN_SETTLE_AFTER_MS = 3 * 3600e3, LEARN_SETTLE_DAYS = 9, LEARN_VO
 const key = (d) => "learn/" + d + ".json";
 const num = (v) => (v === null || v === undefined || v === "" ? NaN : Number(v));
 
+/* the amount of data behind a prediction: [tier, meetings] of shared/data-quality.js */
+export function cleanDq(d) { return Array.isArray(d) && ["full", "thin", "insufficient"].includes(d[0]) ? [d[0], d[1] ? 1 : 0] : null; }
 export function cleanFinal(f) {
   if (!f || typeof f !== "object" || !Number.isFinite(num(f.line))) return null;
   const n3 = (v) => (Number.isFinite(num(v)) ? Math.round(num(v) * 1000) / 1000 : null), h = f.h2h && typeof f.h2h === "object" ? f.h2h : null;
-  return { pick: f.pick === true, grade: ["A", "B", "C"].includes(f.grade) ? f.grade : "", side: f.side === "OVER" || f.side === "UNDER" ? f.side : "", line: num(f.line), edge: n3(f.edge), p: n3(f.p), push: n3(f.push),
-    why: String(f.why || "").slice(0, 240), h2h: h ? { status: String(h.status || "").slice(0, 16), support: n3(h.support), n: n3(h.n), required: n3(h.required) } : null };
+  return { pick: f.pick === true, grade: ["A", "B", "C"].includes(f.grade) ? f.grade : "", side: f.side === "OVER" || f.side === "UNDER" ? f.side : "", line: num(f.line), edge: n3(f.edge), p: n3(f.p), push: n3(f.push), reach: Array.isArray(f.reach) && f.reach.length === 2 && f.reach.every(Number.isFinite) ? f.reach : null, dq: cleanDq(f.dq),
+    why: String(f.why || "").slice(0, 240), h2h: h ? { status: String(h.status || "").slice(0, 16), support: n3(h.support), n: n3(h.n), required: n3(h.required) } : null, form: f.form && typeof f.form === "object" ? { status: String(f.form.status || "").slice(0, 16), text: String(f.form.text || "").slice(0, 120) } : null };
 }
 export function cleanLearnRow(x, now) {
   if (!x || typeof x !== "object") return null;
@@ -30,7 +32,7 @@ export function cleanLearnRow(x, now) {
   return { id, mk, t, line, edge: Math.round(edge * 100) / 100, need: Math.round(need * 1000) / 1000, thr: Math.round(thr * 1000) / 1000, base: Math.round(base * 1000) / 1000,
     proj: Number.isFinite(proj) ? Math.round(proj * 10) / 10 : null, side: edge > 0 ? "OVER" : "UNDER", play: x.play === true, use: x.use !== false, shut: x.shut === true,
     q: qp, lg: String(x.lg || "").slice(0, 80), lk, espnId, hid,
-    mode: ["normal", "hard", "strong"].includes(x.mode) ? x.mode : "", mv: String(x.mv || "").slice(0, 80), src: x.src === "shadow" ? "shadow" : String(x.src || "").slice(0, 12), at, fin: cleanFinal(x.fin) };
+    mode: /^[a-z0-9-]{1,24}$/.test(String(x.mode || "")) ? String(x.mode) : "", mv: String(x.mv || "").slice(0, 80), src: x.src === "shadow" ? "shadow" : String(x.src || "").slice(0, 12), at, fin: cleanFinal(x.fin) };
 }
 export async function learnPost(request, env, now) {
   now = now || Date.now();

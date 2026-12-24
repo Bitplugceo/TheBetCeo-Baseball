@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       what:
+        # LOCKED NOTE #30: fixed for good, do not review or change. See LOCKED-NOTES.md.
         description: "fill (read the past seasons), replay (play the past seasons again), rate (the numbers of the coming games), own (the saved predictions at the real prices), seen (what the line recorder has waiting, only reads), room (requests and storage used, only reads) or daily (fill, replay, own, rate and room)"
         required: false
         default: "daily"

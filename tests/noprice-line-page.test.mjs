@@ -28,7 +28,7 @@ const R = await page.evaluate((markets) => {
   const bare = [7.5, 8.5, 9.5].map((x) => ({ id: "258", specifier: "total=" + x, status: 2, outcomes: [{ id: "12", isActive: 0, desc: "Over " + x }, { id: "13", isActive: 0, desc: "Under " + x }] }));
   const mid = pickMainLine(bare, "ft", "sr:match:1", ev);
   const noIds = pickMainLine([{ id: "258", specifier: "total=7.5", status: 2, outcomes: [{ desc: "Over 7.5" }, { desc: "Under 7.5" }] }], "ft", "sr:match:1", ev);
-  localStorage.setItem(BZ_PRED_MODE_KEY, "normal");
+  engineRule.setMode("normal");
   const res = bzPredictLegs({ lg: BZ_LEAGUES.mlb, gH: games(6, 3), gA: games(3, 5), ns: false, odds: Object.assign({ verified: true, fetchedAt: now }, L5), h2h: [0, 1, 2].map((i) => ({ eventId: "m" + i, t: now - (i + 1) * 200 * day, home: 7, away: 5, h1Home: 4, h1Away: 2, ft: 12 + i, h1: 6, tth: 7, tta: 5, hcp: 2, ml: 2 })), rating: { t: 11.8, d: 1.5, n: 9, lk: "mlb", trust: { mlb: { t: [0.3, 0.3], d: [0.6, 0.6] }, part: 0 }, open: { mlb: { ft: 1, h1: 1, tth: 1, tta: 1, hcp: 1, ml: 1 } } }, fixture: null, manual: false, learn: false, src: "test" });
   const rows = res.rows.map((p) => ({ mk: p.marketKey, pick: p.pick, line: p.line, mid: p.midLine, priced: Object.keys(p).some((k) => /odds|price|^ev$/i.test(k)), book: p.book && [p.book.marketId, p.book.specifier, p.book.outcomeId].join("|") }));
   return { lines, mx: mx && { line: mx.line }, mid: mid && mid.line, noIds, bookable: bzLineBookable(L5.ft), rows };

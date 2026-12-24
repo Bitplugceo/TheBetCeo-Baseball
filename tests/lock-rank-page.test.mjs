@@ -21,7 +21,6 @@ const R = await page.evaluate(() => {
   const L5 = bzLinesFromMarkets(markets, "sr:match:900", ev);
   const odds = Object.assign({ verified: true, fetchedAt: now }, L5);
   const h2h = [0, 1, 2].map((i) => ({ eventId: "m" + i, t: now - (i + 1) * 200 * day, home: 6, away: 2, h1Home: 3, h1Away: 1, ft: 8 + i, h1: 4, tth: 6, tta: 2, hcp: 4, ml: 4 }));
-  localStorage.setItem(BZ_PRED_MODE_KEY, "hard");
   const res = bzPredictLegs({ lg: BZ_LEAGUES.mlb, gH, gA, ns: false, odds, h2h, rating: { t: 11, d: 3.3, n: 9, lk: "mlb", trust: { mlb: { t: [0.3, 0.3], d: [0.6, 0.6] }, part: 0 }, open: { mlb: { ft: 1, h1: 1, tth: 1, tta: 1, hcp: 1, ml: 1 } } }, fixture: null, manual: false, learn: false, src: "test" });
   const play = res.rows.find((p) => p.pick !== "NO PLAY");
   if (!play) return { err: "no play produced" };

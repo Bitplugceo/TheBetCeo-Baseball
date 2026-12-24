@@ -172,7 +172,7 @@ export function gamesOf(finals, tids, before) {
   return (finals || []).filter((r) => validFinal(r) && r.t < before && (want.has(r.h.id) || want.has(r.a.id)));
 }
 
-export const H2H_MAX = 5, H2H_SEASONS = 2;
+export const H2H_MAX = 10, H2H_SEASONS = 2;
 const seasonOf = (ms) => { const d = new Date(ms); return d.getUTCFullYear(); };
 async function cachedJson(url, ttlS, fetchImpl) {
   const cache = typeof caches !== "undefined" && caches.default ? caches.default : null, ck = new Request("https://bz-espn-cache.local/" + encodeURIComponent(url));

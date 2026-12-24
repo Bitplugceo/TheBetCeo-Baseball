@@ -4,6 +4,8 @@ The baseball engine, with the same app as the other four. MLB, six markets: Tota
 
 **All six markets play.** On past seasons no market has proved a profit yet ([docs/BACKTEST-1.md](docs/BACKTEST-1.md)). One whose picks have clearly lost money (at least 300 of them, a loss of more than twice its uncertainty) stops by itself.
 
+**Hard and Normal.** The page always starts in Hard: a pick stays only when the meetings and the last ten games both back it with 60%. Without meetings the last ten games decide alone. Normal only shows both checks.
+
 **It sleeps without games.** Two days after the last MLB game the server and the jobs stop working, and they start again by themselves two to three days before the next one. Spring games do not count.
 
 ## How a prediction is made
