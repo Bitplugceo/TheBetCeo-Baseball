@@ -1,0 +1,30 @@
+name: Sport check (only reads, by hand)
+
+# A look at what Cloudbet offers for sports that have no engine yet. It stores nothing and prints totals only.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Count games and markets
+        env: { KEY: "${{ secrets.CLOUDBET_API_KEY }}" }
+        run: |
+          cat > look.mjs <<'JS'
+          const B = "https://sports-api.cloudbet.com/pub/v2/odds", key = String(process.env.KEY || "").trim(), rest = (ms) => new Promise((r) => setTimeout(r, ms));
+          const get = async (p) => { await rest(700); const r = await fetch(B + p, { headers: { "X-API-Key": key, accept: "application/json" }, signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error("Cloudbet answered " + r.status); return r.json(); };
+          const all = (await get("/sports")).sports || []; console.log("Sports: " + all.map((s) => s.key + " " + (s.eventCount ?? "?")).join(", "));
+          for (const want of [/^darts$/, /^volleyball$/, /^table.tennis$/, /^handball$/, /^snooker$/, /^cricket$/, /^rugby.league$/, /^rugby.union$/, /^badminton$/]) { const sp = all.find((s) => want.test(s.key)); if (!sp) { console.log("\n## " + want.source + ": not offered"); continue; }
+            try { const S = await get("/sports/" + sp.key), list = (S.categories || []).flatMap((c) => (c.competitions || []).map((x) => ({ key: x.key, name: c.name + " - " + x.name, n: Number(x.eventCount) || 0 }))).filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
+              console.log("\n## " + sp.key + ": " + list.length + " competitions, " + list.reduce((s, x) => s + x.n, 0) + " entries. " + list.slice(0, 8).map((x) => x.name + " " + x.n).join("; "));
+              const M = {}, days = {}; let games = 0, open = 0;
+              for (const c of list.slice(0, 8)) for (const e of (await get("/competitions/" + c.key)).events || []) { if (!e.home || !e.away) continue; games++; const day = String(e.cutoffTime || "").slice(5, 10); days[day] = (days[day] || 0) + 1; const ks = Object.keys(e.markets || {}); if (ks.length) open++; for (const k of ks) M[k] = (M[k] || 0) + 1; }
+              console.log("games " + games + ", with odds " + open + "; days: " + Object.entries(days).sort().slice(0, 8).map(([d, n]) => d + " " + n).join(", ")); console.log("markets: " + Object.entries(M).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, n]) => k + " " + n).join(", "));
+            } catch (e) { console.log(sp.key + ": " + e.message); } }
+          JS
+          node look.mjs
