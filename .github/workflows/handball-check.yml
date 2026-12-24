@@ -1,0 +1,28 @@
+name: Handball check (only reads, by hand)
+
+# A look at what Cloudbet offers for handball before anything is built. It stores nothing and prints totals only.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Count games and markets
+        env: { KEY: "${{ secrets.CLOUDBET_API_KEY }}" }
+        run: |
+          cat > look.mjs <<'JS'
+          const B = "https://sports-api.cloudbet.com/pub/v2/odds", key = String(process.env.KEY || "").trim(), rest = (ms) => new Promise((r) => setTimeout(r, ms));
+          const get = async (p) => { await rest(700); const r = await fetch(B + p, { headers: { "X-API-Key": key, accept: "application/json" }, signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error("Cloudbet answered " + r.status); return r.json(); };
+          const S = await get("/sports/handball"), list = (S.categories || []).flatMap((c) => (c.competitions || []).map((x) => ({ key: x.key, name: c.name + " - " + x.name, n: Number(x.eventCount) || 0 }))).filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
+          console.log("Competitions with games: " + list.length + ", games: " + list.reduce((s, x) => s + x.n, 0)); list.slice(0, 40).forEach((x) => console.log("  " + x.name + ": " + x.n));
+          const M = {}, days = {}; let games = 0, open = 0;
+          for (const c of list.slice(0, 15)) { const d = await get("/competitions/" + c.key); for (const e of d.events || []) { if (!e.home || !e.away) continue; games++; const day = String(e.cutoffTime || "").slice(0, 10); days[day] = (days[day] || 0) + 1; const ks = Object.keys(e.markets || {}); if (ks.length) open++; for (const k of ks) { const subs = Object.values(e.markets[k].submarkets || {}), lines = new Set(subs.flatMap((s) => (s.selections || []).map((x) => x.params))).size; const m = M[k] = M[k] || { games: 0, lines: 0 }; m.games++; m.lines += lines; } } }
+          console.log("Looked into " + games + " games, " + open + " with open markets"); Object.entries(M).sort((a, b) => b[1].games - a[1].games).forEach(([k, m]) => console.log("  " + k + ": " + m.games + " games, " + (m.lines / m.games).toFixed(1) + " lines each"));
+          console.log("Days: " + Object.entries(days).sort().slice(0, 20).map(([d, n]) => d + " " + n).join(", "));
+          JS
+          node look.mjs
