@@ -223,3 +223,13 @@ Where: `CLAUDE.md`
 Before: Tracked Picks drew every saved pick at once, so the page would get slower with every week of a season.  
 Now: 50 picks are drawn at a time and Load More brings 50 more, as in basketball. Every pick that is still open is always drawn.  
 Where: `index.html`
+
+**#45 Settling a pick as soon as its market is decided**  
+Before: Every pick waited for the end of the whole game, also one on the first five innings and one whose line was already passed.  
+Now: Tracked Picks settles a pick while the game runs, as soon as it is decided: the line is passed (OVER has won, UNDER has lost: game, team, first five innings) or the first five innings are over. A run line and a winner wait for the final. Two looks at the live score a minute apart must say the same, and the second look comes just when the minute is over; only a part that has ended, with runs in a later inning and all innings adding up, counts at the first look. A pick settled this way is followed to the end: when a run is taken back it is open again after two looks, and the final checks it once more. During a rain delay nothing is settled, and a game stopped before the ninth inning still gives its totals back. The score so far is only shown, nothing learns from it. shared/decided.js holds the rule, the same in all engines.  
+Where: `index.html`
+
+**#46 The full-phone helper knows every engine**  
+Before: The shared part that makes room on a full phone was a copy of its own here: it knew baseball's ready copies and not those of American football, and the other engines did not know baseball's.  
+Now: The file is the same in all engines again and knows the ready copies of all of them.  
+Where: `shared/phone-room.js`
