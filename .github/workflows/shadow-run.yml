@@ -19,7 +19,7 @@ concurrency: { group: shadow-run, cancel-in-progress: false }
 
 jobs:
   ready:
-    # until the owner has saved the Cloudflare keys and the PIN there is no server to run against
+    # without the Cloudflare keys there is no server to run against; a server that is there and does not answer is a fault
     runs-on: ubuntu-latest
     outputs: { go: "${{ steps.x.outputs.go == '1' && steps.season.outputs.awake || '0' }}" }
     steps:
@@ -27,7 +27,10 @@ jobs:
       - id: x
         env: { K: "${{ secrets.CLOUDFLARE_API_TOKEN }}" }
         run: |
-          if [ -n "$K" ] && [ "$(curl -s -o /dev/null -w '%{http_code}' https://thebetceo-baseball.dianatiaseca6.workers.dev/health)" = "200" ]; then echo "go=1" >> "$GITHUB_OUTPUT"; else echo "the server is not there yet: nothing to do"; fi
+          if [ -z "$K" ]; then echo "no Cloudflare key saved: nothing to do"; exit 0; fi
+          C=""; for i in 1 2 3; do C="$(curl -s -m 20 -o /dev/null -w '%{http_code}' https://thebetceo-baseball.dianatiaseca6.workers.dev/health || true)"; [ "$C" = "200" ] && break; [ "$i" = "3" ] || sleep "${RETRY_S:-10}"; done
+          if [ "$C" != "200" ]; then echo "::error::the server does not answer (HTTP $C), so no game can be predicted"; exit 1; fi
+          echo "go=1" >> "$GITHUB_OUTPUT"
       - name: Is there a game in the next two days?
         id: season
         run: node tools/season-now.mjs 48 0

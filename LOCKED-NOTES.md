@@ -463,3 +463,8 @@ Where: `index.html`
 Before: A run that predicted games and could save none of them, or one in which every game broke, ended green.  
 Now: It ends red with the reason. A quiet day and a dry run stay green, and the next run starts in every case.  
 Where: `tools/run-end.js`
+
+**#93 A server that does not answer is a fault**  
+Before: The check before a run said there was nothing to do when the server was down, and ended green. Only baseball has this check.  
+Now: It asks three times, then ends red. Without a key and out of season it still ends quietly.  
+Where: `.github/workflows/shadow-run.yml`

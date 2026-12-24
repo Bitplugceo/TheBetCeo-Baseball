@@ -1001,5 +1001,15 @@
   "has": [
    "function runFault(r)"
   ]
+ },
+ {
+  "n": 93,
+  "title": "A server that does not answer is a fault",
+  "was": "The check before a run said there was nothing to do when the server was down, and ended green. Only baseball has this check.",
+  "now": "It asks three times, then ends red. Without a key and out of season it still ends quietly.",
+  "file": ".github/workflows/shadow-run.yml",
+  "has": [
+   "::error::the server does not answer"
+  ]
  }
 ]
