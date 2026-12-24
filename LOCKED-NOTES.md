@@ -238,3 +238,223 @@ Where: `shared/phone-room.js`
 Before: SportyBet's copy of a game took the place of Cloudbet's line while it was at most 45 minutes old.  
 Now: By the owner's order of 24 Dec 2026 Cloudbet's line stands before SportyBet's in all five engines, whatever number a game is asked by. The main line is the pair closest to 50/50; where Cloudbet shows no price it is the line it lists first. SportyBet's stored copy gives the games Cloudbet does not list, and for 90 minutes a market Cloudbet does not list. SportyBet is asked for one page every 30 minutes, not every 10, because it refused about every second read. Booking has its own lane and does not wait for it.  
 Where: `worker/cb-fallback.js`
+
+**#48 A pick shows one line, the one that is bet on**  
+Before: A handicap on the away team showed two lines ("Beta +3.5 -3.5") in the table, the slip and the booked codes.  
+Now: Slip, booked codes and tables show the line once, from the side that was picked. Basketball already did.  
+Where: `index.html`
+
+**#49 "Parlay legs" decides how many games the slip holds**  
+Before: The number could be set, but the slip always held every game of the table.  
+Now: The slip (book, copy, check) takes that many games from the top of the table. The split and random codes still use all of them. Basketball already did.  
+Where: `index.html`
+
+**#50 "Rank by Kickoff" sorts the table**  
+Before: The setting lit up and was saved, but the order of the table did not change.  
+Now: Kickoff puts the games in the order of their start, Strongest by their chance, and the choice is kept. Basketball already did.  
+Where: `index.html`
+
+**#51 The meeting boxes count to ten**  
+Before: Up to ten meetings are read and used, but the label counted to five.  
+Now: The label of every meeting box counts to ten, as in basketball.  
+Where: `index.html`
+
+**#52 No code of other sports in the notifications**  
+Before: The script held the parts by which basketball and ice hockey send their open picks to the server; here they were switched off for good and could never run.  
+Now: They are gone. This engine's server settles the picks it holds itself and sends the notification.  
+Where: `index.html`
+
+**#53 The lock ranking holds only rules that are used**  
+Before: It had a bonus for markets that beat the closing line, but this engine never gave it a closing line, so the bonus was always zero.  
+Now: The part is gone; the choice of the lock is the same. Basketball and ice hockey do have closing lines there and keep it.  
+Where: `index.html`
+
+**#54 Every setting in the list has an effect**  
+Before: A loading time was written down in the settings and read by nobody.  
+Now: It is gone.  
+Where: `index.html`
+
+**#55 The lock script that is tested is the one that runs**  
+Before: The test of the PIN screen loads a copy of the lock script, and nobody compared the copy with the page. In tennis the two had come apart: the page keeps the refresh button on the PIN screen, the copy did not.  
+Now: The test fails as soon as page and copy differ. Basketball tests its lock in the page itself.  
+Where: `tools/engine-lock.client.js`
+
+**#56 Rule, projection and boxes count the same meetings**  
+Before: In basketball and ice hockey the rule counted fewer meetings than the boxes show; here it was looked at too.  
+Now: All count the same meetings: the newest ten the server hands out, the ones in the boxes. There is no season limit in the page.  
+Where: `index.html`
+
+**#57 The debug log keeps its place and its button keeps its name**  
+Before: The open log jumped to the top with every new line, and a second tap on Copy left the button on COPIED!.  
+Now: The log stays where you scrolled to, and the button always goes back to Copy Log.  
+Where: `index.html`
+
+**#58 Every test runs by itself**  
+Before: Some tests stood in the repository and no job ever started them.  
+Now: Every test is started by a job, and a test looks for one that is forgotten.  
+Where: `tests/owner-rules.test.mjs`
+
+**#59 A pick deleted on one phone is gone on every phone**  
+Before: A deleted pick stayed on the server and on the other phones, and came back.  
+Now: The deletion goes to the server, waits when the phone is offline, and every phone drops the pick. Only a pick made by hand after it is a new one.  
+Where: `worker/picks.js`
+
+**#60 A result typed in by hand reaches the server**  
+Before: A result settled by hand stayed on that phone only.  
+Now: It is sent to the server like any other change, and taken back when it is taken back.  
+Where: `worker/picks.js`
+
+**#61 A bet stands once the game has begun**  
+Before: A later copy could put another line or side on a pick whose game had begun or was settled, and open it again.  
+Now: From the start of the game on, line and side stay; a settled pick keeps its result.  
+Where: `worker/picks.js`
+
+**#62 Whole-number lines in the learners**  
+Before: The pick is played half a point better than a whole-number line, but the learners graded the whole number, so a win counted as a push.  
+Now: The learners grade the line that is played.  
+Where: `worker/learn.js`
+
+**#63 The health view looks at the newest picks**  
+Before: The score of the last 200 picks was taken from any 200 picks.  
+Now: It is taken from the 200 newest.  
+Where: `index.html`
+
+**#64 One wording for a booking that stops**  
+Before: A daily limit of the engine itself and a full queue were told as SportyBet's fault or as a raw code, and a late answer as a text of the browser.  
+Now: The reason is told in plain words from one shared place, the same in every engine; a late answer says that the code is not known.  
+Where: `shared/slip-book.js`
+
+**#65 One code holds at most 50 games**  
+Before: A slip of more than 50 games failed with a raw code after all games had been checked.  
+Now: The page says so before anything is sent and names Split into codes.  
+Where: `shared/slip-book.js`
+
+**#66 One booking at a time**  
+Before: The Book button was made anew when the list changed, so a second tap could book the same slip twice.  
+Now: The running booking is remembered, not the button.  
+Where: `index.html`
+
+**#67 The refresh button tells the truth**  
+Before: Without a connection it loaded the old copy again without a word.  
+Now: It stays on the page and says that the newest version could not be fetched.  
+Where: `index.html`
+
+**#68 Every window keeps its place**  
+Before: After a window over another one was closed, the one below jumped to the top.  
+Now: Each window comes back at the place where it was left.  
+Where: `index.html`
+
+**#69 Tomorrow can be tapped**  
+Before: The day menu of Auto Parlay lay behind the status line.  
+Now: The bar with the menu lies above it.  
+Where: `index.html`
+
+**#70 CUSTOM has room**  
+Before: CUSTOM stood so close under the button above it that a tap pressed that one.  
+Now: There is room around it.  
+Where: `index.html`
+
+**#71 No style that nothing uses**  
+Before: Styles of parts that are gone were loaded by every phone.  
+Now: They are deleted, and a test looks for new ones.  
+Where: `tests/windows-page.test.mjs`
+
+**#72 No test can fail unseen**  
+Before: Tests joined with && in the middle of a script could fail while the run stayed green.  
+Now: Every test stands on a line of its own, and a test looks for joined ones.  
+Where: `tests/owner-rules.test.mjs`
+
+**#73 The hourly backup run comes when it is needed**  
+Before: When GitHub answered its question with an error, the backup run stayed away.  
+Now: No answer counts as nobody running, and it works.  
+Where: `.github/workflows/clock.yml`
+
+**#74 The log and the red button tell crashes from small failures**  
+Before: The same error a second time did not switch the red button on, crashes had no mark and small failures were marked as errors.  
+Now: Every failed run is red, crashes are errors, small failures are warnings.  
+Where: `index.html`
+
+**#75 The slip gets everything it needs to know of a pick**  
+Before: A new pick reached Auto Parlay without its data quality, in tennis also without the own number and the limit of the 60% rule.  
+Now: They go along with every pick.  
+Where: `index.html`
+
+**#76 The line history keeps every game**  
+Before: A tournament with a slash in its name was taken for doubles, and lines after a new Cloudbet number were thrown away.  
+Now: Only a slash in the names of the players means doubles, and the history goes on under the new number.  
+Where: `tools/lines-core.mjs`
+
+**#77 A pick keeps its newest line when the game changes its day**  
+Before: Both copies were handed out and settled.  
+Now: The newest move counts, for the phones and for settling.  
+Where: `worker/picks.js`
+
+**#78 A background run that stays locked says so**  
+Before: Without an unlock the run waited up to 90 minutes, did nothing and ended green.  
+Now: It stops at once with a red sign.  
+Where: `tools/shadow-run.js`
+
+**#79 A dry run sends nothing**  
+Before: The page saved and sent picks by itself during a dry run.  
+Now: Nothing that is sent leaves the page.  
+Where: `tools/shadow-run.js`
+
+**#80 Meetings that did not load are not missing meetings**  
+Before: When the list of past meetings could not be loaded, the engine took it for two teams that never met and let the last ten games decide alone. Basketball stopped such picks already.  
+Now: There is no pick until the list is there. An answer without a meeting is an answer.  
+Where: `shared/one-rule.js`
+
+**#81 A season that did not load is told**  
+Before: A season of the meetings that ESPN did not answer for was left out in silence.  
+Now: The list counts as not complete, and the game is asked for again.  
+Where: `index.html`
+
+**#82 The alarm of a full storage stays**  
+Before: A new match took it away.  
+Now: It goes when a save works again. Tennis keeps a second copy and shows its own sign.  
+Where: `index.html`
+
+**#83 The health page tells a sync problem**  
+Before: It said nominal while the server refused the picks.  
+Now: A failed save on the phone or a refusal of the server comes before every other word.  
+Where: `index.html`
+
+**#84 The letters beside the league list fit**  
+Before: On a low screen the last letters could not be reached, and a letter could jump to the wrong place from the end of the list.  
+Now: The letters share the height, and the head of a group is measured where it really stands.  
+Where: `index.html`
+
+**#85 The slip can be read in dark mode**  
+Before: Texts of the slip and of the codes were black on black.  
+Now: They follow the theme.  
+Where: `index.html`
+
+**#86 The copied slip shows the chance of the table**  
+Before: The copied text showed another percentage than the table.  
+Now: Both show the same win chance.  
+Where: `index.html`
+
+**#87 A league that does not load is told**  
+Before: A match list that failed to load looked like a day without games.  
+Now: The page names the league and asks to tap Predict again.  
+Where: `index.html`
+
+**#88 A day change waits for the run**  
+Before: Another day chosen during a run did nothing, without a word.  
+Now: The page says that the run must finish first.  
+Where: `index.html`
+
+**#89 A tap on a label opens its box**  
+Before: Labels were not tied to their boxes, so a tap did nothing and a screen reader did not name the box.  
+Now: Every label belongs to its box.  
+Where: `tests/twin-checks-page.test.mjs`
+
+**#90 No code that nothing uses**  
+Before: Functions and variables that nothing calls were loaded by every phone.  
+Now: They are deleted.  
+Where: `tests/twin-checks-page.test.mjs`
+
+**#91 A short list of meetings is no fault**  
+Before: The page wrote INCOMPLETE in red when two teams had met fewer than ten times, and counted numbers another way than the engine.  
+Now: It says how many are used, and reads the boxes as the engine does.  
+Where: `index.html`

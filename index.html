@@ -323,7 +323,7 @@
 /* Design (owner's order of 23 Dec 2026): the bookmaker moves its line during the day and the pick moves with it. A game and market has ONE pick. While the engine still plays it at the
    line of this hour, the pick stands on that line; when it does not, the pick is NO PLAY at once, and comes back when it may be played again. It never changes its side. The first
    line stays beside it in small letters. When the game starts the pick stays as it is then: that line counts for the record; a pick that is NO PLAY then goes out. The same rules
-   are used in all four engines. A handicap line is always the home side's line. */
+   are used in all five engines. A handicap line is always the home side's line. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory(); else root.LineWatch = factory();
 })(typeof self !== "undefined" ? self : this, function () {
@@ -384,7 +384,7 @@
   function phiAt(p) { var a = -8, b = 8; for (var i = 0; i < 60; i++) { var c = (a + b) / 2; if (phi(c) < p) a = c; else b = c; } return (a + b) / 2; }
   /* how far a line may still move against a chance before it falls under the one that is asked for; sd = how much this market swings */
   function roomOf(chance, need, sd) { chance = num(chance); need = num(need); return chance > 0 && chance < 1 && need > 0 && need < 1 && sd > 0 ? sd * (phiAt(chance) - phiAt(need)) : null; }
-  /* Design: what a page needs, the same for the four engines. c = { picks(): all tracked picks, open(p), ids(p), market(p), side(p), line(p), at(p), start(p): when the game starts,
+  /* Design: what a page needs, the same for the five engines. c = { picks(): all tracked picks, open(p), ids(p), market(p), side(p), line(p), at(p), start(p): when the game starts,
        steps(market, p): [from here a move counts, from here it is a warning], newest(ids, market): the newest answer of the engine or null, now(p, market): { at, line } the
        bookmaker's line when the page knows it (may be left out), self(p): the pick as such an answer, name(p): its text, plays(m): is this result a play?,
        wear(m, f): result m with the line, side and chance of the published pick f, none(m): m as NO PLAY, redraw(),
@@ -512,19 +512,32 @@
 /* Design (owner's order of 23 Dec 2026): SportyBet refuses a whole slip when it does not take one single leg, and does not say which. So the slip is sent as it is, and only when it is refused
    the leg is looked for: half of the games, then half of the half that was refused, and so on, then all the others together. A leg that is refused is asked for on the bookmaker's other
    lines of the same market first (its line has moved); only a game SportyBet takes on none of them is left out and named. Every question goes through the server's own queue with its pauses,
-   never more than MAX, and a refused leg is remembered for half an hour, so the next tap goes to the other line at once. The same in all four engines. */
+   never more than MAX, and a refused leg is remembered for half an hour, so the next tap goes to the other line at once. The same in all five engines. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory(); else root.SlipBook = factory();
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
-  var MAX = 20, OTHERS = 3, KEEP_MS = 30 * 6e4, bad = new Map(), WHY = "SportyBet does not take this selection now", LATE = "not checked in time, tap Book again";
+  var MAX = 20, OTHERS = 3, KEEP_MS = 30 * 6e4, bad = new Map(), WHY = "SportyBet does not take this selection now", LATE = "not checked in time, tap Book again",
+    LIMIT = 50, FULL = "one code holds at most " + LIMIT + " games. Use Split into codes; nothing was sent";
   /* did SportyBet say no to a selection? Not when it asked for a pause, when nobody answered or when the engine is locked. */
   function refused(js, status) {
     if (!js || js.ok === true) return false; if (js.error === "no_sportybet_id") return true;
     if (js.bizCode == null || Number(js.bizCode) === 19411 || Number(js.bizCode) === 10000 || status === 429) return false;
     return !/^(rate_limited|auth_required|stake_limit)$/.test(String(js.reason || ""));
   }
-  function no(message, js, status) { var e = new Error(message); e.refused = refused(js, status); return e; }
+  function no(message, js, status) { var e = new Error(say(js, status) || message); e.refused = refused(js, status); return e; }
+  /* the server's reason in plain words, the same in every engine: who stopped the booking and when it goes on */
+  function say(js, status) {
+    if (!js || js.ok === true) return ""; var e = String(js.error || ""), r = String(js.reason || ""), s = Number(js.retryAfter), at = Number(js.retryAt) || Date.parse(js.retryAt) || (s > 0 ? Date.now() + s * 1e3 : 0);
+    var when = at > Date.now() ? " after " + new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : " in a minute";
+    if (e === "locked") return "PIN required: unlock the engine, then book again";
+    if (/_must_be_1_to_/.test(e)) return FULL;
+    if (/^(gate_)?cap$/.test(r) || /request ceiling/.test(String(js.detail || js.message || ""))) return "the engine's own daily limit for SportyBet is reached; booking works again after midnight UTC. Nothing was sent";
+    if (/^(gate_)?busy$/.test(r)) return "many SportyBet requests are waiting; try again" + when + ". Nothing was sent";
+    return e === "rate_limited" ? "SportyBet asked us to slow down; try again" + when + ". No code was made" : "";
+  }
+  /* the page stopped waiting: the server may have made the code all the same */
+  function noAnswer(e) { return e && e.refused !== true && (e.name === "AbortError" || /abort|timed out/i.test(String(e.message || ""))) ? new Error("the server did not answer in time, so it is not known whether a code was made") : e; }
   function keyOf(v) { var k = v && v.book || {}; return [k.eventId, k.marketId, k.specifier, k.outcomeId].join("|"); }
   function digits(v) { return (/(\d+)$/.exec(String(v || "")) || [])[1] || ""; }
   /* === the line has moved === */
@@ -583,10 +596,11 @@
     var others = function (v) { var l = []; try { l = o.others && o.others(v) || []; } catch (_o) {} return l.filter(function (x) { return !bad.has(keyOf(x)); }).slice(0, OTHERS); };
     var legs = list.map(function (v) { if (!bad.has(keyOf(v))) return v; var x = others(v)[0]; if (!x) leave(v, WHY); return x; }).filter(Boolean);
     if (!legs.length) throw new Error("SportyBet does not take any of these selections now");
+    if (legs.length > LIMIT) throw new Error(FULL + " (this slip has " + legs.length + ")");
     var ask = async function (part) {
       tries++; if (tries > 1 && o.say) o.say("SportyBet refused a game in this slip. Looking for it: " + tries + " of at most " + MAX + "…");
       try { var r = await o.send(part); r = r && r.code ? r : { code: r }; best = { code: String(r.code), legs: part, dropped: r.dropped || [] }; return true; }
-      catch (e) { if (!e || e.refused !== true) throw e; first = first || e; return false; }
+      catch (e) { if (!e || e.refused !== true) throw noAnswer(e); first = first || e; return false; }
     };
     if (!await ask(legs)) {
       var not = function (l) { return function (v) { return l.indexOf(v) < 0; }; }, sure = legs.filter(function (v) { return !!(o.sure && o.sure(v)); }), found = [], good = [], late = false;
@@ -619,7 +633,7 @@
     var gone = {}; best.dropped.forEach(function (d) { var n = digits(d && d.eventId); if (n) gone[n] = 1; });
     return { code: best.code, tries: tries, out: out, legs: best.legs.filter(function (v) { if (!gone[digits(v.book && v.book.eventId)]) return true; leave(v, "SportyBet has no number for this game yet"); return false; }) };
   }
-  return { run: run, lines: lines, shift: shift, others: others, moved: moved, refused: refused, no: no, MAX: MAX, forget: function () { bad.clear(); } };
+  return { run: run, lines: lines, shift: shift, others: others, moved: moved, refused: refused, no: no, say: say, noAnswer: noAnswer, MAX: MAX, LIMIT: LIMIT, forget: function () { bad.clear(); } };
 });
 /* === SLIP-BOOK END === */
 </script>
@@ -778,7 +792,7 @@
   <meta name="generator" content="bz-engine-v1.0-20261221" />
   <meta charset="UTF-8" />
 <script id="engine-one-rule-v1">/* === ONE-RULE BEGIN === */
-/* Design: the rule of the engine, the same in all four (shared/one-rule.js, copied into the page as it is), by the owner's orders of 23 Dec 2026.
+/* Design: the rule of the engine, the same in all five (shared/one-rule.js, copied into the page as it is), by the owner's orders of 23 Dec 2026.
    Hard: a pick stays only when the meetings (up to 10) AND the recent form (the last 10 games) stand behind it, on the same market, the same line and the same side, 60% each. One of them against
    it: no play. Fewer than two meetings that decide: the form decides alone. A market of both teams (total, a half, a period, handicap, winner) asks the last ten of both; a market of one team only
    that team's own. A game that ended exactly on the line says nothing and is left out. A team with fewer than MIN games that decide is not known well enough, and there is no pick.
@@ -806,8 +820,9 @@
     out.text = keys.map(function (k) { var t = out[k]; return "Team " + k + " " + t.hits + "/" + t.decided + (t.decided < MIN ? " (" + MIN + " games needed)" : " (needs " + t.required + ")"); }).join(", ");
     return out;
   }
-  /* the two together: "" when nothing stands in the way, else what does. met: the engine's own answer on the meetings { status, decided }; anything but FAIL, or fewer than two that decide, says nothing */
-  function agree(met, frm) { met = met || {}; return String(met.status || "").toUpperCase() === "FAIL" && !(Number(met.decided) < 2) ? "meetings" : frm && frm.status === "PASS" ? "" : "form"; }
+  /* the two together: "" when nothing stands in the way, else what does. met: the engine's own answer on the meetings { status, decided }; GAP: the list could not be loaded, which is not the
+     same as never having met, so there is no pick; else anything but FAIL, or fewer than two that decide, says nothing */
+  function agree(met, frm) { met = met || {}; return met.status === "GAP" ? "meetings" : String(met.status || "").toUpperCase() === "FAIL" && !(Number(met.decided) < 2) ? "meetings" : frm && frm.status === "PASS" ? "" : "form"; }
   /* Design (owner's order of 24 Dec 2026): the 60% are counted again whenever the line moves. So every prediction keeps how far its line may go: reach = [up, down]. up: the highest line at which the
      side stands that a higher line makes harder (OVER; the away side of a handicap), down: the lowest line for the other side. ok(line, up) is the engine's own check, true when the rule holds.
      Lines with a half only, 60 steps to each side; beyond them the last one looked at is told, and a side that never stands gets a line nobody offers. */
@@ -832,7 +847,7 @@
 })(typeof window !== "undefined" ? window : globalThis);
 /* === ONE-RULE END === */
 /* === DATA-QUALITY BEGIN === */
-/* the same text in all four engines: shared/data-quality.js */
+/* the same text in all five engines: shared/data-quality.js */
 /* Design: the DQ badge beside the grade, the same on every screen. It says how much there was to look at, not how good the pick is:
    H enough recent games of both sides and past meetings, M enough recent games but no meetings (or few games with meetings), L little of both.
    dq = [tier, meetings]: tier "full" / "thin" / "insufficient" as the engine counted its recent games, meetings 1 or 0. It is saved with every prediction, so each screen shows the same. */
@@ -857,7 +872,7 @@
 });
 /* === DATA-QUALITY END === */
 /* === MATCH-OPEN BEGIN === */
-/* the same text in all four engines: shared/match-open.js */
+/* the same text in all five engines: shared/match-open.js */
 /* Design (owner's order of 24 Dec 2026): a tap on the name of a match, in Auto Parlay or in Tracked Picks, opens its full prediction page: the home page with that match chosen and its table.
    It does what a hand would do there: league, day, match, Run. So the page is the engine's own and nothing is worked out a second way.
    c = { leave(): closes the windows and pauses a run that needs the home page (true when it did), busy(): the engine is still working on another match,
@@ -1344,7 +1359,7 @@ body {
   text-transform: uppercase;
 }
 
-.header-icon-btn, .theme-toggle {
+.header-icon-btn{
   background: none !important;
   border: none !important;
   box-shadow: none !important;
@@ -1701,14 +1716,6 @@ button:disabled {
   color: #fff !important;
 }
 
-.autocomplete-list div.group-label {
-  color: var(--muted) !important;
-  font-size: 10px;
-  padding: 4px 8px;
-  cursor: default;
-  background: var(--panel-soft) !important;
-  pointer-events: none;
-}
 
 .autocomplete-list strong {
   color: inherit;
@@ -1716,29 +1723,9 @@ button:disabled {
   text-decoration: underline;
 }
 
-.injury-box {
-  background: var(--panel-soft);
-  border: 1px solid var(--panel-border);
-  padding: 6px;
-  margin-top: 6px;
-  font-size: 10px;
-  line-height: 1.8;
-  display: none !important;
-}
 
-.injury-box .inj-title {
-  color: var(--injury-title);
-  font-weight: bold;
-  margin-bottom: 2px;
-}
 
-.inj-out {
-  color: #d92d2a;
-}
 
-.inj-dtd {
-  color: #d98a00;
-}
 
 #fetchStatus {
   font-size: 10px;
@@ -1777,7 +1764,7 @@ body.bz-last10-alert .wrapper{
   border-radius:6px;
 }
 #last10SeriesAlert.visible{display:block;}
-.last10-short-field{border:2px solid #d92d2a !important;background:#ffe8e8 !important;}
+
 
 .autofill-indicator {
   font-size: 10px;
@@ -1882,17 +1869,7 @@ td {
   font-weight: 800 !important;
 }
 
-.pred-home {
-  background: #3a9c35 !important;
-  color: #fff !important;
-  font-weight: 800 !important;
-}
 
-.pred-away {
-  background: #c91920 !important;
-  color: #fff !important;
-  font-weight: 800 !important;
-}
 
 .pred-noplay {
   background: transparent !important;
@@ -1908,37 +1885,10 @@ td.pred-noplay {
   color: var(--muted) !important;
   font-weight: 700 !important;
 }
-small.error-note {
-  color: #c91920 !important;
-  font-size: 10px !important;
-  font-weight: 600 !important;
-  display: block;
-  margin-top: 3px;
-}
 
-small.warn-note {
-  color: #d98a00 !important;
-  font-size: 10px !important;
-  font-weight: 600 !important;
-  display: block;
-  margin-top: 3px;
-}
 
-small.info-note {
-  color: #2f8f4a !important;
-  font-size: 10px !important;
-  font-weight: 600 !important;
-  display: block;
-  margin-top: 3px;
-}
 
-small.muted-note {
-  color: var(--muted) !important;
-  font-size: 10px !important;
-  font-weight: 600 !important;
-  display: block;
-  margin-top: 3px;
-}
+
 
 .conf-a {
   background: #2f8f4a !important;
@@ -2060,7 +2010,7 @@ small.muted-note {
 }
 
 
-/* Design: 4px is intentional (owner's order of 23 Dec 2026): the lock icon stays this small in all four engines. Do not make it bigger. */
+/* Design: 4px is intentional (owner's order of 23 Dec 2026): the lock icon stays this small in all five engines. Do not make it bigger. */
 .lock {
   font-size: 4px !important;
   display: inline-block;
@@ -2113,11 +2063,7 @@ small.muted-note {
   line-height: 1.35;
   font-weight: 600;
 }
-.why-pick-note {
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 600;
-}
+
 
 .track-pending {
   background: #eceff3 !important;
@@ -2212,13 +2158,6 @@ body.dark-mode .conf-none { background: #0f0f0f !important; color: #9a9a9a !impo
   justify-items: center;
 }
 
-.tracker-manual-settle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  flex-wrap: wrap;
-}
 
 .tracker-manual-btn {
   background: #eceff3 !important;
@@ -2296,42 +2235,10 @@ body.dark-mode .tracker-manual-btn {
   min-width: 72px;
 }
 
-.tracker-manual-hint {
-  font-size: 9px;
-  line-height: 1.2;
-  color: var(--tracker-subtext);
-  font-weight: 800;
-  text-transform: uppercase;
-}
 
-.tracker-debug-panel {
-  display: none;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--panel-border);
-  background: var(--tracker-summary-bg);
-}
 
-.tracker-debug-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
-}
 
-.tracker-debug-title {
-  color: var(--tracker-strong);
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-}
 
-.tracker-debug-meta {
-  color: var(--tracker-subtext);
-  font-size: 10px;
-  font-weight: 700;
-}
 
 .tracker-debug-log {
   margin: 0;
@@ -2353,20 +2260,7 @@ body.dark-mode .tracker-manual-btn {
   word-break: break-word;
 }
 
-.report-debug-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 8px;
-}
 
-.report-debug-empty {
-  border: 1px solid var(--table-border);
-  background: var(--panel);
-  color: var(--tracker-subtext);
-  padding: 10px 12px;
-  font-size: 11px;
-  font-weight: 700;
-}
 
 .debug-ok {
   border-left: 3px solid #2f8f4a !important;
@@ -2378,12 +2272,6 @@ body.dark-mode .tracker-manual-btn {
   background: rgba(217, 138, 0, 0.08) !important;
 }
 
-.debug-error {
-  border-left: 4px solid #ff0000 !important;
-  background: #fff0f0 !important;
-  color: #d10000 !important;
-  font-weight: 900 !important;
-}
 .debug-critical {
   border: 2px solid #ff0000 !important;
   border-left: 10px solid #ff0000 !important;
@@ -2411,10 +2299,6 @@ body.dark-mode .debug-warn {
   background: rgba(217, 138, 0, 0.14) !important;
 }
 
-body.dark-mode .debug-error {
-  color: #ff5c61 !important;
-  background: rgba(201, 25, 32, 0.18) !important;
-}
 
 @keyframes engineAlertPulse {
   from {
@@ -2472,12 +2356,6 @@ body.dark-mode.engine-alert {
 body.dark-mode.engine-alert .section {
   background: #220b0d !important;
   border-color: #ff3a41 !important;
-}
-
-@media (min-width: 720px) {
-  .report-debug-grid {
-    grid-template-columns: 1fr 1fr;
-  }
 }
 
 .tracker-modal {
@@ -2614,19 +2492,8 @@ body.dark-mode.engine-alert .section {
   opacity: 0.88;
 }
 
-.tracker-insights-btn.state-good:not(.active) {
-  color: #49d45f !important;
-  text-shadow: 0 0 10px rgba(73, 212, 95, 0.28);
-}
 
-.tracker-insights-btn.state-error:not(.active) {
-  color: #ff3b30 !important;
-  text-shadow: 0 0 10px rgba(255, 59, 48, 0.3);
-}
 
-.tracker-insights-btn.state-idle:not(.active) {
-  color: var(--tracker-head-text) !important;
-}
 
 #trackerResultsBtn { font-size: 15px !important; line-height: 1 !important; }
 .tracker-insights-btn.active {
@@ -2644,9 +2511,6 @@ body.dark-mode.engine-alert .section {
   font-weight: 800;
 }
 
-.tracker-market-summary {
-  display: none !important;
-}
 
 .tracker-analytics-title {
   margin-bottom: 4px;
@@ -2656,227 +2520,34 @@ body.dark-mode.engine-alert .section {
   letter-spacing: 0.2px;
 }
 
-.tracker-chip-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 12px;
-}
 
-.tracker-market-chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 9px 11px;
-  background: linear-gradient(180deg, #ffffff 0%, #f6f7f9 100%);
-  border: 1px solid #d9dee5;
-  color: var(--tracker-strong);
-  font-size: 10px;
-  font-weight: 800;
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.02);
-}
 
-body.dark-mode .tracker-market-chip {
-  background: linear-gradient(180deg, #171717 0%, #121212 100%);
-  border-color: #2f3338;
-}
 
-.tracker-market-chip.good {
-  background: linear-gradient(
-    180deg,
-    rgba(47, 143, 74, 0.16) 0%,
-    rgba(47, 143, 74, 0.08) 100%
-  );
-  border-color: rgba(47, 143, 74, 0.38);
-  color: #1e6e39;
-}
 
-.tracker-market-chip.warn {
-  background: linear-gradient(
-    180deg,
-    rgba(217, 138, 0, 0.16) 0%,
-    rgba(217, 138, 0, 0.08) 100%
-  );
-  border-color: rgba(217, 138, 0, 0.36);
-  color: #9a6200;
-}
 
-.tracker-market-chip.neutral {
-  background: linear-gradient(
-    180deg,
-    rgba(58, 64, 76, 0.07) 0%,
-    rgba(58, 64, 76, 0.03) 100%
-  );
-}
 
-body.dark-mode .tracker-market-chip.good {
-  color: #8fe29b;
-  background: linear-gradient(
-    180deg,
-    rgba(47, 143, 74, 0.25) 0%,
-    rgba(47, 143, 74, 0.14) 100%
-  );
-  border-color: rgba(143, 226, 155, 0.24);
-}
 
-body.dark-mode .tracker-market-chip.warn {
-  color: #ffcf73;
-  background: linear-gradient(
-    180deg,
-    rgba(217, 138, 0, 0.22) 0%,
-    rgba(217, 138, 0, 0.12) 100%
-  );
-  border-color: rgba(255, 207, 115, 0.22);
-}
 
-.tracker-report-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin-bottom: 12px;
-}
 
-.tracker-report-card {
-  border: 1px solid #d9dee5;
-  border-top: 3px solid #d91f26;
-  background: linear-gradient(180deg, #ffffff 0%, #f7f8fa 100%);
-  padding: 12px;
-  min-width: 0;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
-}
 
-body.dark-mode .tracker-report-card {
-  border-color: #2f3338;
-  border-top-color: #d91f26;
-  background: linear-gradient(180deg, #171717 0%, #121212 100%);
-  box-shadow: none;
-}
 
-.tracker-report-card.hero {
-  background: linear-gradient(135deg, #15963f 0%, #0f6f30 100%);
-  border-color: #0f6f30;
-  border-top-color: #0f6f30;
-  color: #fff;
-  box-shadow: 0 6px 18px rgba(15, 111, 48, 0.22);
-}
 
-.tracker-report-label {
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 0.7px;
-  text-transform: uppercase;
-  opacity: 0.82;
-  margin-bottom: 6px;
-}
 
-.tracker-report-card.hero .tracker-report-label {
-  color: rgba(255, 255, 255, 0.82);
-}
 
-.tracker-report-value {
-  font-size: 16px;
-  line-height: 1.08;
-  font-weight: 900;
-  color: inherit;
-}
 
-.tracker-report-sub {
-  margin-top: 4px;
-  font-size: 10px;
-  line-height: 1.25;
-  font-weight: 700;
-  color: inherit;
-  opacity: 0.96;
-}
 
-.tracker-report-section {
-  margin-top: 12px;
-  border: 1px solid #d9dee5;
-  background: linear-gradient(180deg, #ffffff 0%, #fbfbfc 100%);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.025);
-}
 
-body.dark-mode .tracker-report-section {
-  border-color: #2f3338;
-  background: linear-gradient(180deg, #171717 0%, #121212 100%);
-  box-shadow: none;
-}
 
-.tracker-report-section-head {
-  padding: 10px 12px;
-  border-bottom: 1px solid #d9dee5;
-  background: linear-gradient(90deg, #3a404c 0%, #2f3440 100%);
-  color: #fff;
-  font-size: 10px;
-  font-weight: 900;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
 
-body.dark-mode .tracker-report-section-head {
-  border-bottom-color: #2f3338;
-  background: linear-gradient(90deg, #111 0%, #1a1a1a 100%);
-}
 
-.tracker-report-section-body {
-  padding: 10px;
-}
 
-.tracker-report-list {
-  display: grid;
-  gap: 5px;
-}
 
-.tracker-report-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 12px;
-  line-height: 1.45;
-  font-weight: 700;
-  color: var(--tracker-strong);
-}
 
-.tracker-report-dot {
-  width: 8px;
-  height: 8px;
-  margin-top: 5px;
-  background: #17903f;
-  flex: 0 0 8px;
-}
 
-.tracker-report-dot.warn {
-  background: #d98a00;
-}
 
-.tracker-report-dot.neutral {
-  background: #3a404c;
-}
 
-body.dark-mode .tracker-report-dot.neutral {
-  background: #555555;
-}
 
-.tracker-recommendation {
-  padding: 14px;
-  background: linear-gradient(180deg, #ffffff 0%, #f7f8fa 100%);
-  border: 1px solid #d9dee5;
-  color: var(--tracker-strong);
-  font-size: 12px;
-  line-height: 1.5;
-  font-weight: 700;
-}
 
-body.dark-mode .tracker-recommendation {
-  background: linear-gradient(180deg, #171717 0%, #121212 100%);
-  border-color: #2f3338;
-}
-
-@media (max-width: 560px) {
-  .tracker-report-grid {
-    grid-template-columns: 1fr;
-  }
-}
 
 .tracker-empty {
   padding: 18px 16px;
@@ -2897,11 +2568,6 @@ body.dark-mode .tracker-analytics-panel {
   font-weight: 700;
 }
 
-.tracker-report-inline-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 8px;
-}
 
 .tracker-report-table-wrap {
   margin: 0;
@@ -2958,36 +2624,14 @@ body.dark-mode .tracker-analytics-panel {
   font-weight: 700;
 }
 
-.tracker-report-mini-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 8px;
-}
 
-.tracker-report-badge-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 10px;
-}
 
-.tracker-report-empty-row {
-  color: var(--tracker-subtext);
-}
 
 .tracker-report-table th,
 .tracker-report-table td,
 .tracker-analytics-table th,
-.tracker-analytics-table td,
-.tracker-rate-table th,
-.tracker-rate-table td {
+.tracker-analytics-table td{
   max-width: none;
-}
-
-@media (min-width: 700px) {
-  .tracker-report-mini-grid {
-    grid-template-columns: 1fr 1fr;
-  }
 }
 
 .tracker-analytics-shell {
@@ -3026,26 +2670,9 @@ body.dark-mode .tracker-analytics-panel {
   line-height: 1.3;
   font-weight: 700;
 }
-.tracker-analytics-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-.tracker-analytics-tab {
-  border: 1px solid var(--table-border);
-  background: var(--panel);
-  color: var(--tracker-strong);
-  padding: 6px 8px;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
-}
-.tracker-analytics-tab.active {
-  background: var(--tracker-head-bg);
-  color: var(--tracker-head-text);
-  border-color: var(--tracker-head-bg);
-}
+
+
+
 .tracker-kpi-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3159,159 +2786,30 @@ body.dark-mode .tracker-analytics-card-head {
   font-size: 10px;
   font-weight: 700;
 }
-.tracker-bar-chart {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  align-items: end;
-  min-height: 132px;
-  padding-top: 8px;
-}
-.tracker-bar-col {
-  display: grid;
-  gap: 5px;
-}
-.tracker-bar-stage {
-  height: 92px;
-  border: 1px solid var(--table-border);
-  background:
-    linear-gradient(
-      to top,
-      transparent 24%,
-      rgba(0, 0, 0, 0.04) 24%,
-      rgba(0, 0, 0, 0.04) 25%,
-      transparent 25%,
-      transparent 49%,
-      rgba(0, 0, 0, 0.04) 49%,
-      rgba(0, 0, 0, 0.04) 50%,
-      transparent 50%,
-      transparent 74%,
-      rgba(0, 0, 0, 0.04) 74%,
-      rgba(0, 0, 0, 0.04) 75%,
-      transparent 75%
-    ),
-    var(--panel-soft);
-  display: flex;
-  align-items: flex-end;
-  padding: 6px;
-}
-body.dark-mode .tracker-bar-stage {
-  background:
-    linear-gradient(
-      to top,
-      transparent 24%,
-      rgba(255, 255, 255, 0.05) 24%,
-      rgba(255, 255, 255, 0.05) 25%,
-      transparent 25%,
-      transparent 49%,
-      rgba(255, 255, 255, 0.05) 49%,
-      rgba(255, 255, 255, 0.05) 50%,
-      transparent 50%,
-      transparent 74%,
-      rgba(255, 255, 255, 0.05) 74%,
-      rgba(255, 255, 255, 0.05) 75%,
-      transparent 75%
-    ),
-    var(--panel-soft);
-}
-.tracker-bar-fill {
-  width: 100%;
-  background: linear-gradient(180deg, #4ea9ff 0%, #2976d6 100%);
-  min-height: 6px;
-}
-.tracker-bar-fill.warn {
-  background: linear-gradient(180deg, #f0ad2f 0%, #d98a00 100%);
-}
-.tracker-bar-fill.good {
-  background: linear-gradient(180deg, #31be5e 0%, #17973f 100%);
-}
-.tracker-bar-fill.soft {
-  background: linear-gradient(180deg, #75a8f8 0%, #4b80d6 100%);
-}
-.tracker-bar-label {
-  color: var(--tracker-strong);
-  font-size: 10px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-}
-.tracker-bar-value {
-  color: var(--tracker-strong);
-  font-size: 16px;
-  font-weight: 900;
-  line-height: 1;
-}
-.tracker-bar-meta {
-  color: var(--tracker-subtext);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1.25;
-}
-.tracker-progress-card {
-  display: grid;
-  gap: 8px;
-}
-.tracker-progress-top {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 8px;
-}
-.tracker-progress-value {
-  color: var(--tracker-strong);
-  font-size: 24px;
-  font-weight: 900;
-  line-height: 1;
-}
-.tracker-progress-sub {
-  color: var(--tracker-subtext);
-  font-size: 12px;
-  font-weight: 700;
-}
-.tracker-progress-track {
-  height: 8px;
-  border: 1px solid var(--table-border);
-  background: var(--panel-soft);
-}
-.tracker-progress-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #31be5e 0%, #17973f 100%);
-}
-.tracker-insight-list {
-  display: grid;
-  gap: 8px;
-}
-.tracker-insight-row {
-  display: grid;
-  grid-template-columns: 10px 1fr;
-  gap: 10px;
-  align-items: start;
-}
-.tracker-insight-dot {
-  width: 10px;
-  height: 8px;
-  margin-top: 4px;
-  background: #31be5e;
-}
-.tracker-insight-dot.warn {
-  background: #d98a00;
-}
-.tracker-insight-dot.neutral {
-  background: #4b5568;
-}
-.tracker-insight-text strong {
-  display: block;
-  color: var(--tracker-strong);
-  font-size: 12px;
-  font-weight: 900;
-  margin-bottom: 2px;
-}
-.tracker-insight-text span {
-  color: var(--tracker-subtext);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.4;
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 .tracker-analytics-table {
   width: 100%;
   border-collapse: collapse;
@@ -3400,67 +2898,15 @@ body.dark-mode .tracker-bar-stage {
   }
 }
 
-.tracker-review-list {
-  display: grid;
-  gap: 10px;
-}
-.tracker-review-row {
-  border: 1px solid var(--table-border);
-  background: var(--panel-soft);
-  padding: 10px;
-  display: grid;
-  gap: 6px;
-}
-.tracker-review-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.tracker-review-area {
-  color: var(--tracker-strong);
-  font-size: 12px;
-  font-weight: 900;
-}
-.tracker-review-status {
-  border: 1px solid var(--table-border);
-  background: var(--panel);
-  color: var(--tracker-strong);
-  padding: 4px 7px;
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-}
-.tracker-review-status.confirmed {
-  border-color: #17973f;
-  color: #17973f;
-}
-.tracker-review-status.candidate {
-  border-color: #d98a00;
-  color: #d98a00;
-}
-.tracker-review-status.watching {
-  border-color: #4b5568;
-  color: #4b5568;
-}
-.tracker-review-text {
-  color: var(--tracker-strong);
-  font-size: 12px;
-  font-weight: 800;
-  line-height: 1.4;
-  overflow-wrap: break-word;
-  word-break: break-word;
-}
-.tracker-review-action {
-  color: var(--tracker-subtext);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.4;
-  overflow-wrap: break-word;
-  word-break: break-word;
-  overflow: hidden;
-}
+
+
+
+
+
+
+
+
+
 
 .tracker-line-list {
   display: grid;
@@ -3495,11 +2941,7 @@ body.dark-mode .tracker-bar-stage {
   height: 100%;
   background: linear-gradient(90deg, #4ea9ff 0%, #2976d6 100%);
 }
-.tracker-table-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 8px;
-}
+
 .tracker-empty-note {
   color: var(--tracker-subtext);
   font-size: 12px;
@@ -3512,9 +2954,7 @@ body.dark-mode .tracker-bar-stage {
   .tracker-analytics-grid.two {
     grid-template-columns: 1.2fr 1fr;
   }
-  .tracker-table-grid.two {
-    grid-template-columns: 1.2fr 1fr;
-  }
+
 }
 
 .tracker-panel.analytics-view #trackerSummary,
@@ -3656,45 +3096,16 @@ body.dark-mode .tracker-analytics-section-head {
 .tracker-analytics-section-body {
   padding: 10px;
 }
-.tracker-rate-table {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: auto;
-  font-size: 10px;
-  line-height: 1.2;
-}
-.tracker-rate-table th,
-.tracker-rate-table td {
-  border: 1px solid var(--table-border);
-  padding: 5px 4px;
-  text-align: left;
-  vertical-align: middle;
-  white-space: normal;
-  overflow-wrap: break-word;
-  word-break: normal;
-  hyphens: auto;
-}
-.tracker-rate-table th {
-  background: var(--table-head);
-  color: #fff;
-  font-weight: 800;
-}
-.tracker-rate-table td {
-  background: var(--panel);
-  color: var(--text);
-  font-weight: 700;
-}
-.tracker-rate-table td.center,
-.tracker-rate-table th.center {
-  text-align: center;
-}
+
+
+
+
+
 
 .tracker-report-table td.num,
 .tracker-report-table th.num,
 .tracker-report-table td.rate,
-.tracker-report-table th.rate,
-.tracker-rate-table td.center,
-.tracker-rate-table th.center {
+.tracker-report-table th.rate{
   white-space: nowrap;
   width: 1%;
 }
@@ -3707,61 +3118,17 @@ body.dark-mode .tracker-analytics-section-head {
   width: auto;
 }
 
-.param-registry-list {
-  display: grid;
-  gap: 8px;
-}
-.param-registry-card {
-  border: 1px solid var(--table-border);
-  background: var(--panel-soft);
-  padding: 10px;
-  display: grid;
-  gap: 8px;
-}
-.param-registry-name {
-  color: var(--tracker-strong);
-  font-size: 12px;
-  font-weight: 900;
-  letter-spacing: 0.2px;
-  word-break: break-word;
-}
-.param-registry-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-.param-registry-stat {
-  border: 1px solid var(--table-border);
-  background: var(--panel);
-  padding: 6px 7px;
-  display: grid;
-  gap: 2px;
-}
-.param-registry-stat strong {
-  color: var(--muted);
-  font-size: 9px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-}
-.param-registry-stat span {
-  color: var(--tracker-strong);
-  font-size: 12px;
-  font-weight: 900;
-  line-height: 1.2;
-  word-break: break-word;
-}
-.param-registry-desc {
-  color: var(--tracker-subtext);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.35;
-}
+
+
+
+
+
+
+
 
 @media (max-width: 560px) {
   .tracker-report-table,
-  .tracker-analytics-table,
-  .tracker-rate-table {
+  .tracker-analytics-table{
     font-size: 7.5px;
     line-height: 1.1;
   }
@@ -3769,9 +3136,7 @@ body.dark-mode .tracker-analytics-section-head {
   .tracker-report-table th,
   .tracker-report-table td,
   .tracker-analytics-table th,
-  .tracker-analytics-table td,
-  .tracker-rate-table th,
-  .tracker-rate-table td {
+  .tracker-analytics-table td{
     padding: 3px 2px;
   }
 
@@ -3805,84 +3170,23 @@ body.dark-mode .tracker-analytics-section-head {
   }
 
 }
-.tracker-horizontal-bars {
-  display: grid;
-  gap: 8px;
-}
-.tracker-hbar-row {
-  display: grid;
-  gap: 4px;
-}
-.tracker-hbar-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.tracker-hbar-name {
-  color: var(--tracker-strong);
-  font-size: 11px;
-  font-weight: 800;
-}
-.tracker-hbar-value {
-  color: var(--tracker-subtext);
-  font-size: 10px;
-  font-weight: 800;
-}
-.tracker-hbar-track {
-  height: 8px;
-  border: 1px solid var(--table-border);
-  background: var(--panel-soft);
-}
-.tracker-hbar-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #4ea9ff 0%, #2976d6 100%);
-}
-.tracker-hbar-fill.good {
-  background: linear-gradient(90deg, #31be5e 0%, #17973f 100%);
-}
-.tracker-hbar-fill.warn {
-  background: linear-gradient(90deg, #f0ad2f 0%, #d98a00 100%);
-}
-.tracker-two-col {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 10px;
-}
-.tracker-insight-list {
-  display: grid;
-  gap: 8px;
-}
-.tracker-insight-item {
-  display: grid;
-  grid-template-columns: 8px 1fr;
-  gap: 8px;
-  align-items: start;
-}
-.tracker-insight-dot {
-  width: 8px;
-  height: 8px;
-  margin-top: 5px;
-  background: #31be5e;
-}
-.tracker-insight-dot.warn {
-  background: #d98a00;
-}
-.tracker-insight-dot.neutral {
-  background: #4b5568;
-}
-.tracker-insight-title {
-  color: var(--tracker-strong);
-  font-size: 11px;
-  font-weight: 800;
-  margin-bottom: 2px;
-}
-.tracker-insight-text {
-  color: var(--tracker-subtext);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1.35;
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 .tracker-empty-note {
   color: var(--tracker-subtext);
   font-size: 10px;
@@ -3892,9 +3196,7 @@ body.dark-mode .tracker-analytics-section-head {
   .tracker-summary-strip {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .tracker-two-col {
-    grid-template-columns: 1fr 1fr;
-  }
+
 }
 
 .tracker-hidden {
@@ -3965,25 +3267,7 @@ body.dark-mode .tracker-analytics-section-head {
   font-weight: 900;
 }
 
-.lock-celebration {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 10000;
-  overflow: hidden;
-}
-.lock-celebration .particle {
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  background: radial-gradient(circle, #ffd700, #ff8c00);
-  border-radius: 50%;
-  opacity: 0;
-  animation: burst 1.5s ease-out forwards;
-}
+
 @keyframes burst {
   0% {
     opacity: 1;
@@ -4216,12 +3500,12 @@ body.dark-mode .tracker-analytics-section-head {
       <button type="button" class="fixture-day" id="fixturesTomorrowBtn">Tomorrow</button>
 </div>
 
-    <label id="fixtureSelectLabel" style="font-size: 12px">Select match</label>
+    <label id="fixtureSelectLabel" style="font-size: 12px" for="fixtureSelect">Select match</label>
     <select id="fixtureSelect" class="league-box">
       <option value="">- Select match -</option>
     </select>
 
-    <label id="teamALabel" style="font-size: 12px">Home Team</label>
+    <label id="teamALabel" style="font-size: 12px" for="teamAName">Home Team</label>
 
     <div class="autocomplete-wrap">
       <input
@@ -4233,7 +3517,7 @@ body.dark-mode .tracker-analytics-section-head {
       <div class="autocomplete-list" id="dropA"></div>
     </div>
 
-    <label id="teamBLabel" style="font-size: 12px; margin-top: 6px">Away Team</label>
+    <label id="teamBLabel" style="font-size: 12px; margin-top: 6px" for="teamBName">Away Team</label>
 
     <div class="autocomplete-wrap">
       <input
@@ -4268,28 +3552,22 @@ body.dark-mode .tracker-analytics-section-head {
       style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 0"
     >
       <div id="ftMarketCell">
-        <label id="ftMarketLabel">Total Runs (FT)</label
-        ><input id="ftMarket" placeholder="e.g. 8.5" aria-label="Total Runs (FT)" inputmode="decimal" />
+        <label id="ftMarketLabel" for="ftMarket">Total Runs (FT)</label><input id="ftMarket" placeholder="e.g. 8.5" aria-label="Total Runs (FT)" inputmode="decimal" />
       </div>
       <div id="h1MarketCell">
-        <label id="h1MarketLabel">First 5 Innings Total</label
-        ><input id="h1Market" placeholder="e.g. 4.5" aria-label="First 5 Innings Total" inputmode="decimal" />
+        <label id="h1MarketLabel" for="h1Market">First 5 Innings Total</label><input id="h1Market" placeholder="e.g. 4.5" aria-label="First 5 Innings Total" inputmode="decimal" />
       </div>
       <div id="tthMarketCell">
-        <label id="tthMarketLabel">Home Team Runs</label
-        ><input id="tthMarket" placeholder="e.g. 4.5" aria-label="Home Team Runs" inputmode="decimal" />
+        <label id="tthMarketLabel" for="tthMarket">Home Team Runs</label><input id="tthMarket" placeholder="e.g. 4.5" aria-label="Home Team Runs" inputmode="decimal" />
       </div>
       <div id="ttaMarketCell">
-        <label id="ttaMarketLabel">Away Team Runs</label
-        ><input id="ttaMarket" placeholder="e.g. 3.5" aria-label="Away Team Runs" inputmode="decimal" />
+        <label id="ttaMarketLabel" for="ttaMarket">Away Team Runs</label><input id="ttaMarket" placeholder="e.g. 3.5" aria-label="Away Team Runs" inputmode="decimal" />
       </div>
       <div id="hcpMarketCell">
-        <label id="hcpMarketLabel">Run Line (Home)</label
-        ><input id="hcpMarket" placeholder="e.g. -1.5" aria-label="Run Line (Home)" inputmode="decimal" />
+        <label id="hcpMarketLabel" for="hcpMarket">Run Line (Home)</label><input id="hcpMarket" placeholder="e.g. -1.5" aria-label="Run Line (Home)" inputmode="decimal" />
       </div>
       <div id="mlMarketCell">
-        <label id="mlMarketLabel">Winner</label
-        ><input id="mlMarket" placeholder="not listed yet" aria-label="Winner" readonly />
+        <label id="mlMarketLabel" for="mlMarket">Winner</label><input id="mlMarket" placeholder="not listed yet" aria-label="Winner" readonly />
       </div>
     </div>
     <div style="font-size: 10px; color: #aaa; margin-top: 4px">The run line is the home team's line (−1.5 = home has to win by 2 or more). Extra innings count in every full-game market; the winner has no line.</div>
@@ -4300,10 +3578,10 @@ body.dark-mode .tracker-analytics-section-head {
 
     <div class="market-history-block">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
-        <div><label id="aFTScoredLabel">Runs Scored <span class="last5-label-note" data-count-for="aFTScored">(Last 10)</span></label><input id="aFTScored" placeholder="5,3,7,2,4,1,9,3,6,4" aria-label="Runs scored (recent → oldest, max 10)" /></div>
-        <div><label id="aFTAllowedLabel">Runs Allowed <span class="last5-label-note" data-count-for="aFTAllowed">(Last 10)</span></label><input id="aFTAllowed" placeholder="3,4,2,6,1,5,0,4,3,7" aria-label="Runs allowed (recent → oldest, max 10)" /></div>
-        <div><label id="a1HScoredLabel">First 5 Scored <span class="last5-label-note" data-count-for="a1HScored">(Last 10)</span></label><input id="a1HScored" placeholder="2,1,4,0,3,1,5,2,3,1" aria-label="First five innings, runs scored" /></div>
-        <div><label id="a1HAllowedLabel">First 5 Allowed <span class="last5-label-note" data-count-for="a1HAllowed">(Last 10)</span></label><input id="a1HAllowed" placeholder="1,2,0,3,1,4,0,2,1,3" aria-label="First five innings, runs allowed" /></div>
+        <div><label id="aFTScoredLabel" for="aFTScored">Runs Scored <span class="last5-label-note" data-count-for="aFTScored">(Last 10)</span></label><input id="aFTScored" placeholder="5,3,7,2,4,1,9,3,6,4" aria-label="Runs scored (recent → oldest, max 10)" /></div>
+        <div><label id="aFTAllowedLabel" for="aFTAllowed">Runs Allowed <span class="last5-label-note" data-count-for="aFTAllowed">(Last 10)</span></label><input id="aFTAllowed" placeholder="3,4,2,6,1,5,0,4,3,7" aria-label="Runs allowed (recent → oldest, max 10)" /></div>
+        <div><label id="a1HScoredLabel" for="a1HScored">First 5 Scored <span class="last5-label-note" data-count-for="a1HScored">(Last 10)</span></label><input id="a1HScored" placeholder="2,1,4,0,3,1,5,2,3,1" aria-label="First five innings, runs scored" /></div>
+        <div><label id="a1HAllowedLabel" for="a1HAllowed">First 5 Allowed <span class="last5-label-note" data-count-for="a1HAllowed">(Last 10)</span></label><input id="a1HAllowed" placeholder="1,2,0,3,1,4,0,2,1,3" aria-label="First five innings, runs allowed" /></div>
       </div>
     </div>
   </div>
@@ -4313,10 +3591,10 @@ body.dark-mode .tracker-analytics-section-head {
 
     <div class="market-history-block">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
-        <div><label id="bFTScoredLabel">Runs Scored <span class="last5-label-note" data-count-for="bFTScored">(Last 10)</span></label><input id="bFTScored" placeholder="5,3,7,2,4,1,9,3,6,4" aria-label="Runs scored (recent → oldest, max 10)" /></div>
-        <div><label id="bFTAllowedLabel">Runs Allowed <span class="last5-label-note" data-count-for="bFTAllowed">(Last 10)</span></label><input id="bFTAllowed" placeholder="3,4,2,6,1,5,0,4,3,7" aria-label="Runs allowed (recent → oldest, max 10)" /></div>
-        <div><label id="b1HScoredLabel">First 5 Scored <span class="last5-label-note" data-count-for="b1HScored">(Last 10)</span></label><input id="b1HScored" placeholder="2,1,4,0,3,1,5,2,3,1" aria-label="First five innings, runs scored" /></div>
-        <div><label id="b1HAllowedLabel">First 5 Allowed <span class="last5-label-note" data-count-for="b1HAllowed">(Last 10)</span></label><input id="b1HAllowed" placeholder="1,2,0,3,1,4,0,2,1,3" aria-label="First five innings, runs allowed" /></div>
+        <div><label id="bFTScoredLabel" for="bFTScored">Runs Scored <span class="last5-label-note" data-count-for="bFTScored">(Last 10)</span></label><input id="bFTScored" placeholder="5,3,7,2,4,1,9,3,6,4" aria-label="Runs scored (recent → oldest, max 10)" /></div>
+        <div><label id="bFTAllowedLabel" for="bFTAllowed">Runs Allowed <span class="last5-label-note" data-count-for="bFTAllowed">(Last 10)</span></label><input id="bFTAllowed" placeholder="3,4,2,6,1,5,0,4,3,7" aria-label="Runs allowed (recent → oldest, max 10)" /></div>
+        <div><label id="b1HScoredLabel" for="b1HScored">First 5 Scored <span class="last5-label-note" data-count-for="b1HScored">(Last 10)</span></label><input id="b1HScored" placeholder="2,1,4,0,3,1,5,2,3,1" aria-label="First five innings, runs scored" /></div>
+        <div><label id="b1HAllowedLabel" for="b1HAllowed">First 5 Allowed <span class="last5-label-note" data-count-for="b1HAllowed">(Last 10)</span></label><input id="b1HAllowed" placeholder="1,2,0,3,1,4,0,2,1,3" aria-label="First five innings, runs allowed" /></div>
       </div>
     </div>
   </div>
@@ -4332,11 +3610,11 @@ body.dark-mode .tracker-analytics-section-head {
     <div class="market-history-block">
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px">
         <div>
-          <label id="useFTH2HLabel" for="aFTH2H">H2H Home Runs <span class="last5-label-note" data-count-for="aFTH2H" data-required="5">—</span></label>
+          <label id="useFTH2HLabel" for="aFTH2H">H2H Home Runs <span class="last5-label-note" data-count-for="aFTH2H" data-required="10">—</span></label>
           <input id="aFTH2H" placeholder="Home team's runs in H2H, newest first" aria-label="Home team's runs in H2H, newest to oldest, max 10" />
         </div>
         <div>
-          <label id="useFTH2HAllowedLabel" for="bFTH2H">H2H Away Runs <span class="last5-label-note" data-count-for="bFTH2H" data-required="5">—</span></label>
+          <label id="useFTH2HAllowedLabel" for="bFTH2H">H2H Away Runs <span class="last5-label-note" data-count-for="bFTH2H" data-required="10">—</span></label>
           <input id="bFTH2H" placeholder="Away team's runs in H2H, newest first" aria-label="Away team's runs in H2H, newest to oldest, max 10" />
         </div>
       </div>
@@ -4345,11 +3623,11 @@ body.dark-mode .tracker-analytics-section-head {
     <div id="h2h1HSection" class="market-history-block" style="margin-top: 6px">
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px">
         <div>
-          <label id="use1HH2HLabel" for="a1HH2H">H2H First 5 Home <span class="last5-label-note" data-count-for="a1HH2H" data-required="5">—</span></label>
+          <label id="use1HH2HLabel" for="a1HH2H">H2H First 5 Home <span class="last5-label-note" data-count-for="a1HH2H" data-required="10">—</span></label>
           <input id="a1HH2H" placeholder="Home team's first five innings in H2H" aria-label="Home team's first five innings in H2H, newest to oldest, max 10" />
         </div>
         <div>
-          <label id="use1HH2HAllowedLabel" for="b1HH2H">H2H First 5 Away <span class="last5-label-note" data-count-for="b1HH2H" data-required="5">—</span></label>
+          <label id="use1HH2HAllowedLabel" for="b1HH2H">H2H First 5 Away <span class="last5-label-note" data-count-for="b1HH2H" data-required="10">—</span></label>
           <input id="b1HH2H" placeholder="Away team's first five innings in H2H" aria-label="Away team's first five innings in H2H, newest to oldest, max 10" />
         </div>
       </div>
@@ -4707,7 +3985,7 @@ const BZ_CONFIG = Object.freeze({
   minOppGames: 3, minLeagueGames: 60,
   lineRange: { ft: [4, 20], h1: [1.5, 12], tth: [0.5, 12], tta: [0.5, 12], hcp: [-6, 6], ml: [0.5, 0.5] },
   maxProbSide: 0.85,
-  volatilityMult: 1.6, maxPairPicksPerDay: 5, maxPlayerPicksPerDay: 5, loadBudgetMs: 30000
+  volatilityMult: 1.6, maxPairPicksPerDay: 5, maxPlayerPicksPerDay: 5
 });
 const BZ_MARKETS = {
   ft: { id: 258, label: "Total Runs" },
@@ -4748,12 +4026,13 @@ let g_engineDebugLog = [];
 const g_fetchLog = [];
 const g_trackerLog = [];
 function trackerDebug(msg, data) { try { g_trackerLog.unshift("[" + new Date().toLocaleTimeString([], { hour12: false }) + "] " + msg + (data ? " | " + JSON.stringify(data).slice(0, 600) : "")); if (g_trackerLog.length > 40) g_trackerLog.length = 40; } catch (_e) {} }
-function engineDebug(msg, data) { try { if (typeof BZDB !== "undefined") BZDB.log(/fail|crash|error/i.test(msg) ? "ERROR" : /soft-failure|miss/i.test(msg) ? "WARN" : /^Fixture|fetch/i.test(msg) ? "FETCH" : "ENGINE", "ENGINE", msg, data); } catch (_e) {} try { g_engineDebugLog.unshift("[" + new Date().toLocaleTimeString([], { hour12: false }) + "] " + msg + (data ? " | " + JSON.stringify(data).slice(0, 600) : "")); if (g_engineDebugLog.length > 400) g_engineDebugLog.length = 400; } catch (_e) {} }
+function engineDebug(msg, data) { try { if (typeof BZDB !== "undefined") BZDB.log(/soft-failure/i.test(msg) ? "WARN" : /fail|crash|error|breakdown|unhandled/i.test(msg) ? "ERROR" : /miss/i.test(msg) ? "WARN" : /^Fixture|fetch/i.test(msg) ? "FETCH" : "ENGINE", "ENGINE", msg, data); } catch (_e) {} try { g_engineDebugLog.unshift("[" + new Date().toLocaleTimeString([], { hour12: false }) + "] " + msg + (data ? " | " + JSON.stringify(data).slice(0, 600) : "")); if (g_engineDebugLog.length > 400) g_engineDebugLog.length = 400; } catch (_e) {} }
 function withErrorBoundary(fn, tag) { return async function () { try { return await fn.apply(this, arguments); } catch (e) { engineDebug(tag + " crashed", { error: String(e && e.message || e) }); addIssue(tag + " failed: " + (e && e.message || e)); return undefined; } }; }
 function reportSoftFailure(tag, err) { engineDebug("soft-failure " + tag, { error: String(err && err.message || err) }); }
 const g_issues = [];
-function addIssue(s) { try { if (typeof BZDB !== "undefined") BZDB.log("ERROR", "ISSUE", String(s).replace(/<[^>]*>/g, "").slice(0, 300)); } catch (_e) {} s = String(s).replace(/<[^>]*>/g, "").replace(/\s+/g, " ").slice(0, 300); if (g_issues[0] && g_issues[0].endsWith(s)) return; setEngineAlert(true); g_issues.unshift("[" + new Date().toLocaleTimeString([], { hour12: false }) + "] " + s); if (g_issues.length > 60) g_issues.length = 60; }
-function setEngineAlert(on) { try { document.body.classList.toggle("engine-alert", !!on); const b = document.getElementById("headerErrorBtn"); if (b) { b.classList.toggle("active", !!on); b.style.display = ""; b.style.opacity = on ? "1" : ""; b.style.pointerEvents = on ? "auto" : ""; b.style.visibility = on ? "visible" : "hidden"; } } catch (_e) {} }
+function addIssue(s) { try { if (typeof BZDB !== "undefined") BZDB.log("ERROR", "ISSUE", String(s).replace(/<[^>]*>/g, "").slice(0, 300)); } catch (_e) {} s = String(s).replace(/<[^>]*>/g, "").replace(/\s+/g, " ").slice(0, 300); setEngineAlert(true); if (g_issues[0] && g_issues[0].endsWith(s)) return; g_issues.unshift("[" + new Date().toLocaleTimeString([], { hour12: false }) + "] " + s); if (g_issues.length > 60) g_issues.length = 60; }
+/* LOCKED NOTE #82: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+function setEngineAlert(on) { on = !!on || window.__bzSaveFailures > 0; /* picks that can not be saved keep the alarm on, also at a new match */ try { document.body.classList.toggle("engine-alert", !!on); const b = document.getElementById("headerErrorBtn"); if (b) { b.classList.toggle("active", !!on); b.style.display = ""; b.style.opacity = on ? "1" : ""; b.style.pointerEvents = on ? "auto" : ""; b.style.visibility = on ? "visible" : "hidden"; } } catch (_e) {} }
 function escapeHtml(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 
 const NaNv = Number.NaN;
@@ -5139,7 +4418,11 @@ async function bzFetchH2H(lg, homeEspn, awayEspn, asOf) {
   const url = BZ_WORKER_URL + "/bz/h2h?league=" + encodeURIComponent(lg.key) + "&home=" + encodeURIComponent(homeEspn) + "&away=" + encodeURIComponent(awayEspn) + "&before=" + before;
   const j = await fetchJson(url, "ESPN H2H (baseball worker)", BZ_H2H_TTL_MS, 25000);
   if (!j || j.ok !== true) throw new Error("H2H: " + String(j && (j.message || j.error) || "bad response"));
-  return (j.meetings || []).map((r) => bzMeetingRow(r, homeEspn)).filter(Boolean).sort((a, b) => b.t - a.t).slice(0, BZ_CONFIG.h2hMax);
+  const rows = (j.meetings || []).map((r) => bzMeetingRow(r, homeEspn)).filter(Boolean).sort((a, b) => b.t - a.t).slice(0, BZ_CONFIG.h2hMax);
+  /* a season the source did not answer for is a gap, not a season without a meeting */
+  /* LOCKED NOTE #81: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (rows.length < BZ_CONFIG.h2hMax && (j.errors || []).some((x) => /espn_fetch_failed|espn_http_(403|408|429|5\d\d)/.test(String(x)))) rows.failed = "a season did not load";
+  return rows;
 }
 /* END LOCKED INPUT */
 async function bzLoadMatchData(lg, f, asOf) {
@@ -5148,7 +4431,7 @@ async function bzLoadMatchData(lg, f, asOf) {
   const own = bzRatings.games(f);
   if (own) { if (own.numbers) g_bzNumbers[lg.key] = Object.assign({}, own.numbers, { league: lg.name, key: lg.key, at: Date.now(), store: null }); return { gH: own.gH, gA: own.gA, h2h: own.h2h.slice(0, BZ_CONFIG.h2hMax), h2hErr: "", numbers: leagueStats(lg), store: null, asOf: Number(asOf) || Date.now() }; }
   let h2hErr = "";
-  const [hist, h2h] = await Promise.all([bzFetchHistory(lg, f.homeEspn, f.awayEspn, asOf), bzFetchH2H(lg, f.homeEspn, f.awayEspn, asOf).catch((e) => { h2hErr = String(e && e.message || e); return []; })]);
+  const [hist, h2h] = await Promise.all([bzFetchHistory(lg, f.homeEspn, f.awayEspn, asOf), bzFetchH2H(lg, f.homeEspn, f.awayEspn, asOf).catch((e) => { h2hErr = String(e && e.message || e); return Object.assign([], { failed: h2hErr }); })]);
   const gH = bzTeamGames(hist.home, hist.opponents), gA = bzTeamGames(hist.away, hist.opponents);
   return { gH, gA, h2h, h2hErr, numbers: leagueStats(lg), store: hist.store || null, asOf: Number(asOf) || Date.now() };
 }
@@ -5496,7 +4779,7 @@ async function fetchLines(forceRefresh) {
   AppState.odds = Object.assign({ eventId: bookEventId, lookupId: result.id, verified: true, fetchedAt: checkedAt, snapshotAt: Number(result.checkedAt) || 0 }, lines);
   bzFillLineBoxes(lines);
   const have = BZ_ACTIVE_MARKETS.filter((mk) => lines[mk]);
-  if (!have.length) { setTag("mAutoTag", false); marketStatus("SportyBet lists this match, but none of the six markets is open yet.", true); return; }
+  if (!have.length) { setTag("mAutoTag", false); marketStatus("The match is listed, but none of the six markets is open yet.", true); return; }
   setTag("mAutoTag", true);
   marketStatus("SportyBet lines: " + have.map((mk) => BZ_MARKETS[mk].label + " " + bzLineBoxValue(mk, lines[mk].line)).join("; ") + (have.length < BZ_ACTIVE_MARKETS.length ? ". Not listed: " + BZ_ACTIVE_MARKETS.filter((mk) => !lines[mk]).map((mk) => BZ_MARKETS[mk].label).join(", ") + "." : "."), false);
 }
@@ -5770,7 +5053,7 @@ function bzPredictLegs(o) {
       if (buf) { mid = { midLine: Number(q.line), midPick: dec.p.pick, midEdge: dec.p.edge, bufferSteps: buf.steps, bufferVersion: "BZ-BUFFER-LINE-V1" }; dec = buf.dec; oo = buf.o; }
     }
     /* LOCKED NOTE #40: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-    const p = Object.assign({}, dec.p, { model, marketKey: mk, mk, dq: DataQuality.count(Math.min(gH.length, gA.length), !!dec.p.h2hEvidence && dec.p.h2hEvidence.status !== "UNAVAILABLE") }, mid || {});
+    const p = Object.assign({}, dec.p, { model, marketKey: mk, mk, dq: DataQuality.count(Math.min(gH.length, gA.length), !!dec.p.h2hEvidence && !/^(UNAVAILABLE|GAP)$/.test(dec.p.h2hEvidence.status)) }, mid || {});
     if (dec.gated) { p.pick = "NO PLAY"; p.grade = "NaN"; p.reason = dec.paused || dec.why; }
     if (p.pick !== "NO PLAY") {
       p.book = (p.side === "OVER" ? oo.overBook : oo.underBook) || null;
@@ -5854,7 +5137,7 @@ function explainDetails(p, L, nameA, nameB) {
   if (p.isLock && p.lockWhy && !isNo) facts.push(p.lockWhy);
   facts.push("Grade: " + (isNo ? "NO PLAY" + (why1 ? " — " + why1 : "") : (/^[ABC]$/.test(String(p.grade)) ? p.grade : String(p.grade || "—")) + (isFiniteVal(p.pSide) ? " · win chance " + fmtPct(p.pSide) : "")));
   const hh = p.h2hEvidence;
-  facts.push("H2H check: " + (!hh ? "not checked" : hh.status === "UNAVAILABLE" ? "no meetings to check, the form decides alone" : hh.support + "/" + (hh.support + hh.against) + " same-market meetings (needed " + hh.required + ") — " + (hh.status === "PASS" ? "passed" : "failed"))); if (p.formEvidence && p.formEvidence.text) facts.push("Form check: last ten games, " + p.formEvidence.text + " — " + (p.formEvidence.status === "PASS" ? "passed" : "failed"));
+  facts.push("H2H check: " + (!hh ? "not checked" : hh.status === "GAP" ? "the list of past meetings did not load completely, no pick" : hh.status === "UNAVAILABLE" ? "no meetings to check, the form decides alone" : hh.support + "/" + (hh.support + hh.against) + " same-market meetings (needed " + hh.required + ") — " + (hh.status === "PASS" ? "passed" : "failed"))); if (p.formEvidence && p.formEvidence.text) facts.push("Form check: last ten games, " + p.formEvidence.text + " — " + (p.formEvidence.status === "PASS" ? "passed" : "failed"));
   if (isFiniteVal(p.proj)) facts.push("Projection " + bzProjText(p.marketKey, p.proj) + (isFiniteVal(p.line) && !bzIsWin(p.marketKey) ? " vs line " + (bzIsHcp(p.marketKey) ? "home " + bzHcpText(p.line) : p.line) : "") + (isFiniteVal(p.edge) ? " · edge " + bzEdgeText(Math.abs(p.edge), p.needEdge) + " points of win chance" : "") + (isFiniteVal(p.qSide) ? " · bookmaker's own chance " + fmtPct(p.qSide) : ""));
   { let S = null; try { S = AppState.fixture && bzRatings.starters(AppState.fixture); } catch (_s) {} if (S) facts.push("Starting pitchers: " + S.home + " (home), " + S.away + " (away)" + (S.lineups ? "; line-ups known" : "; line-ups expected")); }
   let need = Number(p.needEdge);
@@ -5942,7 +5225,7 @@ function archiveOldTrackedPicks(nowMs) {
   });
   return changed;
 }
-function trackerSave() { trackerDebug("tracker save", { picks: g_tracker.picks.length, testMode: !!BZ_TEST_MODE }); if (BZ_TEST_MODE) return; try { localStorage.setItem(TRACKER_KEY, JSON.stringify(g_tracker)); window.__bzSaveFailures = 0; } catch (e) { window.__bzSaveFailures = (window.__bzSaveFailures || 0) + 1; addIssue("Tracker save failed: " + e.message); } }
+function trackerSave() { trackerDebug("tracker save", { picks: g_tracker.picks.length, testMode: !!BZ_TEST_MODE }); if (BZ_TEST_MODE) return; try { localStorage.setItem(TRACKER_KEY, JSON.stringify(g_tracker)); if (window.__bzSaveFailures > 0) { window.__bzSaveFailures = 0; setEngineAlert(false); } window.__bzSaveFailures = 0; } catch (e) { window.__bzSaveFailures = (window.__bzSaveFailures || 0) + 1; addIssue("Tracker save failed: " + e.message); } }
 function watDayKey(ms) { return Math.floor((ms + 3600000) / 86400000); }
 function trackerCorrelationBlock(lg, A, B) {
   const f = AppState.fixture; const day = watDayKey(f && f.start ? f.start : Date.now());
@@ -6027,13 +5310,29 @@ function bzAckSyncedPicks(sent) {
   if (acked) trackerSave();
   return acked;
 }
+/* deletions the server has not heard of yet: { sig, eventDate, at } */
+const BZ_DEL_KEY = "BZ_TRACKER_DELETED_OUT_V1";
+function bzDelOut(list) {
+  if (list === undefined) { try { const j = JSON.parse(localStorage.getItem(BZ_DEL_KEY) || "[]"); return Array.isArray(j) ? j : []; } catch (_e) { return []; } }
+  try { if (list.length) localStorage.setItem(BZ_DEL_KEY, JSON.stringify(list.slice(-500))); else localStorage.removeItem(BZ_DEL_KEY); } catch (_e) {} return list;
+}
+async function bzSendDeleted() {
+  if (BZ_TEST_MODE) return; const now = bzDelOut().slice(0, 200); if (!now.length) return;
+  const key = (() => { try { return localStorage.getItem("BZ_SYNC_KEY") || ""; } catch (_e) { return ""; } })();
+  const r = await fetch(BZ_WORKER_URL + "/bz/picks", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, key ? { "X-BZ-Key": key } : {}), body: JSON.stringify({ deleted: now }) }), j = await r.json().catch(() => null);
+  if (!r.ok || !j || !j.ok) throw new Error("the worker answered HTTP " + r.status);
+  const sent = new Set(now.map((x) => x.sig + "|" + x.at)); bzDelOut(bzDelOut().filter((x) => !sent.has(x.sig + "|" + x.at)));
+}
+function bzNoteDeleted(p) { if (!p || !p.signature || !(Number(p.eventDate) > 0)) return; bzDelOut(bzDelOut().concat({ sig: String(p.signature), eventDate: Number(p.eventDate), at: Date.now() })); bzSendDeleted().catch((e) => reportSoftFailure("pick-delete-sync", e)); }
 function syncPicksToWorker() {
   if (BZ_TEST_MODE) return;
+  if (bzDelOut().length) bzSendDeleted().catch((e) => reportSoftFailure("pick-delete-sync", e));
   const picks = g_tracker.picks.filter((p) => !p.synced && p.eventId && BZ_MARKETS[p.marketKey] && /^\d+$/.test(String(p.espnId || "")) && /^\d+$/.test(String(p.hid || ""))).slice(0, 100); if (!picks.length) return;
   const sent = picks.map((p) => ({ ref: p, sig: p.signature, fp: bzPickFingerprint(p), snap: JSON.parse(JSON.stringify(p)) }));
   const key = (() => { try { return localStorage.getItem("BZ_SYNC_KEY") || ""; } catch (_e) { return ""; } })();
   return fetch(BZ_WORKER_URL + "/bz/picks", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, key ? { "X-BZ-Key": key } : {}), body: JSON.stringify({ picks: sent.map((s) => s.snap) }) })
-    .then((r) => r.json()).then((j) => { if (j && j.ok) bzAckSyncedPicks(sent); }).catch((e) => reportSoftFailure("pick-sync", e));
+    .then((r) => r.json().catch(() => null).then((j) => { if (!r.ok || !j || !j.ok) throw new Error("the worker refused the picks (HTTP " + r.status + ")"); window.__bzSyncFailures = 0; bzAckSyncedPicks(sent); }))
+    .catch((e) => { window.__bzSyncFailures = (window.__bzSyncFailures || 0) + 1; reportSoftFailure("pick-sync", e); });
 }
 function bzActualOf(mk, r, hid) {
   if (!r || !r.h || !r.a || !Array.isArray(r.q) || r.q.length < 5) return NaNv;
@@ -6237,8 +5536,11 @@ async function pullWorkerPicks() {
     const known = g_tracker.picks.some((p) => p.src === "shadow") && Date.now() - Number(localStorage.getItem("BZ_PICKS_FULL_AT") || 0) < 7 * 86400000;
     const r = await fetch(BZ_WORKER_URL + "/bz/picks?since=" + (Date.now() - (known ? 9 : 30) * 86400000) + "&_=" + Date.now(), { cache: "no-store", headers: key ? { "X-BZ-Key": key } : {} }); const j = await r.json(); if (!j || !j.ok) return 0;
     if (!known) { try { localStorage.setItem("BZ_PICKS_FULL_AT", String(Date.now())); } catch (_e) {} }
-    const have = new Map(g_tracker.picks.map((p) => [p.signature, p])); let added = 0, upd = 0;
+    let added = 0, upd = 0; const gone = new Map((j.deleted || []).concat(bzDelOut()).filter((x) => x && typeof x.sig === "string" && Number(x.at) > 0).map((x) => [x.sig, Number(x.at)]));
+    if (gone.size) { const n = g_tracker.picks.length; g_tracker.picks = g_tracker.picks.filter((p) => !(gone.has(p.signature) && !(Number(p.createdAt) > gone.get(p.signature)))); if (g_tracker.picks.length !== n) upd++; }
+    const have = new Map(g_tracker.picks.map((p) => [p.signature, p]));
     (j.rows || []).forEach((x) => {
+      if (gone.has(x.sig) && !(Number(x.created) > gone.get(x.sig))) return;
       if (!x.src) return; const mk = String(x.mk || ""); if (!BZ_MARKETS[mk]) return; const ex = have.get(x.sig);
       /* Design: Your pick and the auto run's same bet stay one row, shown as Auto. */
       if (ex && !ex.src && x.src === "shadow" && ex.side === x.side && Number(ex.line) === Number(x.line)) { ex.src = "shadow"; ex.autoPick = true; upd++; }
@@ -6302,7 +5604,7 @@ const BZDB = (function () {
   function copy(btnEl) {
     const vis = _currentLogLevel !== "ALL" ? _log.filter((e) => e.level === "ERROR" || e.level === "WARN" || e.level === "VERDICT") : _log;
     const text = vis.slice().reverse().map((e) => { let line = "[" + e.ts + "] [" + e.level + "] [" + e.section + "] " + e.msg; if (e.data !== null) { try { line += " | " + JSON.stringify(e.data); } catch (x) { line += " | " + String(e.data); } } return line; }).join("\n\n");
-    copyText(text); if (btnEl) { const o = btnEl.innerHTML; btnEl.innerHTML = "\u2705 COPIED!"; setTimeout(() => { btnEl.innerHTML = o; }, 1500); }
+    copyText(text); if (btnEl) { const o = "📋 Copy Log"; btnEl.innerHTML = "\u2705 COPIED!"; setTimeout(() => { btnEl.innerHTML = o; }, 1500); }
   }
   function _render() {
     const panel = document.getElementById("afdbPanel"); if (!panel) return;
@@ -6316,9 +5618,11 @@ const BZDB = (function () {
     /* LOCKED NOTE #27: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     const emptyMsg = _currentLogLevel !== "ALL" ? "No entries at this level." : "No log entries yet. Run a fetch.";
     const filterLabel = `\ud83c\udfaf LEVEL: ${_currentLogLevel}`;
+    const wasAt = panel.children[1] ? panel.children[1].scrollTop : 0;
     panel.innerHTML = '<div style="background:#080808;border-bottom:1px solid #222;padding:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;flex-shrink:0;position:relative;">' + bzUsageBadgeHtml() + '<div style="display:flex;align-items:center;gap:6px;"><button type="button" id="appNotifyBtn" title="Notifications" onclick="window.appNotifyPanel&&window.appNotifyPanel()" style="background:none;border:0;font-size:18px;padding:0 2px;cursor:pointer;line-height:1;">\ud83d\udd14</button><div style="color:#d4af37;font-size:14px;font-weight:900;letter-spacing:1px;">\ud83d\udd2c AUTO-FETCH DEBUG BRAIN (BZ)</div></div><div style="display:flex;gap:8px;flex-wrap:wrap;">' + headerBtns + "</div></div>" + 
       '<div style="display:flex;flex-direction:column;flex:1;overflow-y:auto;background:#0a0a0a;"><div style="flex:1;"><div style="padding:10px 12px;background:#111;color:#d4af37;font-size:11px;font-weight:900;text-transform:uppercase;position:sticky;top:0;z-index:10;border-bottom:1px solid #222;display:flex;justify-content:space-between;align-items:center;"><span>\ud83d\udce1 FETCH & ENGINE LOGS</span><button onclick="BZDB.toggleFilter()" style="background:none;border:none;color:#4ea9ff;font-size:14px;font-weight:bold;cursor:pointer;">' + filterLabel + '</button></div><div style="padding-bottom:15px;">' +
       (logRows || '<div style="color:#555;font-size:12px;text-align:center;padding:30px;font-weight:bold;">' + emptyMsg + "</div>") + "</div></div></div>";
+    if (wasAt && panel.children[1]) panel.children[1].scrollTop = wasAt;
   }
   function open() { _isOpen = true; const ov = document.getElementById("afdbOverlay"); if (ov) { ov.style.display = "flex"; _render(); } bzUsageRefresh(); }
   function close() { _isOpen = false; const ov = document.getElementById("afdbOverlay"); if (ov) ov.style.display = "none"; }
@@ -6409,7 +5713,7 @@ function reportHtml() {
       <div class="tracker-analytics-card" style="margin-top: 10px; border-color: #2a2a2a;"><div class="tracker-analytics-card-head" style="background: linear-gradient(90deg, #333 0%, #111 100%);"><div class="tracker-analytics-card-title" style="color: #ffd700;">👁️ GOD'S EYE: POST-MORTEM LOG</div><div class="tracker-analytics-card-meta">Match-by-match diagnostic archive</div></div><div class="tracker-analytics-card-body"><div class="table-wrap tracker-report-table-wrap"><table class="tracker-analytics-table tracker-gods-eye-table"><colgroup><col class="ge-col-matchup"><col class="ge-col-pick"><col class="ge-col-result"><col class="ge-col-context"></colgroup><thead><tr><th>Matchup & Market</th><th>Pick</th><th>Result</th><th>Context</th></tr></thead><tbody>${ge || '<tr><td colspan="4" class="note">No settled picks yet. The Eye is waiting.</td></tr>'}</tbody></table></div></div></div>`;
   return `<div class="tracker-analytics-shell"><div class="tracker-analytics-topbar"><div class="tracker-analytics-heading"><div class="tracker-analytics-kicker">Engine report</div><div class="tracker-analytics-title">Tracked results and learning</div><div class="tracker-analytics-subtitle">Pick record, feedback, and post-checkpoint suggestions live here.</div></div></div>${body}</div>`;
 }
-function _sevClass(line) { const s = String(line); return /fail|error|crash|refused|blocked|❌/i.test(s) ? "debug-critical" : /warn|soft-failure|miss|⚠/i.test(s) ? "debug-warn" : /ok|success|filled|loaded| 200 /i.test(s) ? "debug-ok" : ""; }
+function _sevClass(line) { const s = String(line); return /soft-failure/i.test(s) ? "debug-warn" : /fail|error|crash|breakdown|unhandled|refused|blocked|❌/i.test(s) ? "debug-critical" : /warn|soft-failure|miss|⚠/i.test(s) ? "debug-warn" : /ok|success|filled|loaded| 200 /i.test(s) ? "debug-ok" : ""; }
 function debugHtml() {
   const engineLines = g_engineDebugLog.slice(0, 150).map((l) => `<li class="${_sevClass(l)}">${escapeHtml(l)}</li>`).join("");
   const netLines = g_trackerLog.concat(g_fetchLog.map((l) => "[" + l.replace(/^(\S+) /, "$1] "))).slice(0, 150).map((l) => `<li class="${_sevClass(l)}">${escapeHtml(l)}</li>`).join("");
@@ -6421,13 +5725,15 @@ function healthHtml() {
   const all = bzQualified(), lgName = (curLeague() || {}).name || "", inLg = all.filter((p) => p.league === lgName && ["win", "loss"].includes(p.resultStatus)).sort((a, b) => (a.settledAt || 0) - (b.settledAt || 0));
   const errs = g_issues.length, warns = g_engineDebugLog.slice(0, 100).filter((l) => /soft-failure|warn/i.test(l)).length; let bytes = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); bytes += (k.length + String(localStorage.getItem(k)).length) * 2; } } catch (_e) {}
   let mh = null; if (inLg.length >= 10) { const r = _rec(inLg), r10 = _rec(inLg.slice(-10)); mh = { all: r.winPct / 100, rec: r10.winPct / 100, n: inLg.length, drift: (r10.winPct - r.winPct) / 100 }; mh.status = mh.drift < -0.15 ? "degrading" : "stable"; }
-  const probs = all.filter((p) => ["win", "loss"].includes(p.resultStatus) && isFiniteVal(p.prob)).slice(0, 200); const brier = probs.length >= 20 ? mean(probs.map((p) => Math.pow(p.prob - (p.resultStatus === "win" ? 1 : 0), 2))) : NaN;
-  const overall = mh ? mh.status : errs ? "errors detected" : "nominal", good = mh ? mh.status !== "degrading" : !errs, at = _rec(all);
+  const probs = all.filter((p) => ["win", "loss"].includes(p.resultStatus) && isFiniteVal(p.prob)).sort((a, b) => Number(b.eventDate) - Number(a.eventDate)).slice(0, 200); const brier = probs.length >= 20 ? mean(probs.map((p) => Math.pow(p.prob - (p.resultStatus === "win" ? 1 : 0), 2))) : NaN;
+  /* picks that can not be saved or that the server refuses come before every other word */
+  /* LOCKED NOTE #83: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const noSync = window.__bzSaveFailures > 0 || window.__bzSyncFailures > 0, overall = noSync ? "sync problem" : mh ? mh.status : errs ? "errors detected" : "nominal", good = !noSync && (mh ? mh.status !== "degrading" : !errs), at = _rec(all);
   const pf = (v) => (isFinite(v) ? (v * 100).toFixed(1) + "%" : "NaN");
   const ms = (n, v, s) => `<div class="tracker-mini-stat"><div class="name">${n}</div><div class="value">${v}</div><div class="sub">${s}</div></div>`;
   const sec = (t, m, b) => `<div class="tracker-analytics-section"><div class="tracker-analytics-section-head"><div class="tracker-analytics-section-title">${t}</div><div class="tracker-analytics-section-meta">${m}</div></div><div class="tracker-analytics-section-body">${b}</div></div>`;
   return `<div class="tracker-analytics-shell"><div class="tracker-analytics-topbar"><div class="tracker-analytics-heading"><div class="tracker-analytics-kicker">Engine Health</div><div class="tracker-analytics-title">Check Engine Light</div><div class="tracker-analytics-subtitle">Live diagnostics for the current league and overall tracker state. This is a system-status view, not a prediction-quality guarantee — pair it with the Engine Report.</div></div></div>
-    <div class="tracker-summary-strip"><div class="tracker-summary-cell ${good ? "primary" : ""}"><div class="tracker-summary-label">Overall Status</div><div class="tracker-summary-value">${escapeHtml(String(overall).toUpperCase())}</div><div class="tracker-summary-sub">${lgName ? escapeHtml(lgName.toUpperCase()) : "No league selected"}</div></div><div class="tracker-summary-cell"><div class="tracker-summary-label">Recent Errors</div><div class="tracker-summary-value">${errs}</div><div class="tracker-summary-sub">${warns} warnings (last 100 log lines)</div></div><div class="tracker-summary-cell"><div class="tracker-summary-label">Storage Used</div><div class="tracker-summary-value">${(bytes / 1024).toFixed(1)} KB</div><div class="tracker-summary-sub">localStorage footprint</div></div><div class="tracker-summary-cell"><div class="tracker-summary-label">Save Failures</div><div class="tracker-summary-value">${window.__bzSaveFailures || 0}</div><div class="tracker-summary-sub">Consecutive tracker save errors</div></div></div>
+    <div class="tracker-summary-strip"><div class="tracker-summary-cell ${good ? "primary" : ""}"><div class="tracker-summary-label">Overall Status</div><div class="tracker-summary-value">${escapeHtml(String(overall).toUpperCase())}</div><div class="tracker-summary-sub">${lgName ? escapeHtml(lgName.toUpperCase()) : "No league selected"}</div></div><div class="tracker-summary-cell"><div class="tracker-summary-label">Recent Errors</div><div class="tracker-summary-value">${errs}</div><div class="tracker-summary-sub">${warns} warnings (last 100 log lines)</div></div><div class="tracker-summary-cell"><div class="tracker-summary-label">Storage Used</div><div class="tracker-summary-value">${(bytes / 1024).toFixed(1)} KB</div><div class="tracker-summary-sub">localStorage footprint</div></div><div class="tracker-summary-cell"><div class="tracker-summary-label">Save Failures</div><div class="tracker-summary-value">${(window.__bzSaveFailures || 0) + (window.__bzSyncFailures || 0)}</div><div class="tracker-summary-sub">In a row, on the phone or at the server</div></div></div>
     ${sec("Recent Win Rate Drift", lgName ? escapeHtml(lgName.toUpperCase()) : "NaN", mh ? `<div class="tracker-mini-stat-grid">${ms("All-Time Win Rate", pf(mh.all), mh.n + " settled picks")}${ms("Last 10 Win Rate", pf(mh.rec), "Drift: " + (mh.drift >= 0 ? "+" : "") + (mh.drift * 100).toFixed(1) + " pts")}</div>` : '<div class="tracker-empty-note">Select a league with 10+ settled picks to see drift status.</div>')}
     ${sec("Calibration Status", probs.length >= 20 ? "Last " + probs.length + " picks" : "Not yet available", isFinite(brier) ? `<div class="tracker-mini-stat-grid">${ms("Brier Score", brier.toFixed(4), "Lower is better (0 = perfect)")}${ms("Picks", probs.length, "with recorded win probability")}</div>` : '<div class="tracker-empty-note">Needs 20+ settled picks with recorded win probabilities before calibration metrics appear.</div>')}
     ${sec("Tracker Volume", "All leagues combined", `<div class="tracker-mini-stat-grid">${ms("Active Picks", all.filter((p) => p.resultStatus === "pending").length, all.length + " saved")}${ms("Settled", at.settled, at.wins + "W / " + at.losses + "L")}</div>`)}
@@ -6508,8 +5814,8 @@ function renderTracker() {
   const archiveChanged = archiveOldTrackedPicks(Date.now()); if (archiveChanged) trackerSave();
   const all = bzQualified(), activePicks = all.filter((p) => !p.archived), archivedCount = all.length - activePicks.length;
   g_trackerRendered = all.slice();
-  const r = _rec(all), activeRec = _rec(activePicks), pend = activePicks.filter((p) => p.nowOff !== true && String(p.resultStatus || "pending").toLowerCase() === "pending"), live = pend.filter((p) => g_liveGameStatus.has(String(p.eventId))).length;
-  const leanAll = [], leanW = leanAll.filter((p) => String(p.resultStatus || "pending").toLowerCase() === "win").length, leanL = leanAll.filter((p) => String(p.resultStatus || "pending").toLowerCase() === "loss").length, voids = all.filter((p) => String(p.resultStatus || "pending").toLowerCase() === "void").length;
+  const r = _rec(all), pend = activePicks.filter((p) => p.nowOff !== true && String(p.resultStatus || "pending").toLowerCase() === "pending"), live = pend.filter((p) => g_liveGameStatus.has(String(p.eventId))).length;
+  const voids = all.filter((p) => String(p.resultStatus || "pending").toLowerCase() === "void").length;
   sumEl.innerHTML = `<span id="trackerSummaryCounts">${live} live • ${pend.length - live} pending • ${r.wins} ${r.wins === 1 ? "win" : "wins"} • ${r.losses} ${r.losses === 1 ? "loss" : "losses"}${r.pushes ? " • " + r.pushes + (r.pushes === 1 ? " push" : " pushes") : ""}${voids ? " • " + voids + " void" : ""}</span>`;
   const fill = document.getElementById("enginePerfFill"), pctEl = document.getElementById("enginePerfPct"); if (fill) fill.style.width = (isFinite(r.winPct) ? Math.round(r.winPct) : 0) + "%"; if (pctEl) pctEl.textContent = isFinite(r.winPct) ? Math.round(r.winPct) + "%" : "NaN";
   syncTrackerModalView(); updateTrackerInsightsButton();
@@ -6548,7 +5854,7 @@ function renderTracker() {
     if (st === "pending") {
       const zombie = Date.now() - p.eventDate > 36 * 3600000, pId = "settle-" + i;
       sh = `<div class="tracker-disp-toggle" data-pid="${pId}" style="font-weight:900; font-size:10px; cursor:pointer; text-decoration:underline dotted #ccc; ${zombie ? "color:#ff9800;" : ""}" title="${zombie ? "Match stale - manual check needed" : isLive ? "Live match — click to settle" : "Click to settle"}">${isLive ? bzLiveBlockHtml(p) : zombie ? "STALE" : "PENDING"}</div>
-        <div id="act-${pId}" style="display:none; flex-direction:column; align-items:center; gap:2px; margin-top:-2px;"><div style="font-size:8px; font-weight:900; opacity:0.6; margin-bottom:1px; color:var(--text);">SETTLE</div>${(p.marketKey === "ft" || p.marketKey === "h1" ? ["win", "loss", "push"] : ["win", "loss"]).map((k) => `<button class="tracker-manual-btn tracker-settle-btn" data-manual-settle="${k}" data-idx="${i}" style="padding:0 !important; width:28px !important; min-width:28px !important; height:16px !important; min-height:16px !important; font-size:9px !important; line-height:16px !important;">${k[0].toUpperCase()}</button>`).join("")}<div class="tracker-custom-settle-btn" data-idx="${i}" style="font-size:8px; text-decoration:underline; cursor:pointer; margin-top:2px; font-weight:800; opacity:0.7;">CUSTOM</div></div>`;
+        <div id="act-${pId}" style="display:none; flex-direction:column; align-items:center; gap:2px; margin-top:-2px;"><div style="font-size:8px; font-weight:900; opacity:0.6; margin-bottom:1px; color:var(--text);">SETTLE</div>${(p.marketKey === "ft" || p.marketKey === "h1" ? ["win", "loss", "push"] : ["win", "loss"]).map((k) => `<button class="tracker-manual-btn tracker-settle-btn" data-manual-settle="${k}" data-idx="${i}" style="padding:0 !important; width:28px !important; min-width:28px !important; height:16px !important; min-height:16px !important; font-size:9px !important; line-height:16px !important;">${k[0].toUpperCase()}</button>`).join("")}<div class="tracker-custom-settle-btn" data-idx="${i}" style="font-size:8px; text-decoration:underline; cursor:pointer; margin-top:8px; padding:8px 6px; font-weight:800; opacity:0.7;">CUSTOM</div></div>`;
     } else {
       sh = `<div class="tracker-settled-edit-btn" data-idx="${i}" style="cursor:pointer;" title="Click to edit or revert">${st.toUpperCase()}</div>` + ((isFiniteVal(p.actual) || (typeof p.actual === "string" && p.actual)) ? `<div class="tracker-status-score" style="font-size:9px; font-weight:800; line-height:1.15; margin-top:2px; color:inherit; opacity:0.95;">${typeof p.actual === "number" ? p.actual + " runs" : escapeHtml(String(p.actual))}</div>` : p.awaitFinal === true && p.soFar ? `<div class="tracker-status-score" style="font-size:9px; font-weight:800; line-height:1.15; margin-top:2px; color:inherit; opacity:0.95;">${escapeHtml(String(p.soFar))}</div>` : "");
     }
@@ -6588,7 +5894,7 @@ function openManualSettle(p) {
       p.settledAt = Date.now(); p.manual = true;
     }
     else { const msg = "Manual settle refused: enter both teams' whole-number scores (or one whole-number total; the handicap needs both). Pick left unchanged."; addIssue(msg); const mk = document.getElementById("manualSettleMarket"); if (mk) { mk.textContent = "⚠ " + msg; mk.style.color = "#d92d2a"; } return; }
-    trackerSave(); renderTracker(); close();
+    p.synced = false; trackerSave(); renderTracker(); close(); syncPicksToWorker();
   };
 }
 function trackerText() {
@@ -6697,7 +6003,7 @@ function boot() {
     if (t.dataset.del != null) { delIdx = Number(t.dataset.del); document.getElementById("trackerDeleteConfirmText").textContent = "Delete this tracked pick?"; conf.classList.add("open"); conf.setAttribute("aria-hidden", "false"); }
   });
   document.getElementById("trackerDeleteCancelBtn").addEventListener("click", () => { conf.classList.remove("open"); conf.setAttribute("aria-hidden", "true"); });
-  document.getElementById("trackerDeleteOkBtn").addEventListener("click", () => { if (delIdx >= 0) { const victim = bzResolveRenderedPick(delIdx), j = victim ? g_tracker.picks.indexOf(victim) : -1; if (j >= 0) { g_tracker.picks.splice(j, 1); trackerSave(); } renderTracker(); } conf.classList.remove("open"); conf.setAttribute("aria-hidden", "true"); });
+  document.getElementById("trackerDeleteOkBtn").addEventListener("click", () => { if (delIdx >= 0) { const victim = bzResolveRenderedPick(delIdx), j = victim ? g_tracker.picks.indexOf(victim) : -1; if (j >= 0) { g_tracker.picks.splice(j, 1); trackerSave(); bzNoteDeleted(victim); } renderTracker(); } conf.classList.remove("open"); conf.setAttribute("aria-hidden", "true"); });
   renderTracker();
   setInterval(() => { if (document.hidden) return; pullWorkerPicks().then(() => autoSettle()); pullSavedPredictions(false); }, 5 * 60000); pullWorkerPicks(); pullSavedPredictions(true);
   scheduleLiveClockPoll(0);
@@ -6723,8 +6029,8 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 #bzLeagueList .tth{position:sticky;top:0;background:#f4f5f8;font-weight:700;padding:4px 8px;font-size:13px;color:#555}
 #bzLeagueList .tto{padding:11px 8px;border-bottom:1px solid #f0f0f0;font-size:15px;cursor:pointer;touch-action:manipulation}
 #bzLeagueList .tto.sel{background:#e8f0ff;font-weight:600}
-#bzLeagueAZ{width:28px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:6px 0;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none}
-#bzLeagueAZ b{font-size:11px;line-height:1;padding:2px 4px;color:#1a5fd0;cursor:pointer}
+#bzLeagueAZ{width:28px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:0;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none}
+#bzLeagueAZ b{flex:1 1 0;min-height:0;display:flex;align-items:center;font-size:min(11px,2.6vh);line-height:1;padding:0 4px;color:#1a5fd0;cursor:pointer}
 #bzLeagueAZ b.off{color:#c3c6cc;pointer-events:none}
 </style>
 <script>
@@ -6874,6 +6180,8 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 }
  
 #apDayMenu.open{display:block}
+/* the bar with the day menu lies above the status row that sticks below it */
+#apToolbar.v4-stick{z-index:21!important}
  
 #apDayMenu button{
   display:block;width:100%;margin:0;padding:11px 14px;border:0;
@@ -6947,8 +6255,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 }
  
 .apSeg button.on{background:#e41827;border-color:#e41827;color:#fff}
- 
-.apHint{font-size:10px;color:#777;margin:2px 0 8px;line-height:1.35}
+
 
  
  
@@ -7013,21 +6320,12 @@ body.dark-mode #apAllTbl td,
 html.dark-mode #apAllTbl td{
   background:#161616;color:#f2f2f2;border-color:#2a2a2a;
 }
- 
- 
-#apAllTbl .apMk{display:block;font-size:9px;opacity:.65;font-weight:700;margin-top:2px}
- 
-#apAllTbl td.apSt-play{background:#1f9d55!important;color:#fff!important;font-weight:900}
- 
-#apAllTbl td.apSt-noplay{opacity:.7}
- 
-#apAllTbl td.apSt-pending{background:#eceff3;color:#2a2f38;font-weight:800}
- 
-body.dark-mode #apAllTbl td.apSt-pending,html.dark-mode #apAllTbl td.apSt-pending{
-  background:#2a2a2a;color:#ddd;
-}
- 
-#apAllTbl td.apSt-err{background:#c62828!important;color:#fff!important}
+
+
+
+
+
+
 
  
 .apEmpty{
@@ -7038,10 +6336,7 @@ body.dark-mode #apAllTbl td.apSt-pending,html.dark-mode #apAllTbl td.apSt-pendin
   margin:8px 12px;padding:10px 12px;border-radius:8px;font-size:12px;
   background:rgba(228,24,39,.08);border:1px solid rgba(228,24,39,.28);line-height:1.4;
 }
- 
-.apSum{
-  padding:10px 12px 4px;font-size:13px;font-weight:800;
-}
+
  
 .apMuted{font-size:11px;opacity:.65}
  
@@ -7101,8 +6396,8 @@ body.dark-mode #apAllTbl td.apSt-pending,html.dark-mode #apAllTbl td.apSt-pendin
 }
  
 #apLeagueList input{width:20px;height:20px;margin:0;flex-shrink:0}
-#apLeagueAZ{width:28px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:6px 0;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none}
-#apLeagueAZ b{font-size:11px;line-height:1;padding:2px 4px;color:#1a5fd0;cursor:pointer;font-weight:700}
+#apLeagueAZ{width:28px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:0;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none}
+#apLeagueAZ b{flex:1 1 0;min-height:0;display:flex;align-items:center;font-size:min(11px,2.6vh);line-height:1;padding:0 4px;color:#1a5fd0;cursor:pointer;font-weight:700}
 #apLeagueAZ b.off{color:#c3c6cc;pointer-events:none}
 
  
@@ -7117,11 +6412,7 @@ body.dark-mode #apAllTbl td.apSt-pending,html.dark-mode #apAllTbl td.apSt-pendin
  
 #apPill.show{display:block}
 
- 
- 
-.apEdgePos{color:#1f9d55;font-weight:800;font-size:9px}
- 
-.apEdgeNeg{color:#c62828;font-weight:800;font-size:9px}
+
  
 #apChips{display:none}  
  
@@ -7131,15 +6422,15 @@ body.dark-mode #apAllTbl td.apSt-pending,html.dark-mode #apAllTbl td.apSt-pendin
 #apBookBar{flex:1 1 auto;min-width:0;display:flex}
 #apBookBar .apTool{width:100%;justify-content:center;padding:12px 10px;font-size:14px}
 #apForget{margin-left:auto;flex:0 0 auto;white-space:normal;max-width:42%}
-#apBookSum{font-size:13px;font-weight:800;color:#111;padding:0 0 2px}
+#apBookSum{font-size:13px;font-weight:800;color:var(--text,#111);padding:0 0 2px}
 #apBookOut{margin-top:8px}
  
 #apBookBar{gap:6px}
 #apBookBar #apBook{flex:1 1 auto}
 #apBookBar #apCopySlip{flex:0 0 34%;width:auto;background:#2b2f3a;border-color:#2b2f3a;color:#fff;padding:12px 6px;font-size:13px}
-#apAllTbl tr.apBench td{opacity:.62}
+
 #apAllTbl .apTop td:first-child{box-shadow:inset 3px 0 0 #1f9d55}
-#apAllTbl .apWarn{color:#b45309}
+
 .apSectionTitle .apTool{padding:4px 10px;font-size:11px;margin-left:6px}
  
 #apBookBar .apTool{line-height:1.15}
@@ -7154,12 +6445,12 @@ body.dark-mode #apAllTbl td.apSt-pending,html.dark-mode #apAllTbl td.apSt-pendin
 .apMini{width:22px;height:22px;min-width:0;padding:0;margin:0;border-radius:6px;border:1px solid #2b2f3a;background:#2b2f3a;color:#fff;font-size:11px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .apMini.on{background:#2563eb;border-color:#2563eb}
 .apMini:active{opacity:.85}
-#apMultiPanel{margin-top:8px;padding:10px;border:1px solid rgba(127,127,127,.4);border-radius:10px;background:rgba(127,127,127,.08);color:#111}
+#apMultiPanel{margin-top:8px;padding:10px;border:1px solid rgba(127,127,127,.4);border-radius:10px;background:rgba(127,127,127,.08);color:var(--text,#111)}
 .apMultiHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:13px}
-#apMultiX{margin:0;border:0;background:transparent;color:#555;font-size:16px;cursor:pointer;padding:2px 6px}
+#apMultiX{margin:0;border:0;background:transparent;color:var(--muted,#555);font-size:16px;cursor:pointer;padding:2px 6px}
 .apMultiRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:800}
 #apMultiHint{margin-top:8px;line-height:1.4}
-.apCodeCard{color:#111}
+.apCodeCard{color:var(--text,#111)}
 #apSplitOut .apNote,#apRandWrap .apNote{margin-left:0;margin-right:0}
  
 #apAllTbl.apFull tr.apMain td{border-top:2px solid #8a8f9c}
@@ -7233,7 +6524,7 @@ body.dark-mode .apCodeCard, html.dark-mode .apCodeCard { color: #f2f2f2; }
       </div>
     </div>
      
-    <div class="apSetRow"><label>Rank by</label>
+    <div class="apSetRow"><label for="apMultiN">Rank by</label>
       <div class="apSeg" id="apRankSeg">
         <button type="button" data-r="WIN">Strongest</button>
         <button type="button" data-r="TIME">Start</button>
@@ -7313,16 +6604,6 @@ function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 function fin(x) { return x !== null && x !== undefined && x !== "" && typeof x !== "boolean" && isFinite(Number(x)); }
 function clampInt(v, lo, hi, d) { var n = parseInt(v, 10); if (!isFinite(n)) return d; return Math.max(lo, Math.min(hi, n)); }
-async function waitFor(fn, timeoutMs, stepMs) {
-    var t0 = Date.now();
-     
-    for (;;) {
-      var v = null; try { v = fn(); } catch (e) { v = null; }
-      if (v) return true;  
-      if (Date.now() - t0 > timeoutMs) return false;
-      await sleep(stepMs || 150);
-    }
-  }
 function withTimeout(p, ms) { return Promise.race([Promise.resolve(p), sleep(ms).then(function () { return "__timeout__"; })]); }
 function dayKeyOf(offset) {
   var s = watDayBounds(offset)[0], d = new Date(s + 3600000);
@@ -7340,11 +6621,6 @@ function startMs(g) {
 }
 function hasStarted(g) { var t = startMs(g); return isFinite(t) && t <= Date.now(); }
 function fmtTime(g) { var t = startMs(g); return isFinite(t) ? fmtT(t) : "—"; }
-function ago(ts) {
-    var s = Math.max(0, Math.round((Date.now() - ts) / 1000));
-    if (s < 90) return "just now"; if (s < 5400) return Math.round(s / 60) + "m ago";
-    return Math.round(s / 3600) + "h ago";
-  }
 function freshCfg() { return { legs: 8, day: 0, allMode: true, leagues: [], minGrade: "C", ttlH: 0, rankBy: "WIN" }; }
 function load(srcObj) {
     var s = null;
@@ -7361,7 +6637,7 @@ function load(srcObj) {
     if (s.formula === undefined && s.cfg.minGrade === "B") s.cfg.minGrade = "C";
      
     s.cfg.ttlH = 0;
-    s.cfg.rankBy = "WIN";
+    s.cfg.rankBy = s.cfg.rankBy === "TIME" ? "TIME" : "WIN";
     delete s.cfg.skipNegEv; delete s.cfg.onlyPriced; delete s.odds;
     if (!s.games || typeof s.games !== "object" || Array.isArray(s.games)) s.games = {};
     s.run = Object.assign({ active: false, discovered: {}, info: {}, available: {} }, s.run && typeof s.run === "object" ? s.run : {});
@@ -7490,7 +6766,6 @@ function bestOfGame(legs) {
   return { n: uniq.length, best: uniq[0], alts: uniq };
 }
 function dirOfCand(c) { return bzSideOfPick(c && c.pick); }
-function dirOf(g) { return dirOfCand(g && g.best); }
 function leagueTier(lk) {
   var lg = BZ_LEAGUES[lk] || Object.values(BZ_LEAGUES).find(function (x) { return x.name === lk; });
   var d = lg && leagueStats(lg);
@@ -7500,7 +6775,6 @@ function marketFamily(mk) { return ({ ft: "game_total", h1: "half_total", tth: "
 var CAL = { K: 30, MIN_LEVEL_N: 5, MAX_ADJ: 0.06, TIE: 0.005, TRUST_N: 40 };
 var TIER_PEN = { 3: 0, 2: 0.005, 1: 0.015, 0: 0.03 };
 function normLg(v) { try { if (typeof normalizeLeagueKey === "function") return normalizeLeagueKey(v); } catch (e) {} return String(v || "").toLowerCase().trim(); }
-function sideDir(s) { s = String(s || "").toLowerCase(); return s === "over" || s === "under" ? s : ""; }
 function buildTrackRecord(picks) {
   const T = { M: {}, LM: {}, LMD: {}, n: 0 };
   const add = (map, key, won, mp) => { const r = map[key] || (map[key] = { n: 0, w: 0, mp: 0 }); r.n++; r.w += won; r.mp += mp; };
@@ -7521,11 +6795,6 @@ function buildTrackRecord(picks) {
     add(T.M, mk, won, mp); add(T.LM, lg + "|" + mk, won, mp); add(T.LMD, lg + "|" + mk + "|" + dir, won, mp); T.n++;
   });
   return T;
-}
-function readTrackedPicks() { return Array.isArray(g_tracker && g_tracker.picks) ? g_tracker.picks.slice() : []; }
-function getTrack() {
-  const all = Array.isArray(g_tracker && g_tracker.picks) ? g_tracker.picks : [];
-  return buildTrackRecord(all.filter((p) => String(p && (p.mv || p.modelVersion) || "") === String(BZ_MODEL_VERSION) && p.noHistory !== true));
 }
 function shrinkRes(st, prior) {
     if (!st || st.n < CAL.MIN_LEVEL_N) return prior;
@@ -7636,31 +6905,12 @@ function selectParlayEx(games, legs, opts) {
   }
 function selectParlay(games, legs, opts) { return selectParlayEx(games, legs, opts).sel; }
 function pickLabel(b, g) {
-    var raw = String(b && b.pick || "").trim(), t = raw, ln = b && b.line;
-    var mk = String(b && b.marketKey || "").toLowerCase();
+    var t = String(b && b.pick || "").trim(), ln = b && b.line;
     if (g) t = t.replace(/\bTEAM A\b/gi, String(g.home || "Team A")).replace(/\bTEAM B\b/gi, String(g.away || "Team B"));
     if (ln == null || !isFinite(Number(ln))) return t;
-    if (mk === "handicap") {
-       
-      var hasSide = !!(b && (b.side === "home" || b.side === "away"));
-      var isB = hasSide ? b.side === "away" : /\bTEAM\s*B\b/i.test(raw);  
-      if (!isB && g && !hasSide) {
-        var home = String(g.home || "").trim().toLowerCase(), away = String(g.away || "").trim().toLowerCase(), low = t.toLowerCase();
-        if (away && low.indexOf(away) >= 0 && (!home || low.indexOf(home) < 0)) isB = true;
-      }
-      var ownedLine = (isB ? -1 : 1) * Number(ln);
-      var fmt = (ownedLine > 0 ? "+" : "") + (Object.is(ownedLine, -0) ? "0" : String(ownedLine));
-      var tokens = [], re = /(?<![\w.])[+-]?\d+(?:\.\d+)?(?![\w.])/g, m;
-      while ((m = re.exec(t)) !== null) if (Math.abs(Math.abs(Number(m[0])) - Math.abs(Number(ln))) < 1e-9) tokens.push({ index: m.index, token: m[0] });
-      if (tokens.length) {
-        var last = tokens[tokens.length - 1], signedToken = Number(last.token);
-        if (Math.abs(signedToken - ownedLine) < 1e-9 && (ownedLine <= 0 || last.token.charAt(0) === "+")) return t;
-        return t.slice(0, last.index) + fmt + t.slice(last.index + last.token.length);
-      }
-      return (t + " " + fmt).trim();
-    }
+    /* a handicap holds the line of the picked side already; the stored one may stand from the other side */
     var nums = t.match(/-?\d+(?:\.\d+)?/g) || [];
-    if (nums.some(function (x) { return Math.abs(Number(x) - Number(ln)) < 1e-9; })) return t;
+    if (nums.some(function (x) { return Math.abs(Math.abs(Number(x)) - Math.abs(Number(ln))) < 1e-9; })) return t;
     return (t + " " + ln).trim();
   }
 function marketLabel(b, g) { return String(b && b.market || (BZ_MARKETS[String(b && b.marketKey || "").toLowerCase()] || {}).label || ""); }
@@ -7671,7 +6921,6 @@ function leagueOptions() { return Object.values(BZ_LEAGUES).map(function (l) { r
 function spFresh() { return leagueCacheFresh(dayKeyOf(S.cfg.day)); }
 var _allTok = 0, _allLoading = false, _allErr = "", _allT0 = 0, _allTimer = null;
 function allStopTimer() { if (_allTimer) { try { clearInterval(_allTimer); } catch (e) {} _allTimer = null; } }
-function allSyncBtn() { var b = $("apLeagueAllMode"); if (b) { b.classList.toggle("on", S && S.cfg.allMode === true); b.setAttribute("aria-pressed", S && S.cfg.allMode === true ? "true" : "false"); } }
 function allSearchText() { var s = $("apLeagueSearch"); return (s && s.value) || ""; }
 function allEnsureList(force) {
   var tok = ++_allTok; _allErr = ""; _allLoading = true; _allT0 = Date.now(); allStopTimer();
@@ -7693,7 +6942,6 @@ function allEnsureList(force) {
   };
   try { scanDay(dayKeyOf(S.cfg.day), !!force).then(function () { done(null); }, function (e) { done(e || "SportyBet list failed"); }); } catch (e) { done(e); }
 }
-function allPrefetch() { try { if (!spFresh() && !ctx.running) { var p = scanDay(dayKeyOf(S.cfg.day), false); if (p && p.catch) p.catch(function () {}); } } catch (e) {} }
 function updateLeagueCount() { var l = $("apLeagueList"), el = $("apLeagueCount"); if (!l || !el) return; el.textContent = l.querySelectorAll("input").length + " shown · " + S.cfg.leagues.length + " selected"; }
 function drawLeaguesAll(q) {
     var list = $("apLeagueList"); if (!list) return;
@@ -7747,11 +6995,11 @@ function drawLeaguesAll(q) {
     var extra = "";
     if (!rows.length) {
       var noMatches = q ? "No leagues match your search for " + dayName + "." :
-        (day.total === 0 ? "No SportyBet Baseball games found for " + dayName + "." :
-        "SportyBet has " + day.total + " match" + (day.total === 1 ? "" : "es") + " for " + dayName + ", but none map to a league in your engine (see below).");
+        (day.total === 0 ? "No Baseball games found for " + dayName + "." :
+        "The list has " + day.total + " match" + (day.total === 1 ? "" : "es") + " for " + dayName + ", but none map to a league in your engine (see below).");
       extra += '<div class="apMuted" style="padding:18px 8px">' + esc(noMatches) + "</div>";
     }
-    if (day.failedPages.length) extra += '<div class="apMuted" style="padding:10px 8px">Some SportyBet pages failed to load. List may be incomplete. <button type="button" class="apLeagueRetry">Retry</button></div>';
+    if (day.failedPages.length) extra += '<div class="apMuted" style="padding:10px 8px">Some pages of the list failed to load. List may be incomplete. <button type="button" class="apLeagueRetry">Retry</button></div>';
     if (day.unmatched.length) {
       var shownU = day.unmatched.slice(0, 12).map(function (u) { return esc(u.name || "?") + " (" + u.count + ")"; }).join(", ");
       extra += '<div class="apMuted" style="padding:10px 8px;font-size:12px">Not in your engine (' + day.unmatched.length + "): " + shownU + (day.unmatched.length > 12 ? ", +" + (day.unmatched.length - 12) + " more" : "") + "</div>";
@@ -7787,8 +7035,8 @@ async function discover(league, dk) {
       Object.assign(S.games[key], {
         value: f.eventId, sportyBetIds: f.sportyBetIds || [f.eventId],
         bookEventId: f.bookEventId || f.sourceEventId || f.eventId,
-        sourceEventId: f.sourceEventId || "", homeId:f.homeId || "", awayId:f.awayId || "", verifiedEvent:f.verifiedEvent || null,
-        marketSnapshot:f.marketSnapshot || null, marketCheckedAt:f.marketCheckedAt || 0, eligible:f.eligible === true, fixtureSource: f.src || "SportyBet",
+        sourceEventId: f.sourceEventId || "", verifiedEvent:f.verifiedEvent || null,
+        fixtureSource: f.src || "SportyBet",
         boSource: f.boSource || "", boReason: f.boReason || "",
         home: f.home, away: f.away, homeId: f.homeId || "", awayId: f.awayId || "", eventDate: f.start,
         espnId: f.espnId || "", homeEspn: f.homeEspn || "", awayEspn: f.awayEspn || "", ns: !!f.ns,
@@ -8320,6 +7568,7 @@ function bzH2HLatest(h2) {
   return rows.slice(0, BZ_CONFIG.h2hMax);
 }
 function bzH2HEvidence(h2, mk, side, line) {
+  if (h2 && h2.failed) return { status: "GAP", eligible: h2.length, used: h2.length, support: null, against: null, push: null, required: null, vetoApplied: true, reason: "MEETINGS_NOT_LOADED", meetings: [] };
   /* Design: only meetings that hold a value for this market count. Fewer than two say nothing, so the check is not applied then: two teams that never met are no reason against a pick. */
   const valueOf = (x) => { const v = Number(x && x[mk]); return Number.isFinite(v) && (bzSided(mk) || v >= 0) ? v : null; }, latest = bzH2HLatest((Array.isArray(h2) ? h2 : []).filter((x) => x && BZ_MARKETS[mk] && x[mk] != null && valueOf(x) != null)), n = latest.length;
   if (n < 2) return { status: "UNAVAILABLE", eligible: (Array.isArray(h2) ? h2.length : 0), used: n, support: null, against: null, push: null, required: null, vetoApplied: false, reason: "AT_LEAST_2_VALID_H2H_MEETINGS_REQUIRED", meetings: latest };
@@ -8337,7 +7586,7 @@ function bzH2HEvidence(h2, mk, side, line) {
   const required = bzH2HRequiredHits(decided);
   return { status: support >= required ? "PASS" : "FAIL", eligible: (Array.isArray(h2) ? h2.length : 0), used: n, n, support, against, push, required, requiredHits: required, vetoApplied: true, meetings: latest };
 }
-function bzH2HGateReason(hh) { return hh.status === "UNAVAILABLE" ? "H2H: fewer than two meetings that decide" : "H2H " + hh.support + "/" + (hh.support + hh.against) + " (need " + hh.required + ")"; }
+function bzH2HGateReason(hh) { return hh.status === "GAP" ? "the list of past meetings could not be loaded completely, try again" : hh.status === "UNAVAILABLE" ? "H2H: fewer than two meetings that decide" : "H2H " + hh.support + "/" + (hh.support + hh.against) + " (need " + hh.required + ")"; }
 /* the last ten games on the pick's market, line and side: of both teams, or of the one team a team total is about. A run line or a winner: the margin seen from the home side, as its line is */
 function bzFormEvidence(games, mk, side, line) {
   const val = { ft: (g) => g.pf + g.pa, h1: (g) => g.pf1 + g.pa1, tth: (g) => g.pf, tta: (g) => g.pf, hcp: (g, t) => (t === "A" ? 1 : -1) * (g.pf - g.pa), ml: (g, t) => (t === "A" ? 1 : -1) * (g.pf - g.pa) }[mk], teams = {};
@@ -8387,7 +7636,7 @@ async function bzPredictCore(f, opts) {
   const lineLookupError = String(ln.marketWarning || "");
   const have = BZ_ACTIVE_MARKETS.filter((mk) => !!ln[mk]);
   r.availableMarkets = bzAvail(ln); r.marketLines = bzMarketLines(ln);
-  if (!have.length) { r.status = "noline"; r.reason = "No active, verified SportyBet line in the six markets (total, first 5 innings, team runs, run line, winner)."; return r; }
+  if (!have.length) { r.status = "noline"; r.reason = "No active, verified line in the six markets (total, first 5 innings, team runs, run line, winner)."; return r; }
   r.lineLookupError = lineLookupError;
   r.sig = sigOfData(ln); r.bookEventId = ln.bookEventId || f.bookEventId || "";
   const noplayAll = (reason, code, retry) => {
@@ -8397,11 +7646,12 @@ async function bzPredictCore(f, opts) {
     return r;
   };
   if (!/^\d+$/.test(String(f.homeEspn || "")) || !/^\d+$/.test(String(f.awayEspn || ""))) {
-    r.nodata = true; return noplayAll("No ESPN game is linked to this SportyBet game yet (the worker links them by team names and start time), so there is no team history; NO PLAY.", "ESPN_UNMATCHED", false);
+    r.nodata = true; return noplayAll("No ESPN game is linked to this game yet (the worker links them by team names and start time), so there is no team history; NO PLAY.", "ESPN_UNMATCHED", false);
   }
   let D;
   try { D = await histFor(lg, Date.now(), f); }
   catch (e) { return noplayAll("ESPN history retrieval failed: " + String(e && e.message || e), "TARGETED_HISTORY_INCOMPLETE", true); }
+  if (D.h2h && D.h2h.failed && engineRule.hard()) return noplayAll("The list of past meetings could not be loaded completely: " + D.h2h.failed, "TARGETED_HISTORY_INCOMPLETE", true);
   await tick();
   const odds = { verified: true, fetchedAt: Date.now() }; have.forEach((mk) => { odds[mk] = ln[mk]; });
   const guardInfo = guard(lg, f);
@@ -8409,7 +7659,7 @@ async function bzPredictCore(f, opts) {
   if (res.why && !res.model && /last 10 incomplete|there are no numbers for this game|starting pitcher/i.test(res.why)) r.nodata = true;
   if (!bzRatings.fresh()) return noplayAll("The team ratings of today have not been loaded yet; this game is tried again.", "RATINGS_NOT_LOADED", true);
   const legs = res.rows.map((p) => {
-    const base = { mk: p.marketKey, marketKey: p.marketKey, line: p.line, proj: p.proj, edge: p.edge, pSide: p.pSide, h2hEvidence: p.h2hEvidence || null, formEvidence: p.formEvidence || null, reach: p.reach || null };
+    const base = { mk: p.marketKey, marketKey: p.marketKey, line: p.line, proj: p.proj, edge: p.edge, pSide: p.pSide, h2hEvidence: p.h2hEvidence || null, formEvidence: p.formEvidence || null, reach: p.reach || null, dq: p.dq || undefined };
     if (p.pick === "NO PLAY") return Object.assign(base, { pick: "NO PLAY", no: p.reason || "NO PLAY" });
     if (guardInfo[p.marketKey]) return Object.assign(base, { pick: "NO PLAY", no: guardInfo[p.marketKey] });
     const leg = Object.assign(base, { pick: p.pick, side: p.side, pPush: p.pPush || 0, pAdj: p.pAdj, grade: p.grade, book: p.book || null, reason: p.reason || "" });
@@ -8537,7 +7787,8 @@ async function runLoop(fresh) {
       var lg = S.cfg.leagues[i], dkey = lg + "|" + dk;
       if (S.run.discovered[dkey]) continue;
       try { await discover(lg, dk); S.run.discovered[dkey] = 1; }
-      catch (e) { S.run.info[dkey] = { n: 0, fresh: 0, err: String(e && e.message || e).slice(0, 100), at: Date.now() }; S.run.discovered[dkey] = 1; }
+      /* LOCKED NOTE #87: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      catch (e) { S.run.info[dkey] = { n: 0, fresh: 0, err: String(e && e.message || e).slice(0, 100), at: Date.now() }; ctx.lastErr = (ctx.lastErr ? ctx.lastErr + "; " : "") + "Games of " + leagueLabel(lg) + " could not be loaded, tap Predict again"; }
       save(); render();
     }
     if (ctx.want) { try { await Promise.race([pullSavedPredictions(false), sleep(2500)]); } catch (_eSv) {} }
@@ -8625,7 +7876,7 @@ function render() {
           + (c.pending ? " · ⏳ " + c.pending + " left" : "")
           + (c.nodata ? " · ⚠ " + c.nodata + " no data" : "")
           + (c.noline ? " · ⏭ " + c.noline + " no active total markets" : "") + (c.gone ? " · 🚫 " + c.gone + " dropped (started / not in match list)" : "")
-          + (c.error ? " · ❌ " + c.error + " failed" : "") + discoveryCoverageWarning(dk);
+          + (c.error ? " · ❌ " + c.error + " failed" : "") + (ctx.lastErr ? " · ⚠ " + esc(ctx.lastErr) : "") + discoveryCoverageWarning(dk);
       }   else if (running && !c.total) {
         status.innerHTML = "<b>…</b> Discovering games in selected leagues…";
       }   else if (c.total) {
@@ -8633,7 +7884,7 @@ function render() {
         status.innerHTML = "<b>" + pct + "%</b> · " + done + "/" + c.total + " processed · ✅ " + c.play + " play · ⛔ " + c.noplay + " no bet"
           + (c.nodata ? " · ⚠ " + c.nodata + " no data" : "")
           + (c.noline ? " · ⏭ " + c.noline + " no active total markets" : "") + (c.gone ? " · 🚫 " + c.gone + " dropped (started / not in match list)" : "")
-          + (c.error ? " · ❌ " + c.error + " failed" : "")
+          + (c.error ? " · ❌ " + c.error + " failed" : "") + (ctx.lastErr ? " · ⚠ " + esc(ctx.lastErr) : "")
           + (c.stale ? " · 🕒 " + c.stale + " stale" : "")
           + (ctx.chkNote ? " · 🔄 " + ctx.chkNote : "") + discoveryCoverageWarning(dk);
       }   else if (ctx.lastErr) {
@@ -8667,13 +7918,6 @@ function lineOf(b, g) {
   var m = String(b.pick || "").match(/-?\d+(?:\.\d+)?/g);
   return m && m.length ? m[m.length - 1] : "—";
 }
-function dirPick(b) {
-    var t = String(b && b.pick || "").trim();
-    var m = /^(OVER|UNDER|HOME|AWAY)\b/i.exec(t);
-    if (m) return m[1].toUpperCase();
-     
-    return t.replace(/\s*-?\d+(?:\.\d+)?\s*$/, "").trim() || t || "—";
-  }
 function renderAllGames(dk, c) {
     var wrap = $("apAllWrap"); if (!wrap) return;
     var all = scopeGames(dk).slice();
@@ -8732,7 +7976,7 @@ function renderAllGames(dk, c) {
       if (al !== bl) return al ? -1 : 1;
       var ap = a.main && fin(a.main.win) ? Number(a.main.win) : -1;
       var bp = b.main && fin(b.main.win) ? Number(b.main.win) : -1;
-      if (ctx.sortTime === true) return (startMs(a.g) || 9e15) - (startMs(b.g) || 9e15) || (bp - ap);
+      if (ctx.sortTime === true || S.cfg.rankBy === "TIME") return (startMs(a.g) || 9e15) - (startMs(b.g) || 9e15) || (bp - ap);
       return (bp - ap) || ((startMs(a.g) || 9e15) - (startMs(b.g) || 9e15));
     });
 
@@ -8832,12 +8076,14 @@ function slipSnapshotKey(sel) {
       return [String(g && g.key || ""), String(g && g.home || ""), String(g && g.away || ""), String(g && g.eventDate || ""), String(b.marketKey || ""), String(b.pick || ""), String(b.line == null ? "" : b.line), String(k.eventId || ""), String(k.marketId || ""), String(k.specifier || ""), String(k.outcomeId || "")];
     }));
   }
+/* the slip holds as many games as "Parlay legs" says, from the top of the table; the split and random codes keep all of them */
+function slipSel() { return (Array.isArray(ctx.tableSel) ? ctx.tableSel : []).slice(0, S.cfg.legs); }
 function renderBook() {
     var bar = $("apBookBar"), out = $("apBookOut"), sum = $("apBookSum"); if (!bar) return;
-    var sel = Array.isArray(ctx.tableSel) ? ctx.tableSel : [];
+    var sel = slipSel();
     var snapshot = makeSlipSnapshot(sel), key = slipSnapshotKey(snapshot);
     if (ctx.bookKey !== key) { ctx.bookKey = key; if (out) out.innerHTML = ""; var so = $("apSplitOut"); if (so) so.innerHTML = ""; }
-    renderMultiTools(sel.length);
+    renderMultiTools((ctx.tableSel || []).length);
     var anyPlay = false;
     try { anyPlay = scopeGames(dayKeyOf(S.cfg.day)).some(function (g) { return g && g.status === "play" && (g.best || (Array.isArray(g.alts) && g.alts.length)); }); } catch (_e) { anyPlay = false; }
     var layout = "restored-two-view-v2|" + (sel.length ? "slip" : "none") + "|" + (anyPlay ? "t" : "-");
@@ -8891,10 +8137,10 @@ function parlayText(sel, dk) {
     lines.push("BASEBALL AUTO PARLAY · " + (S && S.cfg && S.cfg.day === 1 ? "Tomorrow" : "Today") + " · " + sel.length + " legs");
      
     sel.forEach(function (g, i) {
-      var b = g.best, cal = g.cal, p = cal ? cal.p : Number(b.win);
+      var b = g.best, cal = g.cal;
       lines.push((i + 1) + ". " + fmtTime(g) + " · " + (g.leagueLabel || g.league) + " · " + g.home + " vs " + g.away);
-      lines.push("   " + marketLabel(b, g) + ": " + pickLabel(b, g) + " · " + (b.grade ? "grade " + b.grade + " · " : "") + Math.round(p * 100) + "%");
-      if (cal && cal.backup) lines.push("   backup: " + marketLabel(cal.backup.c, g) + " " + pickLabel(cal.backup.c, g) + " · " + Math.round(cal.backup.p * 100) + "%");
+      lines.push("   " + marketLabel(b, g) + ": " + pickLabel(b, g) + " · " + (b.grade ? "grade " + b.grade + " · " : "") + Math.round(Number(b.win) * 100) + "%");
+      if (cal && cal.backup) lines.push("   backup: " + marketLabel(cal.backup.c, g) + " " + pickLabel(cal.backup.c, g) + " · " + Math.round(Number(cal.backup.c.win) * 100) + "%");
     });
      
     lines.push("All-leg win probability ≈ " + fmtPct(st.combined) + " (" + BZ_PARLAY_LABEL + "; model " + fmtPct(st.raw) + ", stress " + fmtPct(st.stress) + ")");
@@ -8973,8 +8219,7 @@ async function postBook(accepted) {
     var code = js && js.ok && js.data && js.data.shareCode;
     if (res.ok && code) { postBook.dropped = Array.isArray(js.dropped) ? js.dropped : []; return String(code); }
     refused = root.SlipBook.refused(js, res.status);
-    lastErr = js && js.error === "rate_limited" ? "SportyBet queue busy or paused; nothing was sent" + (js.retryAt ? ". Try again after " + new Date(js.retryAt).toLocaleTimeString() : "") + (js.message ? " (" + js.message + ")" : "")
-      : (js && (js.message || js.reason || js.error)) || ("worker answered " + res.status);
+    lastErr = root.SlipBook.say(js, res.status) || (js && (js.message || js.reason || js.error)) || ("worker answered " + res.status);
   } catch (e) { lastErr = e && e.message ? e.message : String(e); }
   var err = new Error(lastErr || "booking failed"); err.refused = refused; throw err;
 }
@@ -8995,14 +8240,7 @@ function splitIsCorrect(chunks, total, n) {
   }
   return count === total;
 }
-function legLine(g) { var pk = pickLabel(g.best, g), ln = lineOf(g.best, g); return fmtTime(g) + " · " + legName(g) + " — " + marketLabel(g.best, g) + " " + pk + (ln && pk.indexOf(ln) < 0 ? " " + ln : ""); }
-function codeCardHtml(code, accepted, title, sub) {
-  var lines = accepted.map(function (v, i) { return (i + 1) + ". " + esc(legLine(v.game)); }).join("<br>");
-  return '<div class="apNote apCodeCard" style="text-align:center"><div class="apMuted">' + esc(title) + (sub ? " · " + esc(sub) : "") + '</div>'
-    + '<div style="font-size:28px;font-weight:900;letter-spacing:3px;margin:6px 0">' + esc(code) + '</div>'
-    + '<details style="text-align:left;margin:4px 0"><summary class="apMuted" style="cursor:pointer">Show ' + accepted.length + ' game' + (accepted.length === 1 ? "" : "s") + '</summary><div class="apMuted" style="line-height:1.6;margin:6px 0">' + lines + '</div></details>'
-    + '<button type="button" class="apTool pri" data-copy="' + esc(code) + '" style="justify-content:center">📋 Copy code</button></div>';
-}
+function legLine(g) { return fmtTime(g) + " · " + legName(g) + " — " + marketLabel(g.best, g) + " " + pickLabel(g.best, g); }
 function bindCopyBox(el) {
   if (!el || el._bbCopyBound) return; el._bbCopyBound = true;
   el.addEventListener("click", function (e) {
@@ -9012,10 +8250,17 @@ function bindCopyBox(el) {
   });
 }
 async function bookSlip(sel, btn, out, expectedKey) {
+/* the running booking is remembered here, not in its button: the button is made anew when the list changes */
+if (!out) return;
+if (ctx.bookBusy) { out.innerHTML = '<div class="apNote">A booking is still running. Wait for its code.</div>'; return; }
+ctx.bookBusy = true;
+try { return await bookSlipNow(sel, btn, out, expectedKey); } finally { ctx.bookBusy = false; }
+}
+async function bookSlipNow(sel, btn, out, expectedKey) {
   if (!out) return;
   var snapshot = Object.freeze((Array.isArray(sel) ? sel : []).slice());
   var snapshotKey = expectedKey || slipSnapshotKey(snapshot);
-  if (slipSnapshotKey(makeSlipSnapshot(ctx.tableSel || [])) !== snapshotKey) {
+  if (slipSnapshotKey(makeSlipSnapshot(slipSel())) !== snapshotKey) {
     out.innerHTML = '<div class="apNote">The displayed slip changed before validation. Review it and tap Book again; nothing was submitted.</div>'; return;
   }
   bindCopyBox(out);
@@ -9029,7 +8274,7 @@ async function bookSlip(sel, btn, out, expectedKey) {
   out.innerHTML = '<div class="apMuted">Checking the match, market and line of each leg…</div>';
   try {
     var accepted = await validateLegs(pf.candidates, skipped);
-    if (slipSnapshotKey(makeSlipSnapshot(ctx.tableSel || [])) !== snapshotKey) {
+    if (slipSnapshotKey(makeSlipSnapshot(slipSel())) !== snapshotKey) {
       out.innerHTML = '<div class="apNote">The displayed slip changed while SportyBet validation was running. Review it and tap Book again; nothing was submitted.</div>';
       return;
     }
@@ -9068,7 +8313,7 @@ function renderBookings() {
   var el = $("apBookingsWrap"); if (!el) return; bindCopyBox(el);
   if (!BK.codes.length) { el.innerHTML = ""; return; }
   var games = 0; BK.codes.forEach(function (c) { games += (c.legs || []).length; });
-  var html = '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 2px"><b style="color:#111;font-size:13px">🎫 Booked codes</b><span class="apMuted">' + BK.codes.length + " code" + (BK.codes.length === 1 ? "" : "s") + " · " + games + ' games</span><button type="button" class="apTool warn" data-act="bk-clear" style="margin-left:auto;padding:5px 9px;font-size:11px">Clear bookings</button></div>';
+  var html = '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 2px"><b style="color:var(--text,#111);font-size:13px">🎫 Booked codes</b><span class="apMuted">' + BK.codes.length + " code" + (BK.codes.length === 1 ? "" : "s") + " · " + games + ' games</span><button type="button" class="apTool warn" data-act="bk-clear" style="margin-left:auto;padding:5px 9px;font-size:11px">Clear bookings</button></div>';
    
   var batches = [], idx = {};
   BK.codes.forEach(function (c) { var k = String(c.batch || c.ts); if (idx[k] == null) { idx[k] = batches.length; batches.push([]); } batches[idx[k]].push(c); });
@@ -9138,7 +8383,7 @@ function renderRand() {
   var el = $("apRandWrap"); if (!el) return; bindCopyBox(el);
   if (!RND.codes.length) { el.innerHTML = ""; return; }
   var usedN = Object.keys(RND.used).length;
-  var html = '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 2px"><b style="color:#111;font-size:13px">🔀 Random codes</b><span class="apMuted">' + RND.codes.length + " code" + (RND.codes.length === 1 ? "" : "s") + " · " + usedN + ' games used</span><button type="button" class="apTool warn" data-act="rand-clear" style="margin-left:auto;padding:5px 9px;font-size:11px">Clear random</button></div>';
+  var html = '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 2px"><b style="color:var(--text,#111);font-size:13px">🔀 Random codes</b><span class="apMuted">' + RND.codes.length + " code" + (RND.codes.length === 1 ? "" : "s") + " · " + usedN + ' games used</span><button type="button" class="apTool warn" data-act="rand-clear" style="margin-left:auto;padding:5px 9px;font-size:11px">Clear random</button></div>';
   for (var i = RND.codes.length - 1; i >= 0; i--) {
     var c = RND.codes[i], lines = (c.legs || []).map(function (l, j) { return (j + 1) + ". " + esc(l); }).join("<br>");
     html += '<div class="apNote apCodeCard" style="text-align:center"><div class="apMuted">Random code #' + (i + 1) + " · " + (c.legs || []).length + ' games</div>'
@@ -9260,23 +8505,10 @@ function copyText(t, done) {
     } catch (e) {   }
     fallback();
   }
-var _probeToken = 0;
 function availableMap(dk) {
     if (!S.run.available || typeof S.run.available !== "object") S.run.available = {};
     if (!S.run.available[dk] || typeof S.run.available[dk] !== "object") S.run.available[dk] = {};
     return S.run.available[dk];
-  }
-function leagueHasGames(dk, league) {
-    var m = availableMap(dk);
-    if (Object.prototype.hasOwnProperty.call(m, league)) return Number(m[league]) > 0;
-    var info = S.run.info && S.run.info[league + "|" + dk];
-    return !!(info && Number(info.n) > 0);
-  }
-function leagueGameCount(dk, league) {
-    var m = availableMap(dk);
-    if (Object.prototype.hasOwnProperty.call(m, league)) return Number(m[league]) || 0;
-    var info = S.run.info && S.run.info[league + "|" + dk];
-    return info ? (Number(info.n) || 0) : -1;  
   }
 function openLeagues() {
     var m = $("apLeagueModal"), q = $("apLeagueSearch");
@@ -9285,7 +8517,7 @@ function openLeagues() {
     allEnsureList(true);
   }
 function closeLeagues() {
-    _probeToken++;  
+     
     var m = $("apLeagueModal");
     m.classList.remove("open"); m.setAttribute("aria-hidden", "true");
     S.cfg.leagues = S.cfg.leagues.filter(function (v, i, a) { return a.indexOf(v) === i; });
@@ -9296,7 +8528,6 @@ function drawLeagues(q) {
     drawLeaguesAll(q);
   }
 function setLeague(v, on) { var i = S.cfg.leagues.indexOf(v); if (on && i < 0) S.cfg.leagues.push(v); if (!on && i >= 0) S.cfg.leagues.splice(i, 1); S.cfg.allMode = false; }
-var BZ_AP_STRICT_KEY = "BZ_AP_STRICT_H2H_MODE_V1";
 var BZ_AP_INTENT_KEY = "BZ_AP_RESUME_INTENT_V1";
 var BZ_AP_INTENT_MAX_MS = 12 * 60 * 60 * 1000;
 var BZ_AP_NOTIFY_ASKED_KEY = "BZ_AP_NOTIFY_ASKED_V1";
@@ -9530,7 +8761,7 @@ function closePanel() { closeReversePage(); var m = $("apModal"); m.classList.re
 function clearAll() {  
     ctx.want = false; apIntentClear(); S.cfg = freshCfg(); S.run.active = false; S.run.discovered = {}; S.run.info = {}; S.run.available = {}; ctx.lastErr = "";
     rndReset(); var so0 = $("apSplitOut"); if (so0) so0.innerHTML = "";
-    _probeToken++; save(); render();
+    save(); render();
   }
 /* LOCKED NOTE #36: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 function forgetAll() {
@@ -9545,7 +8776,7 @@ function forgetAll() {
     ctx.tableSel = []; ctx.chkNote = ""; ctx.bookKey = ""; ctx.loadedKey = ""; ctx.check = null;
     var bo = $("apBookOut"); if (bo) bo.innerHTML = "";
     rndReset(); var so1 = $("apSplitOut"); if (so1) so1.innerHTML = "";
-    _probeToken++; save(); render();
+    save(); render();
   }
 function bind() {
     var hb = $("trackerAutoParlayBtn"); if (hb) hb.addEventListener("click", openPanel);
@@ -9566,7 +8797,8 @@ function bind() {
     $("apLegs").addEventListener("change", function () { setLegs($("apLegs").value); });
      
     function setDay(d) {
-      if (ctx.running) return;
+      /* LOCKED NOTE #88: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      if (ctx.running) { var st = $("apStatus"); if (st) st.textContent = "Wait until this run is finished, then change the day."; return; }
       S.cfg.day = d; save(); render();
       var modal = $("apLeagueModal");
        
@@ -9632,7 +8864,7 @@ function bind() {
     (function bindLeagueAZ() {
       var az = $("apLeagueAZ"), list = $("apLeagueList"); if (!az || !list) return;
       var letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""), dragging = false, lastJ = "";
-      function jump(L) { var h = $("apLL_" + L); if (h) list.scrollTop = h.offsetTop; }
+      function jump(L) { var h = $("apLL_" + L); if (h) { h.style.position = "static"; var top = h.offsetTop; h.style.position = ""; list.scrollTop = top; } }
       function go(y) {
         if (!az.children.length) return;
         var r = az.getBoundingClientRect(), i = Math.floor((y - r.top) / (r.height / letters.length));
@@ -9699,7 +8931,7 @@ MatchOpen.start({
   of: function (o) { var f = AppState.fixtures[Number(o.value)] || {}; return { ids: [f.eventId, f.bookEventId, f.sourceEventId], home: f.home, away: f.away }; },
   run: function () { $("runBtn").click(); }
 });
-root.TTAutoParlay = { _dayKey: dayKeyOf, _render: function () { render(); }, _book: { preflightLegs: preflightLegs, validateLegs: validateLegs, bookSafe: bookSafe }, fillReady: fillReady, _state: function () { return S; }, drawLeagues: drawLeagues, bzLeaguesForDay: bzLeaguesForDay, leagueTier: leagueTier, buildTrackRecord: buildTrackRecord, calibrate: calibrate, candKey: candKey, parlayText: parlayText, slipStats: slipStats, CAL: CAL, open: openPanel, isFullPlay: isFullPlay, bestOfGame: bestOfGame, selectLock: bzSelectLock, selectParlay: selectParlay, selectParlayEx: selectParlayEx, pickLabel: pickLabel, marketLabel: marketLabel, _t: { load: function () { S = load(); return S; }, state: function () { return S; }, runLoop: runLoop, ctx: ctx, predictOne: predictOne, predictCore: bzPredictCore, discover: discover, pendingFor: pendingFor, dayKeyOf: dayKeyOf, clearAll: clearAll, forgetAll: forgetAll, recheckSaved: recheckSaved, sigOfData: sigOfData, sigChanged: sigChanged, renderBook: renderBook, scanDay: scanDay, runReverseAudit: runAudit, autoResume: apAutoResume } };
+root.TTAutoParlay = { _dayKey: dayKeyOf, _render: function () { render(); }, _book: { preflightLegs: preflightLegs, validateLegs: validateLegs, bookSafe: bookSafe, bookSlip: bookSlip, snapKey: function () { return slipSnapshotKey(makeSlipSnapshot(slipSel())); } }, fillReady: fillReady, _state: function () { return S; }, drawLeagues: drawLeagues, bzLeaguesForDay: bzLeaguesForDay, leagueTier: leagueTier, buildTrackRecord: buildTrackRecord, calibrate: calibrate, candKey: candKey, parlayText: parlayText, slipStats: slipStats, CAL: CAL, open: openPanel, isFullPlay: isFullPlay, bestOfGame: bestOfGame, selectLock: bzSelectLock, selectParlay: selectParlay, selectParlayEx: selectParlayEx, pickLabel: pickLabel, marketLabel: marketLabel, _t: { load: function () { S = load(); return S; }, state: function () { return S; }, runLoop: runLoop, ctx: ctx, predictOne: predictOne, predictCore: bzPredictCore, discover: discover, pendingFor: pendingFor, dayKeyOf: dayKeyOf, clearAll: clearAll, forgetAll: forgetAll, recheckSaved: recheckSaved, sigOfData: sigOfData, sigChanged: sigChanged, renderBook: renderBook, scanDay: scanDay, runReverseAudit: runAudit, autoResume: apAutoResume } };
   root.TTAP = root.TTAutoParlay;
 if (typeof document !== "undefined" && document.addEventListener) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
 })(typeof window !== "undefined" ? window : globalThis);
@@ -9725,9 +8957,8 @@ if (typeof document !== "undefined" && document.addEventListener) { if (document
   var REQUIRED = 10;
   function parseCount(raw) {
     if (raw == null) return 0;
-    var parts = String(raw).split(","), n = 0;
-    for (var i = 0; i < parts.length; i++) { var v = parseFloat(parts[i]); if (Number.isFinite(v)) n++; }
-    return n;
+    /* the same reading as the engine: whole numbers with a comma, a semicolon or a space between them */
+    return String(raw).split(/[,;\s]+/).filter(function (x) { return /^\d+$/.test(x); }).length;
   }
   function updateLabels() {
     var doc = root.document; if (!doc || !doc.querySelectorAll) return 0;
@@ -9737,8 +8968,11 @@ if (typeof document !== "undefined" && document.addEventListener) { if (document
       if (!input) continue;
       var n = parseCount(input.value);
       var req = parseInt(span.getAttribute("data-required"), 10) || REQUIRED;
-      var label = n >= req ? (n + "/" + req + " VERIFIED") : (n + "/" + req + " INCOMPLETE");
-      var short = n > 0 && n < req;
+      /* two teams do not meet ten times in every league: a shorter list of meetings is no fault */
+      var h2h = /H2H$/.test(span.getAttribute("data-count-for"));
+      /* LOCKED NOTE #91: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      var label = h2h ? n + "/" + req + " USED" : n >= req ? (n + "/" + req + " VERIFIED") : (n + "/" + req + " INCOMPLETE");
+      var short = !h2h && n > 0 && n < req;
       if (span.textContent !== label) {
         if (short) span.innerHTML = '<span class="l10-count-short">' + n + '</span>/' + req + ' INCOMPLETE';
         else span.textContent = label;
@@ -9768,7 +9002,7 @@ if (typeof document !== "undefined" && document.addEventListener) { if (document
 #bzLearnGlance .bbg-t b{font-size:20px;font-weight:900}
 #bzLearnGlance .bbg-t i{font-style:normal;font-size:11px;color:#99a8ba}
 #bzLearnGlance .bbg-n{margin-top:10px;font-size:12px;color:#99a8ba;line-height:1.4}
-.bz-learn .bbal-card button{background:#1b2939;color:#eaf0f8;border:1px solid #39485d;padding:7px 12px;font-size:12px;font-weight:800;margin:0;width:auto;cursor:pointer}
+
 .bbom{--ink:#eaf0f8;--muted:#99a8ba;--surface:#101824;--surface2:#151f2e;--stroke:#2a3749;--cyan:#55d6ff;--green:#4bdd9a;--amber:#ffc66d;--red:#ff6d7a;color:var(--ink);font:14px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:grid;gap:12px;margin:0 0 12px;background:transparent;box-sizing:border-box;min-width:0}
 .bbom *{box-sizing:border-box;border-radius:0!important}
 .bbom .hero{position:relative;overflow:hidden;background:linear-gradient(135deg,#111a28,#172638 55%,#111723);color:var(--ink);border:1px solid #314256;border-top:2px solid var(--cyan);padding:16px 38px 16px 16px;box-shadow:none;min-width:0}
@@ -9789,7 +9023,7 @@ if (typeof document !== "undefined" && document.addEventListener) { if (document
 .bbom .k:nth-child(1),.bbom .k:nth-child(3){border-top-color:var(--cyan)}
 .bbom .k:nth-child(2){border-top-color:var(--green)}
 .bbom .k:nth-child(4){border-top-color:var(--amber)}
-.bbom .k .k-label{display:block;padding-right:24px;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.08em;line-height:1.4;font-weight:850}
+
 .bbom .k b{display:block;margin-top:4px;color:var(--ink);font-size:22px;line-height:1.25;overflow-wrap:anywhere}
 .bbom .k:nth-child(1) b,.bbom .k:nth-child(3) b{color:var(--cyan)}
 .bbom .k:nth-child(2) b{color:var(--green)}
@@ -9814,11 +9048,11 @@ if (typeof document !== "undefined" && document.addEventListener) { if (document
 .bbom .tag.OFF,.bbom .tag.KEEP,.bbom .tag.GATHERING,.bbom .tag.INFO,.bbom .tag.LOW{background:#192536;color:#b7c6d8;border-color:#39485d}
 .bbom .tag.HIGH{background:#351c25;color:#ffabb1;border-color:#7a3541}
 .bbom .tag.MED{background:#3a3020;color:#ffd38f;border-color:#66502d}
-.bbom details.bbom-details{position:relative;min-width:0;background:var(--surface);border:1px solid var(--stroke);border-top:2px solid #314256;padding:10px 12px 12px;color:var(--ink);overflow:hidden}
-.bbom details.bbom-details[open]{border-top-color:var(--cyan)}
-.bbom details.bbom-details summary{cursor:pointer;color:var(--ink);font-weight:850;padding:6px 28px 6px 0;list-style:none}
-.bbom details.bbom-details summary::-webkit-details-marker{display:none}
-.bbom details.bbom-details pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;color:#b7f0ff;background:#080e16;border:1px solid #34445a;padding:8px}
+
+
+
+
+
 #trackerAnalyticsPanel, #trackerAnalyticsPanel .tracker-analytics-shell, #trackerAnalyticsPanel .tracker-analytics-card, #trackerAnalyticsPanel .tracker-analytics-card-body { min-width: 0; max-width: 100%; }
 #trackerAnalyticsPanel .tracker-report-table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .bz-learn-legacy .tracker-analytics-shell{background:transparent;padding:0}
@@ -9992,12 +9226,10 @@ body.tracker-open { background-color: var(--panel) !important; min-height: calc(
   var CFG = {
     PRIOR: 400,
     MAX_SHIFT: 0.15,
-    CLV_PRIOR: 20, CLV_MAX: 0.04, CLV_MIN: 5,
     MIN_DISAGREE: 12,
     MARGIN_Z: 0.5,
     WINDOW: 400
   };
-  var fin = function (v) { return v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v)); };
   var key = function (s) { return String(s == null ? "" : s).trim().toLowerCase(); };
   var clamp = function (x, lo, hi) { return Math.max(lo, Math.min(hi, x)); };
   var GR = { A: 3, B: 2, C: 1 };
@@ -10006,13 +9238,12 @@ body.tracker-open { background-color: var(--panel) !important; min-height: calc(
   function prob(c) { var p = Number(c && c.p); return p > 0 && p < 1 ? p : NaN; }
 
   function newStats() { return { m: Object.create(null), lm: Object.create(null), rows: 0 }; }
-  function slot(map, k) { return map[k] || (map[k] = { n: 0, r: 0, cn: 0, cb: 0 }); }
+  function slot(map, k) { return map[k] || (map[k] = { n: 0, r: 0 }); }
   function addRow(st, r) {
     var y = outcome(r), p = prob(r), mk = key(r.market);
     if (!mk) return;
     var lm = key(r.league) + "|" + mk, a = slot(st.m, mk), b = slot(st.lm, lm);
     if (y !== null && Number.isFinite(p)) { a.n++; a.r += y - p; b.n++; b.r += y - p; st.rows++; }
-    if (y !== null && fin(r.clv) && Number(r.clv) !== 0) { var w = Number(r.clv) > 0 ? 1 : 0; a.cn++; a.cb += w; b.cn++; b.cb += w; }
   }
   function buildStats(rows) { var st = newStats(); (rows || []).forEach(function (r) { if (r) addRow(st, r); }); return st; }
 
@@ -10025,10 +9256,8 @@ body.tracker-open { background-color: var(--panel) !important; min-height: calc(
     var offOther = M && M.n - ln > 0 ? (M.r - lr) / (M.n - ln + CFG.PRIOR) : 0;
     var shift = clamp((lr + CFG.PRIOR * offOther) / (ln + CFG.PRIOR), -CFG.MAX_SHIFT, CFG.MAX_SHIFT);
     var pAdj = clamp(p + shift, 0.01, 0.99);
-    var C = L && L.cn >= CFG.CLV_MIN ? L : M && M.cn >= CFG.CLV_MIN ? M : null;
-    var clv = C ? CFG.CLV_MAX * (2 * C.cb / C.cn - 1) * C.cn / (C.cn + CFG.CLV_PRIOR) : 0;
-    return { p: p, shift: shift, pAdj: pAdj, clv: clv, total: pAdj + clv,
-      leagueResults: L ? L.n : 0, marketResults: M ? M.n : 0, clvResults: C ? C.cn : 0 };
+    return { p: p, shift: shift, pAdj: pAdj, total: pAdj,
+      leagueResults: L ? L.n : 0, marketResults: M ? M.n : 0 };
   }
   function chooseNew(cands, st, opts) {
     var best = -1, bestKey = null, gf = !!(opts && opts.gradeFirst);
@@ -10165,21 +9394,23 @@ body.tracker-open { background-color: var(--panel) !important; min-height: calc(
   function save(pos) { try { localStorage.setItem(KEY, JSON.stringify({ x: pos.x, y: pos.y })); } catch (_e) {} }
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   async function refreshToNewest(btn) {
-    btn.disabled = true; btn.classList.add("fabSpin");
+    btn.disabled = true; btn.classList.add("fabSpin"); var got = true;
     try {
       var sw = navigator.serviceWorker, ctl = sw && sw.controller;
       if (ctl) {
         await Promise.race([new Promise(function (res) {
-          var on = function (e) { if (e && e.data && e.data.type === "APP_REFRESHED") { sw.removeEventListener("message", on); res(); } };
+          var on = function (e) { if (e && e.data && e.data.type === "APP_REFRESHED") { sw.removeEventListener("message", on); got = e.data.ok !== false; res(); } };
           sw.addEventListener("message", on);
           try { ctl.postMessage({ type: "APP_REFRESH" }); } catch (_p) { res(); }
         }), wait(20000)]);
       } else {
-        try { await Promise.race([fetch(location.pathname, { cache: "reload", credentials: "same-origin" }), wait(8000)]); } catch (_f) {}
+        try { await Promise.race([fetch(location.pathname, { cache: "reload", credentials: "same-origin" }), wait(8000)]); } catch (_f) { got = false; }
       }
       var reg = sw && sw.getRegistration ? await sw.getRegistration() : null;
       if (reg) { try { await Promise.race([reg.update(), wait(5000)]); } catch (_u) {} var w = reg.waiting || reg.installing; if (w) { try { w.postMessage({ type: "SKIP_WAITING" }); } catch (_s) {} await wait(1500); } }
     } catch (_e) {}
+    /* Design: without a connection nothing was fetched, and that is said instead of loading the old copy again without a word */
+    if (!got) { btn.disabled = false; btn.classList.remove("fabSpin"); alert("No connection: the newest version could not be fetched. You stay on the saved version."); return; }
     location.reload();
   }
   function install() {
@@ -10257,7 +9488,7 @@ html.v4-flow #v4TopStrip{display:block}
 </style>
 <script id="tracker-fullscreen-v4-js">(function () {
   "use strict";
-  var doc = document, root = doc.documentElement, stack = [], savedY = 0, busy = false, queued = false, strip = null, mo = null, pending = [], cur = { ov: null, sc: null }, zOf = new WeakMap();
+  var doc = document, root = doc.documentElement, stack = [], savedY = 0, busy = false, queued = false, strip = null, mo = null, pending = [], cur = { ov: null, sc: null }, zOf = new WeakMap(), yOf = new WeakMap();
   var MARKS = ["v4-park", "v4-anc", "v4-flow-on", "v4-chain", "v4-scroller", "v4-stick", "v4-pad", "v4-fix"];
   var NAMED = '[id$="Modal"],[id$="Overlay"],[id$="Sheet"],[id$="Lab"],[id$="Page"],[class*="modal"],[class*="overlay"]';
   function cs(el) { try { return getComputedStyle(el); } catch (_e) { return null; } }
@@ -10370,13 +9601,13 @@ html.v4-flow #v4TopStrip{display:block}
       var named = doc.querySelectorAll(NAMED); for (var n = 0; n < named.length; n++) consider(named[n]);
       pending.forEach(consider); pending = [];
       if (found.length) {
-        if (!stack.length) savedY = lockedY();
+        if (!stack.length) savedY = lockedY(); else yOf.set(stack[stack.length - 1], window.scrollY || 0);
         found.forEach(function (el) { zOf.set(el, parseInt((cs(el) || {}).zIndex, 10) || 0); stack.push(el); });
         stack = stack.map(function (el, i) { return { el: el, i: i }; }).sort(function (a, b) { return ((zOf.get(a.el) || 0) - (zOf.get(b.el) || 0)) || (a.i - b.i); }).map(function (o) { return o.el; });
       }
       apply();
       var topNow = stack[stack.length - 1];
-      if (topNow && topNow !== top0) window.scrollTo(0, 0);
+      if (topNow && topNow !== top0) { window.scrollTo(0, yOf.get(topNow) || 0); yOf.delete(topNow); }
       if (!topNow && before) { var y = savedY; window.scrollTo(0, y); [80, 300, 700].forEach(function (ms) { setTimeout(function () { if (!stack.length && y > 2 && (window.scrollY || 0) < 2) window.scrollTo(0, y); }, ms); }); }
     } catch (_e) {}
     if (mo) mo.takeRecords();
@@ -10408,7 +9639,7 @@ if ("serviceWorker" in navigator && /^https:/.test(location.protocol)) { try { n
 <script id="app-notify-v2">/* Design: Notifications also arrive with the app closed; the bell sits before the gold title of the debug page. */
 (function () {
   "use strict";
-  var P = "bz", NAME = "Baseball", W = "https://thebetceo-baseball.dianatiaseca6.workers.dev", WATCH = false;
+  var P = "bz", NAME = "Baseball", W = "https://thebetceo-baseball.dianatiaseca6.workers.dev";
   var KEY = P.toUpperCase() + "_NOTIFY_V1", SUBKEY = P.toUpperCase() + "_PUSH_SUB_V2";
   function cfg() { try { var o = JSON.parse(localStorage.getItem(KEY) || "null"); return o && typeof o === "object" ? o : { settled: true, ap: true }; } catch (_e) { return { settled: true, ap: true }; } }
   function saveCfg(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (_e) {} }
@@ -10482,58 +9713,9 @@ if ("serviceWorker" in navigator && /^https:/.test(location.protocol)) { try { n
       seen = cur;
     } catch (_e) {}
   }
-  function srIdOf(p) {
-    var c = [p.sbEventId, p.srEventId, p.sportyEventId, p.eventId];
-    for (var i = 0; i < c.length; i++) { var m = /^sr:match:(\d{4,12})$/.exec(String(c[i] || "")); if (m) return m[1]; }
-    var id = String(p.eventId || "");
-    if (/^\d{6,10}$/.test(id) && (P === "ih" || /^sportradar/i.test(String(p.competitionId || "")) || /^sportradar$/i.test(String(p.inputSource || "")))) return id;
-    return "";
-  }
-  function koOf(p) { var c = [p.startTimestamp, p.startTime, p.commenceTime, p.eventDate, p.tipoff]; for (var i = 0; i < c.length; i++) { var v = c[i]; var t = typeof v === "number" ? (v < 1e12 ? v * 1000 : v) : Date.parse(String(v || "")); if (t > 0) return t; } return 0; }
-  function recipe(p) {
-    var mk = String(p.marketKey || "").toLowerCase();
-    if (P === "ih") {
-      var reg = ["p1", "p2", "p3"];
-      if (mk === "ft") return { s: "sum", p: reg };
-      if (mk === "team_a") return { s: "home", p: reg };
-      if (mk === "team_b") return { s: "away", p: reg };
-      if (mk === "p1") return { s: "sum", p: ["p1"] };
-      return null;
-    }
-    var rp = 0; try { rp = typeof getLeagueRegulationPeriods === "function" ? Number(getLeagueRegulationPeriods(p.league)) : 0; } catch (_e) { rp = 0; }
-    var h1 = rp === 4 ? ["p1", "p2"] : rp === 2 ? ["p1"] : null, h2 = rp === 4 ? ["p3", "p4"] : rp === 2 ? ["p2"] : null;
-    var per = /^q([1-4])/.exec(mk), qp = rp === 4 && per ? ["p" + per[1]] : null;
-    var hcap = side === "home" || side === "away";
-    if (mk === "ft" || mk === "ft_total") return { s: "sum", p: "res", noOt: true };
-    if (mk === "team_a") return { s: "home", p: "res", noOt: true };
-    if (mk === "team_b") return { s: "away", p: "res", noOt: true };
-    if (mk === "handicap" && hcap) return { s: "hcap", p: "res", noOt: true };
-    if (mk === "h1") return h1 && { s: "sum", p: h1 };
-    if (mk === "h2") return h2 && { s: "sum", p: h2 };
-    if (mk === "h1_team_a") return h1 && { s: "home", p: h1 };
-    if (mk === "h1_team_b") return h1 && { s: "away", p: h1 };
-    if (mk === "handicap_h1" && hcap) return h1 && { s: "hcap", p: h1 };
-    if (mk === "handicap_h2" && hcap) return h2 && { s: "hcap", p: h2 };
-    if (/^q[1-4]$/.test(mk)) return qp && { s: "sum", p: qp };
-    if (/^q[1-4]_team_a$/.test(mk)) return qp && { s: "home", p: qp };
-    if (/^q[1-4]_team_b$/.test(mk)) return qp && { s: "away", p: qp };
-    return null;
-  }
-  var lastWatch = { h: "", at: 0 };
-  async function sendWatch() {
-    if (!WATCH || !push.on) return;
-    var list = picks().filter(function (p) { return p && !p.lean && statusOf(p) === "pending"; }).map(function (p) {
-      var ev = srIdOf(p), t = koOf(p); if (!ev || !t) return null;
-      return { k: keyOf(p), ev: ev, t: t, pk: pickLabel(p).slice(0, 60), mt: matchLabel(p).slice(0, 80), side: String(p.side || "").toLowerCase(), line: Number(p.line), g: recipe(p) || null };
-    }).filter(Boolean).slice(0, 600);
-    var h = JSON.stringify(list.map(function (x) { return [x.k, x.ev, x.t, x.line]; }));
-    if (h === lastWatch.h && Date.now() - lastWatch.at < 6 * 3600e3) return;
-    var r = await api("watch", { picks: list });
-    if (r && r.ok) lastWatch = { h: h, at: Date.now() };
-  }
-  setInterval(function () { settledWatch(); sendWatch(); }, 30000); setTimeout(function () { settledWatch(); }, 4000);
+  setInterval(settledWatch, 30000); setTimeout(function () { settledWatch(); }, 4000);
   window[P + "ApDone"] = function (body) { show("ap", NAME + " Auto Parlay finished", String(body || "Run finished"), P + "-ap-done"); };
-  setTimeout(function () { if (perm() === "granted") ensurePush(false).then(function () { sendWatch(); }); }, 6000);
+  setTimeout(function () { if (perm() === "granted") ensurePush(false); }, 6000);
   function panel() {
     var old = document.getElementById("appNotifyPanel"); if (old) { old.remove(); return; }
     var c = cfg(), p = perm(), d = document.createElement("div");
@@ -10556,7 +9738,7 @@ if ("serviceWorker" in navigator && /^https:/.test(location.protocol)) { try { n
       try {
         if (perm() === "default") { try { await Notification.requestPermission(); } catch (_e) {} }
         if (perm() !== "granted") { msg.textContent = perm() === "denied" ? "Notifications are blocked: Settings → Notifications → " + NAME + "." : "Notifications are not available here."; return; }
-        if (!push.on) { msg.textContent = "Turning on…"; await ensurePush(true); sendWatch(); }
+        if (!push.on) { msg.textContent = "Turning on…"; await ensurePush(true); }
         if (push.on) {
           msg.textContent = "Asking the server to send a test…";
           var r = await api("test", {});
@@ -10785,7 +9967,7 @@ if ("serviceWorker" in navigator && /^https:/.test(location.protocol)) { try { n
 })();
 </script>
 <script id="engine-raid-v1">/* === RAID BEGIN === */
-/* Design: the Military Raid (the siren in Tracked Picks), the same in all four engines: shared/raid.js, copied into the page as it is. One tap frees what is stuck, reads everything new,
+/* Design: the Military Raid (the siren in Tracked Picks), the same in all five engines: shared/raid.js, copied into the page as it is. One tap frees what is stuck, reads everything new,
    settles what is over, shows what is live, repairs the counts and saves. All that waits for the network runs at the same time, and nobody waits longer than LIMIT for it: a slow source goes
    on by itself and the table is drawn and saved once more when it is done.
    The owner's order of 23 Dec 2026: the message stands inside the header and says only RAID IN PROGRESS, then RAID COMPLETE, as it always did. What was done stands in the log (two taps).
@@ -10853,7 +10035,7 @@ if ("serviceWorker" in navigator && /^https:/.test(location.protocol)) { try { n
 <script id="brain-watch-v1">window.BRAIN_WATCH_CFG = { base: function () { return BZ_WORKER_URL; }, path: "/bz/ratings" };
 /* === BRAIN-WATCH BEGIN === */
 /* Design: How far the brain is. The private brain (tools/brain-open.mjs) runs on the server every hour and leaves a few totals about itself; the Learning page shows them, so its owner can
-   follow its test. Nothing here touches a prediction. The same file stands in all four engines: shared/brain-watch.js, copied into the page as it is.
+   follow its test. Nothing here touches a prediction. The same file stands in all five engines: shared/brain-watch.js, copied into the page as it is.
    window.BRAIN_WATCH_CFG = { base: a function that gives the server's address, path: the engine's own route }     window.engineBrain.rows() -> [[name, text], ...] as plain text */
 (function () {
   "use strict";

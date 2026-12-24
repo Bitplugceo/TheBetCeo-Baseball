@@ -65,7 +65,7 @@ ok(s2.checked === 0, "settled picks are not checked again (" + JSON.stringify(s2
 await post([pk({ eventId: id, marketKey: "ft", side: "UNDER", line: 12.5 })]);
 r = await call("/bz/picks?since=" + (now - 86400e3));
 ok(r.body.rows.find((x) => x.sig === id + "|ft").status !== "pending", "another line later does not open a settled pick again");
-{ const t2 = now + 5 * 3600e3, at = async (o) => { await post([pk(Object.assign({ eventId: "sr:match:61777", marketKey: "ft", eventDate: t2 }, o))]); return (await call("/bz/picks?since=" + (now - 86400e3))).body.rows.find((x) => x.id === "sr:match:61777"); };
+{ const t2 = Date.now() + 5 * 3600e3, at = async (o) => { await post([pk(Object.assign({ eventId: "sr:match:61777", marketKey: "ft", eventDate: t2 }, o))]); return (await call("/bz/picks?since=" + (now - 86400e3))).body.rows.find((x) => x.id === "sr:match:61777"); };
   await at({ side: "OVER", line: 50.5, mv: "bz-1" }); const same = await at({ side: "UNDER", line: 54.5, mv: "bz-1" }), other = await at({ side: "UNDER", line: 54.5, mv: "bz-2" });
   ok(same.line === 50.5 && same.side === "OVER", "an open pick of the same formula keeps its first line and side"); ok(other.line === 54.5 && other.side === "UNDER", "a new formula may replace an open pick"); }
 await P.settlePicks(env, now);
@@ -113,5 +113,10 @@ ok(/X-BZ-Key/.test(o.headers.get("Access-Control-Allow-Headers") || ""), "prefli
   const past = t0, h = "sr:match:778"; await post([mv({ eventId: h, eventDate: past, side: "UNDER", line: 40.5, openLine: 38.5, movedAt: past - 9e5, nowOff: true, nowLine: 30.5 }), mv({ eventId: "sr:match:779", eventDate: past, side: "UNDER", line: 40.5 })]); const s2 = await P.settlePicks(env, now), rows = (await call("/bz/picks?since=" + (now - 86400e3))).body.rows;
   ok(s2.settled === 1 && !rows.some((y) => y.id === h) && rows.some((y) => y.id === "sr:match:779" && y.status === "win"), "NO PLAY at the start: never settled, never shown (" + JSON.stringify(s2) + ")");
 }
+/* a game moved to another day: its pick stands in two files, the newest move counts and only that one is handed out */
+{ const a = { settled: 0, at: 5, p: { moved: 9 } }, b = { settled: 0, at: 9, p: { moved: 3 } }; ok(P.newerPick(a, b) && !P.newerPick(b, a), "the newest move beats the copy stored last"); ok(P.newerPick({ settled: 7, at: 1, p: {} }, a) && P.newerPick({ del: 7, at: 1, p: {} }, a), "a result and a deletion beat a move");
+  const m = env.BZ_BUCKET.m, k = [...m.keys()].find((x) => /picks\/default\/\d{4}-\d\d-\d\d\.json$/.test(x)), D = 864e5, T = Date.now() + 2 * D, at = (t) => k.replace(/\d{4}-\d\d-\d\d(?=\.json)/, new Date(t).toISOString().slice(0, 10));
+  const row = (t, line, moved, stored) => JSON.stringify({ rows: { "sr:match:901|ft": { sig: "sr:match:901|ft", status: "pending", actual: null, settled: 0, at: stored, p: { eventId: "sr:match:901", eventDate: t, marketKey: "ft", side: "OVER", line, lk: "x", espnId: "1", hid: "1", moved, created: 1 } } } });
+  m.set(at(T), { body: row(T, 41.5, 100, 900), etag: "x1" }); m.set(at(T + D), { body: row(T + D, 43.5, 200, 500), etag: "x2" }); const g = (await P.picksGet(new Request("https://x/"), new URL("https://x/?since=" + (Date.now() - D)), env)).body.rows.filter((x) => x.sig === "sr:match:901|ft"); ok(g.length === 1 && g[0].line === 43.5, "one row, with the newest line: " + JSON.stringify(g.map((x) => x.line))); m.delete(at(T)); m.delete(at(T + D)); }
 console.log("tracked picks tests: " + pass + " passed, " + fail + " failed");
 if (fail) process.exit(1);
