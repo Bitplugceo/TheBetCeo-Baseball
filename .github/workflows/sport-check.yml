@@ -22,9 +22,12 @@ jobs:
           for (const want of [/^darts$/, /^volleyball$/, /^table.tennis$/, /^handball$/, /^snooker$/, /^cricket$/, /^rugby.league$/, /^rugby.union$/, /^badminton$/]) { const sp = all.find((s) => want.test(s.key)); if (!sp) { console.log("\n## " + want.source + ": not offered"); continue; }
             try { const S = await get("/sports/" + sp.key), list = (S.categories || []).flatMap((c) => (c.competitions || []).map((x) => ({ key: x.key, name: c.name + " - " + x.name, n: Number(x.eventCount) || 0 }))).filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
               console.log("\n## " + sp.key + ": " + list.length + " competitions, " + list.reduce((s, x) => s + x.n, 0) + " entries. " + list.slice(0, 8).map((x) => x.name + " " + x.n).join("; "));
-              const M = {}, days = {}; let games = 0, open = 0;
-              for (const c of list.slice(0, 8)) for (const e of (await get("/competitions/" + c.key)).events || []) { if (!e.home || !e.away) continue; games++; const day = String(e.cutoffTime || "").slice(5, 10); days[day] = (days[day] || 0) + 1; const ks = Object.keys(e.markets || {}); if (ks.length) open++; for (const k of ks) M[k] = (M[k] || 0) + 1; }
-              console.log("games " + games + ", with odds " + open + "; days: " + Object.entries(days).sort().slice(0, 8).map(([d, n]) => d + " " + n).join(", ")); console.log("markets: " + Object.entries(M).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, n]) => k + " " + n).join(", "));
+              const M = {}, days = {}, types = {}; let games = 0, open = 0; const ids = [];
+              for (const c of list.slice(0, 8)) for (const e of (await get("/competitions/" + c.key)).events || []) { types[e.type || "?"] = (types[e.type || "?"] || 0) + 1; if (!e.home || !e.away) continue; games++; ids.push(e.id); const day = String(e.cutoffTime || "").slice(5, 10); days[day] = (days[day] || 0) + 1; }
+              /* the list of a competition holds no odds: each game is asked for by itself, eight at most */
+              const step = Math.max(1, Math.floor(ids.length / 8)), few = ids.filter((_, i) => i % step === 0).slice(0, 8);
+              for (const id of few) { const e = await get("/events/" + id), ks = Object.keys(e.markets || {}); if (ks.length) open++; for (const k of ks) M[k] = (M[k] || 0) + 1; }
+              console.log("kinds: " + JSON.stringify(types) + "; games " + games + "; looked into " + few.length + ", with odds " + open + "; days: " + Object.entries(days).sort().slice(0, 8).map(([d, n]) => d + " " + n).join(", ")); console.log("markets: " + Object.entries(M).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, n]) => k + " " + n).join(", "));
             } catch (e) { console.log(sp.key + ": " + e.message); } }
           JS
           node look.mjs
