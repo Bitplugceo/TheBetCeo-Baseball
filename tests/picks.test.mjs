@@ -23,6 +23,7 @@ const t0 = fin[0].t, now = t0 + 5 * 3600e3; Date.now = () => now; /* the routes 
 env.BZ_BUCKET.m.set("bz/v1/espn/mlb/finals.json", { body: JSON.stringify(fin), etag: "f" });
 /* SportyBet may list the game the other way round from ESPN: hid says which ESPN team is SportyBet's home team */
 ok(S.actualOf("tth", fin[0], "27") === 14 && S.actualOf("tth", fin[0], "28") === 4 && S.actualOf("hcp", fin[0], "28") === -10 && S.actualOf("ml", fin[0], "28") === -10 && S.actualOf("ft", fin[0], "28") === 18, "actuals follow SportyBet's home team");
+ok(S.verdict({ marketKey: "ft", side: "OVER", line: 8.5, hid: "27" }, fin[0]).score === "14 - 4" && S.verdict({ marketKey: "hcp", side: "UNDER", line: 1.5, hid: "28" }, fin[0]).score === "4 - 14" && /^\d+ - \d+$/.test(S.verdict({ marketKey: "h1", side: "OVER", line: 0.5, hid: "27" }, fin[0]).score), "the score is saved with the result, SportyBet's home team first; a pick on the first five innings gets their score");
 ok(S.actualOf("tth", fin[0], "999") === null, "a home team that is not in the game: no actual (never guessed)");
 ok(S.verdict({ marketKey: "hcp", side: "UNDER", line: 1.5, hid: "28" }, fin[0]).status === "win", "Marlins listed home: away (Rockies) covers -> UNDER the home margin wins");
 ok(S.verdict({ marketKey: "ft", side: "OVER", line: 36, hid: "27" }, Object.assign({}, fin[0], { void: true })).status === "void", "postponed / cancelled: void");

@@ -47,7 +47,7 @@ ok("games run by start time, then by the main pick's Win% (Auto Parlay order)", 
 const iMain = va.rows.findIndex((r) => /Dodgers vs/.test(r[0]));
 ok("backups follow in Win% order (highest first)", va.rows[iMain + 1] && va.rows[iMain + 1][0] === "Backup" && va.rows[iMain + 1][1].indexOf("First 5 Innings") === 0, JSON.stringify(va.rows[iMain + 1]));
 const bks = va.rows.filter((r) => r[0] === "Backup");
-ok("two backups under it: first five OVER 4.5 = 6 runs, HOME -1.5 = Dodgers won by 2 : 7 - 5", bks.length === 2 && bks.some((r) => /OVER 4\.5/.test(r[1]) && /^First 5 innings : 6$/.test(r[2])) && bks.some((r) => /HOME -1\.5/.test(r[1]) && /^Dodgers won by 2 : 7 - 5$/.test(r[2])), JSON.stringify(bks));
+ok("two backups under it: first five OVER 4.5 = 6 runs, HOME -1.5 = Dodgers won by 2 : 7 - 5", bks.length === 2 && bks.some((r) => /OVER 4\.5/.test(r[1]) && /^First 5 innings : 6$/.test(r[2])) && bks.some((r) => /Dodgers -1\.5/.test(r[1]) && /^Dodgers won by 2 : 7 - 5$/.test(r[2])), JSON.stringify(bks));
 ok("lost and pending games show LOST / PENDING", v.rows.some((r) => /Novak/.test(r[0]) && r[3] === "LOST") && v.rows.some((r) => /Dvorak/.test(r[0]) && r[3] === "PENDING"));
 await page.evaluate(() => document.querySelector('#rvOverlay [data-rv="mode"][data-m="main"]').click());
 ok("the 🏷️ sits alone in the middle of the Results header", await page.evaluate(() => { const h = document.querySelector("#rvOverlay .rv-head"), t = h.querySelector('[data-rv="ftoggle"]'); const hr = h.getBoundingClientRect(), tr = t.getBoundingClientRect(); return t.textContent.trim() === "🏷️" && Math.abs((tr.left + tr.right) / 2 - (hr.left + hr.right) / 2) < 30; }));
