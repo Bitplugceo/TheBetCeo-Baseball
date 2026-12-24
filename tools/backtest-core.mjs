@@ -44,7 +44,9 @@ export function replay(games) {
   return { K, list, W: fit(list), trust: trustFrom(sums), raw: { t: sums.t.map(tell), d: sums.d.map(tell) }, money, miss, judged, from: list.length ? list[0].g.t : 0, to: list.length ? list[list.length - 1].g.t : 0 };
 }
 const tell = (S) => ({ n: S.n, k: S.xx ? S.xy / S.xx : 0, se: S.xx ? Math.sqrt(S.s) / S.xx : 0 });
-/* Design: When a market may play. Its picks have to have earned money on past games clearly beyond luck: at least 300 of them, and a gain of more than twice
+/* Design: When a market has proved itself: its picks earned money clearly beyond luck, at least 300 of them, and a gain of more than twice
    its own uncertainty. The same bar counts for the replay of past seasons and for the engine's own finished predictions. */
 export const BAR = { picks: 300, sure: 2 };
 export const passes = (r) => r.n >= BAR.picks && r.back > BAR.sure * r.se && r.back > 0;
+/* and when it has clearly lost: the same bar, the other way round */
+export const loses = (r) => r.n >= BAR.picks && r.back < -BAR.sure * r.se && r.back < 0;

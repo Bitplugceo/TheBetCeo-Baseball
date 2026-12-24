@@ -1,8 +1,7 @@
 name: Baseball whole-slate run
 
 on:
-  schedule:
-    - cron: "23 * * * *"
+  # started by itself and by the clock; without games it does not start itself again
   workflow_dispatch:
     inputs:
       max:
@@ -22,12 +21,16 @@ jobs:
   ready:
     # until the owner has saved the Cloudflare keys and the PIN there is no server to run against
     runs-on: ubuntu-latest
-    outputs: { go: "${{ steps.x.outputs.go }}" }
+    outputs: { go: "${{ steps.x.outputs.go == '1' && steps.season.outputs.awake || '0' }}" }
     steps:
+      - uses: actions/checkout@v4
       - id: x
         env: { K: "${{ secrets.CLOUDFLARE_API_TOKEN }}" }
         run: |
           if [ -n "$K" ] && [ "$(curl -s -o /dev/null -w '%{http_code}' https://thebetceo-baseball.dianatiaseca6.workers.dev/health)" = "200" ]; then echo "go=1" >> "$GITHUB_OUTPUT"; else echo "the server is not there yet: nothing to do"; fi
+      - name: Is there a game in the next two days?
+        id: season
+        run: node tools/season-now.mjs 48 0
   run:
     needs: ready
     if: needs.ready.outputs.go == '1'

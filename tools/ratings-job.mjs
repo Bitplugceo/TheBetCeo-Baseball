@@ -9,12 +9,12 @@
      open: { mlb: { ft: [1 or 0, picks on past games, earned by each, its uncertainty, the engine's own finished picks, earned by each, its uncertainty] } }
    CF_TOKEN=... R2_BUCKET=... node tools/ratings-job.mjs [--write] */
 import { fileURLToPath } from "url"; import path from "path"; import { createRequire } from "module"; const require = createRequire(import.meta.url), F = require("../shared/bz-formula.js");
-import { openStore } from "./r2-store.mjs"; import { SEASONS, allGames } from "./season-store.mjs"; import { leagueNumbers, h1Of, H2H_MAX, H2H_SEASONS } from "../worker/espn.js"; import { follow, rate, real, OVER, RATING_ID } from "./ratings-core.mjs"; import { passes, MIN_GAMES } from "./backtest-core.mjs"; import { ask } from "./mlb-games.mjs";
+import { openStore } from "./r2-store.mjs"; import { SEASONS, allGames } from "./season-store.mjs"; import { leagueNumbers, h1Of, H2H_MAX, H2H_SEASONS } from "../worker/espn.js"; import { follow, rate, real, OVER, RATING_ID } from "./ratings-core.mjs"; import { passes, loses, MIN_GAMES } from "./backtest-core.mjs"; import { ask } from "./mlb-games.mjs";
 export const ID = F.ID + "/" + RATING_ID, DAY = 864e5, AHEAD = 10; const day = (ms) => new Date(ms).toISOString().slice(0, 10), r2 = (x) => Math.round(x * 100) / 100, r4 = (x) => Math.round(x * 1e4) / 1e4;
-/* Design: A market opens when its picks earned money clearly beyond luck: in the replay of the past seasons at the bookmaker's real prices, or in the engine's own finished
-   predictions at the prices that were really on offer. It closes again by itself when it no longer does. */
+/* Design: Every market plays (the owner's order of 24 December 2026). One whose picks have clearly lost money (300 of them, a loss of more than twice its uncertainty) stops by
+   itself, in the replay of the past seasons at the bookmaker's real prices or in the engine's own finished predictions, and comes back when that is no longer so. */
 export function openOf(past, own) {
-  const out = {}; for (const mk of F.MARKETS) { const looks = (past && past.money && past.money[mk]) || [], a = looks.find(passes) || looks.slice().sort((x, y) => y.n - x.n)[0] || { n: 0, back: 0, se: 0 }, o = (own && own.markets && own.markets[mk]) || { n: 0, back: 0, se: 0 }; out[mk] = [passes(a) || passes(o) ? 1 : 0, a.n, r4(a.back), r4(a.se), o.n, r4(o.back), r4(o.se)]; }
+  const out = {}; for (const mk of F.MARKETS) { const looks = (past && past.money && past.money[mk]) || [], a = looks.find(loses) || looks.find(passes) || looks.slice().sort((x, y) => y.n - x.n)[0] || { n: 0, back: 0, se: 0 }, o = (own && own.markets && own.markets[mk]) || { n: 0, back: 0, se: 0 }; out[mk] = [loses(a) || loses(o) ? 0 : 1, a.n, r4(a.back), r4(a.se), o.n, r4(o.back), r4(o.se)]; }
   return out;
 }
 const five = (g) => h1Of({ q: g.ia.map((x, i) => [g.ih[i] == null && i === g.ia.length - 1 && i >= 4 ? 0 : g.ih[i], x]), hb: g.ih.filter((x) => x != null).length }) || [null, null];

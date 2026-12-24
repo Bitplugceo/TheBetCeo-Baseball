@@ -5,7 +5,8 @@ import { hasStore, PREFIX } from "./store.js";
 import { cbKeyed } from "./cb-fallback.js";
 import { usageRoute, backgroundAllowed } from "./usage.js";
 import { picksGet, picksPost, settlePicks, SETTLE_EVERY_MIN } from "./picks.js";
-import { legacyRoute, legacyCron } from "./legacy.js";
+import { legacyRoute, legacyCron, writeLists } from "./legacy.js";
+import { seasonStep } from "./season.js";
 import { espnCron } from "./espn.js";
 import { linesTick, linesPage } from "./lines.js";
 import { pushRoute, pushSettled } from "./push.js";
@@ -47,6 +48,9 @@ export default {
   },
   async scheduled(event, env, ctx) {
     const at = (event && event.scheduledTime) || Date.now();
+    /* no game close by: nothing else runs; after each look the app still gets its (empty) list */
+    if (hasStore(env)) { const S = await seasonStep(env, at).catch((e) => ({ awake: true, error: String(e && e.message || e) }));
+      if (!S.awake) { if (S.looked) { await writeLists(env, null).catch((e) => console.log("lists failed", String(e && e.message || e))); console.log("no MLB games close by: sleeping"); } return; } }
     const bg = await backgroundAllowed(env);
     if (!bg.ok) { console.log("background paused: account used " + bg.used + " of the " + bg.cap + " background share today"); return; }
     if (hasStore(env) && new Date(at).getUTCMinutes() % SETTLE_EVERY_MIN === 0) ctx.waitUntil(settlePicks(env, at).then(async (r) => { const items = r.notify || []; delete r.notify; if (items.length) r.push = await pushSettled(env, BZ_PUSH_CFG, items); console.log("settle", JSON.stringify(r)); }).catch((e) => console.log("settle failed", String(e && e.message || e))));

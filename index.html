@@ -239,10 +239,9 @@
      he says 50%, 42% where he says 40%), in Strong mode 8% more. No price is asked for anywhere. Where our number stands more than `cap` runs from the
      bookmaker's, he knows something that we do not (a changed pitcher, another game), and nothing plays. */
   var PLAY = { from: 0.525, strong: 0.54, cap: 3 };
-  /* Design: Which market plays is not a matter of taste. On past games its picks have to have earned more than they cost, clearly beyond luck. On
-     23 December 2026 no market had shown that, so every one of them starts closed: predicted, shown and learnt from, but not played. The past seasons and the
-     engine's own finished predictions are gone through again every day (tools/ratings-job.mjs), and a market opens by itself when it passes. */
-  var OPEN = { mlb: {} };
+  /* Design: All six markets play (the owner's order of 24 December 2026), although no market had proved a profit on past games by then. The past seasons and the engine's own
+     finished predictions are gone through again every day (tools/ratings-job.mjs), and a market whose picks have clearly lost money stops by itself. */
+  var OPEN = { mlb: { ft: 1, h1: 1, tth: 1, tta: 1, hcp: 1, ml: 1 } };
   function opened(O, lk, mk) { var x = ((O && O[lk]) || OPEN[lk] || {})[mk]; return (x && x.length ? x[0] : x) === 1; }
   /* a line of a market as the app shows it: fair: the line that would be an even bet; side: 1 over or home, -1 under or away: the one we find likelier than
      the bookmaker does; p: our chance of that side, q: his; edge: over (home) our chance less his in hundredths, so it is below nothing for the other side;
@@ -5101,11 +5100,11 @@ function computeModel(lk, R, lines, start) {
   const m = BZFormula.honest(lk, { t: R.t, d: R.d }, only, Math.max(0, (Number(start) || Date.now()) - Date.now()) / 36e5, R.trust); if (!m) return null;
   return { honest: m, lk, open: R.open, from: bzPredMode() === "strong" ? BZFormula.PLAY.strong : BZFormula.PLAY.from, ours: { t: R.t, d: R.d, n: R.n }, book: { t: m.book.t, d: m.book.d }, t: m.t, d: m.d };
 }
-/* why a market is not played yet: it opens once its picks have earned money clearly beyond luck (tools/ratings-job.mjs) */
+/* why a market is not played: its picks have clearly lost money (tools/ratings-job.mjs) */
 function bzShutWhy(open, lk, mk) {
   const x = open && open[lk] && open[lk][mk], one = (n, back, se, what) => (n > 0 ? n + " picks on " + what + " earned " + (back > 0 ? "+" : "") + (100 * back).toFixed(1) + "% each (±" + (100 * se).toFixed(1) + ")" : "");
   const said = Array.isArray(x) ? [one(x[1], x[2], x[3], "past games"), one(x[4], x[5], x[6], "the engine's own games")].filter(Boolean).join("; ") : "";
-  return BZ_MARKETS[mk].label + " is not played yet: it has not proved a profit" + (said ? " (" + said + ")" : "") + ". It needs 300 picks with a clear profit and then opens by itself.";
+  return BZ_MARKETS[mk].label + " is not played for now: its picks have clearly lost money" + (said ? " (" + said + ")" : "") + ". It is still predicted and learnt from, and comes back by itself when that changes.";
 }
 const BZ_THRESH_CACHE = "BZ_THRESH_CACHE_V1";
 const BZ_THRESH_MAX_AGE_MS = 7 * 86400000;
@@ -5820,8 +5819,8 @@ function configHtml() {
     return `<tr><td>${E(l.name)}</td><td>${N ? N.n : "–"}</td><td>${N ? f1(N.avgTotal) + " ± " + f1(N.sdTotal) : "–"}</td><td>${N ? f1(N.avgH1) + " ± " + f1(N.sdH1) : "–"}</td><td>${N ? f1(N.avgTeam) + " ± " + f1(N.sdTeam) : "–"}</td><td>${N ? f1(N.homeEdge) + " (sd " + f1(N.sdMargin) + ")" : "–"}</td>${BZ_ACTIVE_MARKETS.map((mk) => `<td>±${E(String(effectiveEdge(L, mk)))}</td>`).join("")}</tr>`; }).join("");
   return `<div class="tracker-analytics-shell"><div class="tracker-analytics-heading"><div class="tracker-analytics-title">League numbers and minimum edges</div><div class="tracker-analytics-subtitle">Averages and spreads come from the worker's stored ESPN finals (spring games left out) and load with the first match you open in a league. The edge is our win chance less the bookmaker's own fair chance, in points. A pick needs one twentieth more chance than he gives it (Strong: 8% more), so 2.5 points on an even bet; the values here are that size and the page's own until the learner has 120+ settled rows for that league and market.</div></div>
   <div class="tracker-report-table-wrap"><table class="tracker-report-table"><tr><th>League</th><th>Games</th><th>Total</th><th>First 5</th><th>One team</th><th>Home edge</th>${BZ_ACTIVE_MARKETS.map((mk) => `<th>${E(BZ_MARKETS[mk].label)}</th>`).join("")}</tr>${rows}</table></div>
-  ${brainHtml()}${ownGamesHtml()}<div class="tracker-analytics-heading" style="margin-top:12px"><div class="tracker-analytics-title">Which markets play</div><div class="tracker-analytics-subtitle">A market plays once at least 300 of its picks have earned a clear profit at real prices: on past seasons, played again every day, or in the engine's own finished predictions. Until then it is predicted and learnt from, and shows NO PLAY.${bzRatings.state.file ? " Ratings of " + E(fmtDT(bzRatings.state.file.at)) + "." : ""}</div></div>
-  <div class="tracker-report-table-wrap"><table class="tracker-report-table" id="bzOpenTable"><tr><th>League</th><th>Market</th><th>Plays</th><th>Profit on past games</th><th>Profit in the engine's own games</th></tr>${BZ_LEAGUE_LIST.flatMap((l) => BZ_ACTIVE_MARKETS.map((mk) => { const O = (bzRatings.state.file || {}).open, x = O && O[l.key] && O[l.key][mk], pc = (w, se, n) => (n > 0 ? (w > 0 ? "+" : "") + (100 * w).toFixed(1) + "% ±" + (100 * se).toFixed(1) + " on " + n : "–"); return `<tr><td>${E(l.name)}</td><td>${E(BZ_MARKETS[mk].label)}</td><td>${BZFormula.opened(O, l.key, mk) ? "yes" : "not yet"}</td><td>${Array.isArray(x) ? pc(x[2], x[3], x[1]) : "–"}</td><td>${Array.isArray(x) ? pc(x[5], x[6], x[4]) : "–"}</td></tr>`; })).join("")}</table></div></div>`;
+  ${brainHtml()}${ownGamesHtml()}<div class="tracker-analytics-heading" style="margin-top:12px"><div class="tracker-analytics-title">Which markets play</div><div class="tracker-analytics-subtitle">All six markets play. One whose picks have clearly lost money at real prices (at least 300 of them, on past seasons or in the engine's own finished predictions) stops by itself and shows NO PLAY. No market has to have proved a profit first, so look at the numbers here.${bzRatings.state.file ? " Ratings of " + E(fmtDT(bzRatings.state.file.at)) + "." : ""}</div></div>
+  <div class="tracker-report-table-wrap"><table class="tracker-report-table" id="bzOpenTable"><tr><th>League</th><th>Market</th><th>Plays</th><th>Profit on past games</th><th>Profit in the engine's own games</th></tr>${BZ_LEAGUE_LIST.flatMap((l) => BZ_ACTIVE_MARKETS.map((mk) => { const O = (bzRatings.state.file || {}).open, x = O && O[l.key] && O[l.key][mk], pc = (w, se, n) => (n > 0 ? (w > 0 ? "+" : "") + (100 * w).toFixed(1) + "% ±" + (100 * se).toFixed(1) + " on " + n : "–"); return `<tr><td>${E(l.name)}</td><td>${E(BZ_MARKETS[mk].label)}</td><td>${BZFormula.opened(O, l.key, mk) ? "yes" : "stopped"}</td><td>${Array.isArray(x) ? pc(x[2], x[3], x[1]) : "–"}</td><td>${Array.isArray(x) ? pc(x[5], x[6], x[4]) : "–"}</td></tr>`; })).join("")}</table></div></div>`;
 }
 window.openEngineErrorDebug = function () { BZDB.open(); };
 

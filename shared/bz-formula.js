@@ -87,10 +87,9 @@
      he says 50%, 42% where he says 40%), in Strong mode 8% more. No price is asked for anywhere. Where our number stands more than `cap` runs from the
      bookmaker's, he knows something that we do not (a changed pitcher, another game), and nothing plays. */
   var PLAY = { from: 0.525, strong: 0.54, cap: 3 };
-  /* Design: Which market plays is not a matter of taste. On past games its picks have to have earned more than they cost, clearly beyond luck. On
-     23 December 2026 no market had shown that, so every one of them starts closed: predicted, shown and learnt from, but not played. The past seasons and the
-     engine's own finished predictions are gone through again every day (tools/ratings-job.mjs), and a market opens by itself when it passes. */
-  var OPEN = { mlb: {} };
+  /* Design: All six markets play (the owner's order of 24 December 2026), although no market had proved a profit on past games by then. The past seasons and the engine's own
+     finished predictions are gone through again every day (tools/ratings-job.mjs), and a market whose picks have clearly lost money stops by itself. */
+  var OPEN = { mlb: { ft: 1, h1: 1, tth: 1, tta: 1, hcp: 1, ml: 1 } };
   function opened(O, lk, mk) { var x = ((O && O[lk]) || OPEN[lk] || {})[mk]; return (x && x.length ? x[0] : x) === 1; }
   /* a line of a market as the app shows it: fair: the line that would be an even bet; side: 1 over or home, -1 under or away: the one we find likelier than
      the bookmaker does; p: our chance of that side, q: his; edge: over (home) our chance less his in hundredths, so it is below nothing for the other side;

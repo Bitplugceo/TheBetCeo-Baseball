@@ -2,7 +2,9 @@
 
 The baseball engine, with the same app as the other four. MLB, six markets: Total Runs, First 5 Innings, Home Team Runs, Away Team Runs, Run Line, Winner.
 
-**Every market starts on No Play.** A market opens by itself once at least 300 of its picks have earned a clear profit (more than twice its uncertainty) at real prices, on past seasons or in the engine's own finished predictions. It closes again by itself when that is no longer so. Results so far: [docs/BACKTEST-1.md](docs/BACKTEST-1.md).
+**All six markets play.** On past seasons no market has proved a profit yet ([docs/BACKTEST-1.md](docs/BACKTEST-1.md)). One whose picks have clearly lost money (at least 300 of them, a loss of more than twice its uncertainty) stops by itself.
+
+**It sleeps without games.** Two days after the last MLB game the server and the jobs stop working, and they start again by themselves two to three days before the next one. Spring games do not count.
 
 ## How a prediction is made
 
@@ -33,9 +35,9 @@ The account's 100,000 free requests a day are shared with tennis: the server's o
 | Job | When | What |
 |---|---|---|
 | `deploy-bz-worker.yml` | after a change | tests, then the server |
-| `clock.yml` | every hour | ratings of the coming games; starts what is late |
-| `shadow-run.yml` | every hour | predictions of every game, for the learner |
-| `backtest.yml` | every day | new results, the past seasons played again, the markets' profit |
+| `clock.yml` | every hour; without games a short look every three hours | ratings of the coming games; starts what is late |
+| `shadow-run.yml` | every hour with games in the next two days | predictions of every game, for the learner |
+| `backtest.yml` | every day of the season | new results, the past seasons played again, the markets' profit |
 | `tests.yml` | after a change | all tests |
 
 Node 22. `for f in tests/*.test.mjs; do node $f; done`. The first study (Python) is in `research/`.

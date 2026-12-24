@@ -21,7 +21,7 @@ jobs:
       - id: x
         env: { T: "${{ secrets.CLOUDFLARE_API_TOKEN }}", A: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}" }
         run: |
-          if [ -n "$T" ] && [ -n "$A" ]; then echo "go=1" >> "$GITHUB_OUTPUT"; else echo "::notice::CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not saved yet: nothing was put up. The clock does it by itself within the hour after they are."; fi
+          if [ -n "$T" ] && [ -n "$A" ]; then echo "go=1" >> "$GITHUB_OUTPUT"; else echo "::notice::CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not saved yet: nothing was put up. The clock does it by itself within three hours after they are."; fi
   deploy:
     needs: ready
     if: needs.ready.outputs.go == '1'
