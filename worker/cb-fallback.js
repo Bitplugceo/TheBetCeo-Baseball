@@ -159,7 +159,6 @@ export async function buildSupplement(prev, deps, now) {
   now = now || Date.now();
   const day = (t) => new Date(t).toISOString().slice(0, 10);
   const skipped = { outright: 0, started: 0, beyondHorizon: 0, noSportradar: 0, league: 0, noLines: 0, cap: 0, readLater: 0 }, errors = [];
-  /* LOCKED NOTE #196: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const prevEvents = prev && Array.isArray(prev.events) ? prev.events : [], prevBy = new Map(prevEvents.map((e) => [String(e && e.cbId), e]));
   const list = [];
   for (const lk of Object.keys(CB_COMPS)) {
@@ -211,6 +210,7 @@ export async function buildSupplement(prev, deps, now) {
 }
 
 export function withSupplement(snapEvents, sup, lk, now) {
+  /* LOCKED NOTE #218: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const cb = new Map((sup && Array.isArray(sup.events) ? sup.events : []).filter((e) => e && e.lk === lk && e.estimateStartTime > now && (e.markets || []).length).map((e) => [e.eventId, e]));
   const out = [];
   /* LOCKED NOTE #47: fixed for good, do not review or change. See LOCKED-NOTES.md. */
@@ -239,6 +239,7 @@ export async function srDay(env, date) {
   if (got && Array.isArray(got.games) && now - Number(got.at || 0) < 3 * 3600e3) return got.games;
   try {
     const r = await fetch(SR_GISMO + "sport_matches/3/" + date + "/1", { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12000) });
+    /* LOCKED NOTE #196: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     if (r.ok) { const js = await r.json(); if (js && Array.isArray(js.doc)) { const games = srCompactDay(js); await putJson(env, k, { at: now, games }); return games; } } /* an empty or wrong-shaped 200 is not cached: the next read tries again */
   } catch (_e) {}
   return got && Array.isArray(got.games) ? got.games : [];

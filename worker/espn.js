@@ -12,6 +12,7 @@ export const LEAGUE_BY_KEY = Object.fromEntries(BZ_LEAGUES.map((l) => [l.key, l]
 export const KEEP_DAYS = 45, DAY = 864e5;
 export const RECENT_EVERY = 20 * 60e3, WEEK_EVERY = 60 * 60e3, AHEAD_DAYS = 3, BACKFILL_PER_RUN = 2, JOBS_PER_RUN = 1;
 
+/* LOCKED NOTE #166: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 const num = (v) => { const n = typeof v === "number" || typeof v === "string" && v.trim() !== "" ? Number(v) : NaN; return Number.isSafeInteger(n) && n >= 0 ? n : null; }; /* runs and innings are whole numbers: a blank, a boolean or a fraction is no score */
 export const ymd = (ms) => new Date(ms).toISOString().slice(0, 10).replace(/-/g, "");
 export const usDay = (ms) => ymd(ms - 5 * 3600e3);
@@ -51,6 +52,7 @@ export function rowsOf(body, day) {
 /* a finished game: at least five innings, a run line that adds up to the final score, and no level score. The home side does not bat in the last inning when it leads */
 export function validFinal(r) {
   if (!r || !r.done || r.void || r.hs == null || r.as == null || r.hs === r.as || !Array.isArray(r.q) || r.q.length < 5 || r.q.some((x) => !x || x[0] == null || x[1] == null)) return false;
+  /* LOCKED NOTE #192: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   if (!Number.isSafeInteger(r.hs) || !Number.isSafeInteger(r.as) || r.q.some((x) => !Number.isSafeInteger(x[0]) || !Number.isSafeInteger(x[1]) || x[0] < 0 || x[1] < 0)) return false;
   return !!(r.qt && r.qt[0] === r.hs && r.qt[1] === r.as);
 }
@@ -74,7 +76,7 @@ export async function fetchWeek(L, fetchImpl) { const r = await espnJson(weekUrl
 
 const K = { finals: (lk) => "espn/" + lk + "/finals.json", sched: (lk) => "espn/" + lk + "/sched.json", state: "espn/state.json" };
 export function mergeRows(finals, sched, rows, now) {
-  /* LOCKED NOTE #182: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  /* LOCKED NOTE #191: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const clean = (a) => (Array.isArray(a) ? a.filter((r) => r && typeof r === "object" && r.id != null) : []);
   const F = new Map(clean(finals).map((r) => [r.id, r])), S = new Map(clean(sched).map((r) => [r.id, r]));
   clean(rows).forEach((r) => { if (validFinal(r)) { F.set(r.id, r); S.delete(r.id); } else if (!r.done) S.set(r.id, r); else S.delete(r.id); });
@@ -187,15 +189,12 @@ export function summaryRow(body, id) {
 export async function h2hStillMissing(env, id) {
   let n = 0;
   try {
-    /* LOCKED NOTE #192: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     await update(env, "espn/h2h-missing.json", {}, (m) => {
       const o = m && typeof m === "object" && !Array.isArray(m) ? m : {}, now = Date.now();
       let [c, at] = Array.isArray(o[id]) ? o[id].map(Number) : [0, 0];
       n = c || 0;
-      /* LOCKED NOTE #166: fixed for good, do not review or change. See LOCKED-NOTES.md. */
       if (now - at >= 0 && now - at < 6e5) return false; /* asked again within ten minutes is the same try */
       n = (c || 0) + 1; delete o[id]; o[id] = [n, now];
-      /* LOCKED NOTE #191: fixed for good, do not review or change. See LOCKED-NOTES.md. */
       const keys = Object.keys(o); keys.slice(0, Math.max(0, keys.length - 400)).forEach((k) => { delete o[k]; });
       return o;
     });

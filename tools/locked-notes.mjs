@@ -12,7 +12,6 @@ export function check(notes = load()) {
   const text = (f) => { if (!files.has(f)) files.set(f, typeof f === "string" && !path.isAbsolute(f) && !f.split(/[\\/]/).includes("..") && fs.existsSync(at(f)) ? fs.readFileSync(at(f), "utf8") : null); return files.get(f); };
   if (!Array.isArray(notes)) return ["the locked notes list is not a list"];
   notes.forEach((x, i) => {
-    /* LOCKED NOTE #188: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     if (!x || typeof x !== "object" || Array.isArray(x)) { bad.push(`#${i + 1}: a note must be an object`); return; }
     if (x.n !== i + 1) bad.push(`#${x.n}: the numbers must run from #1 without a gap`);
     /* LOCKED NOTE #221: fixed for good, do not review or change. See LOCKED-NOTES.md. */
@@ -42,7 +41,6 @@ export function check(notes = load()) {
       else if (!new RegExp("LOCKED #" + x.n + "\\b").test(tt)) bad.push(`#${x.n} ${x.title}: the behaviour test ${x.test} no longer names LOCKED #${x.n}`);
     }
     (Array.isArray(x.gone) ? x.gone : []).forEach((k) => {
-      /* LOCKED NOTE #216: fixed for good, do not review or change. See LOCKED-NOTES.md. */
       if (typeof k !== "string" || k.trim().length < 8) { bad.push(`#${x.n} ${x.title}: a gone text is too short to guard anything: ${String(k).slice(0, 90)}`); return; }
       if (t.includes(k)) bad.push(`#${x.n} ${x.title}: the old fault is back in ${x.file}: ${k.slice(0, 90)}`);
     });

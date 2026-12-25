@@ -86,7 +86,6 @@ async function appMirrorRoute(request, url, repoPath) {
   if (!/^[A-Za-z0-9._\/-]{0,200}$/.test(rel) || rel.indexOf("..") >= 0 || rel.indexOf("//") >= 0) return new Response("bad path", { status: 400, headers: H });
   const file = rel === "" || rel.endsWith("/") ? rel + "index.html" : rel;
   const ext = (/\.([a-z0-9]+)$/i.exec(file) || [])[1] || "";
-  /* LOCKED NOTE #186: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   if (!Object.prototype.hasOwnProperty.call(APP_MIRROR_TYPES, ext.toLowerCase())) return new Response("not served", { status: 404, headers: H });
   let r;
   try { r = await fetch(APP_MIRROR_ORIGIN + repoPath + file, { cf: { cacheTtl: 20, cacheEverything: true } }); }

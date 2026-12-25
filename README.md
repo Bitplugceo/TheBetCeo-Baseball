@@ -2,7 +2,7 @@
 
 The baseball engine, with the same app as the other four. MLB, six markets: Total Runs, First 5 Innings, Home Team Runs, Away Team Runs, Run Line, Winner.
 
-**All six markets play.** On past seasons no market has proved a profit yet ([docs/BACKTEST-1.md](docs/BACKTEST-1.md)). One whose picks have clearly lost money (at least 300 of them, a loss of more than twice its uncertainty) stops by itself.
+**All six markets play.** On past seasons no market has proved a profit yet. One whose picks have clearly lost money (at least 300 of them, a loss of more than twice its uncertainty) stops by itself.
 
 **Hard and Normal.** The page always starts in Hard: a pick stays only when the meetings and the last ten games both back it with 60%. Without meetings the last ten games decide alone. Normal only shows both checks.
 

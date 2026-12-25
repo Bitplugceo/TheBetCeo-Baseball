@@ -6,6 +6,7 @@
   function load() { if (memLost) return mem; if (mem && Number(mem.exp) > Date.now() + 30000) return mem; try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (_e) { return null; } }
   function tok() { var t = load(); return t && t.token && Number(t.exp) > Date.now() + 30000 ? String(t.token) : ""; }
   function save(t) { mem = t; try { localStorage.setItem(KEY, JSON.stringify(t)); memLost = false; } catch (_e) { memLost = true; } }
+  /* LOCKED NOTE #156: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   function clearTok() { mem = null; try { localStorage.removeItem(KEY); memLost = false; } catch (_e) { memLost = true; } }
   /* the unlock another tab got in the meantime, or "" */
   /* LOCKED NOTE #14: fixed for good, do not review or change. See LOCKED-NOTES.md. */

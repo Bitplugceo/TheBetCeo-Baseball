@@ -9,6 +9,7 @@ const read = (f) => fs.readFileSync(root + f, "utf8");
 /* 186: the browser-free DQ checks stand before the Playwright skip */
 {
   const t = read("tests/match-open-page.test.mjs");
+  /* LOCKED NOTE #204: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   ok("186 DQ checks before the skip", t.indexOf("DQ.level") > 0 && t.indexOf("DQ.level") < t.indexOf("the page part is skipped"));
   ok("186 no early exit before them", !/if \(!pw\)[^\n]*process\.exit\(0\)/.test(t.slice(0, t.indexOf("DQ.level"))));
 }

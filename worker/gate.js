@@ -102,6 +102,7 @@ export class SbGate {
     const good = status === 200 && !/"bizCode"\s*:\s*(?!10000\b)\d+/.test(text || ""); /* only a good answer forgives: a 5xx or an error envelope breaks the run */
     /* LOCKED NOTE #197: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     if (good) { L.pauseMs = 0; if (!book) this.s.gap = narrowGap(this.gap(), gapMs()); } this.s.last = { at, path: req.path.slice(0, 120), kind: req.kind, owner, status };
+    /* LOCKED NOTE #198: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     if ((req.method || "GET") === "GET" && good && req.reuseMs > 0) { this.memo.set(key, { at, status, text }); if (this.memo.size > 12) this.memo.delete(this.memo.keys().next().value); }
     await this.save();
     return { gate: "ok", status, text, at };

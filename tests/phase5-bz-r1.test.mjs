@@ -54,7 +54,7 @@ function makeIdb() { const data = new Map(); const idb = { data, fail: false, ho
     const finish = () => { if (idb.fail) { t.onerror && t.onerror(); return; } if (t._put) data.set(t._put[0], t._put[1]); if (t._del) data.delete(t._del); t.oncomplete && t.oncomplete(); };
     if (idb.hold) idb.pending.push(finish); else queueMicrotask(finish); return t; } }; rq.onsuccess && rq.onsuccess(); }); return rq; } }; return idb; }
 function makeEnv(shared) { const timers = []; let tid = 0;
-  const win = { localStorage: shared.ls, sessionStorage: shared.ss, PHONE_ROOM_CFG: { name: "BZ", skip: /^BZ_LOCK_TOKEN/ }, location: { pathname: "/" }, addEventListener() {}, stop() {}, indexedDB: shared.idb };
+  const win = { localStorage: shared.ls, sessionStorage: shared.ss, PHONE_ROOM_CFG: { name: "BZ" }, location: { pathname: "/" }, addEventListener() {}, stop() {}, indexedDB: shared.idb };
   const c = { window: win, document: { cookie: "", addEventListener() {} }, Storage, console,
     setTimeout: (fn, ms) => { const id = ++tid; timers.push({ id, fn, ms }); return id; }, clearTimeout: (id) => { const i = timers.findIndex(t => t.id === id); if (i >= 0) timers.splice(i, 1); } };
   vm.createContext(c); vm.runInContext(fs.readFileSync(new URL("shared/phone-room.js", root), "utf8"), c);
@@ -71,8 +71,8 @@ const tick = async (n = 15) => { for (let i = 0; i < n; i++) await Promise.resol
   const e2 = makeEnv({ ls, ss, idb }); await tick(25); await e2.win.phoneRoom.ready; await tick();
   ok("10 deleted overflow value does not return", !ls.getItem("KEY"));
   await e2.win.phoneRoom.flush(); ok("10 large-storage copy is deleted", !idb.data.has("KEY"));
-  try { ls.setItem("BZ_LOCK_TOKEN_V3", "t".repeat(600)); } catch (_e) { /* the lock client keeps it in memory */ } await tick();
-  ok("10 unlock token is never copied to large storage", !idb.data.has("BZ_LOCK_TOKEN_V3") && !ls.getItem("BZ_LOCK_TOKEN_V3")); }
+  ls.setItem("BZ_LOCK_TOKEN_V3", "t".repeat(600)); await e2.win.phoneRoom.flush(); await tick(); const held = ls.getItem("BZ_LOCK_TOKEN_V3") !== null; ls.removeItem("BZ_LOCK_TOKEN_V3"); const e3 = makeEnv({ ls, ss, idb }); await tick(25); await e3.win.phoneRoom.ready; await tick();
+  ok("10 an unlock deleted just before closing does not return", held && ls.getItem("BZ_LOCK_TOKEN_V3") === null, held); /* the whole story: tests/pin-full-phone.test.mjs */ }
 { const ls = new Storage(), ss = new Storage(), idb = makeIdb(); ls.quota = 2000; idb.fail = true;
   const e = makeEnv({ ls, ss, idb }); await tick(); ls.setItem("KEY", "v".repeat(500));
   for (let i = 0; i < 12; i++) { e.runTimers(); await tick(25); }

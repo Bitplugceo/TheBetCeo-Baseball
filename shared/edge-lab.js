@@ -8,11 +8,11 @@
   var TABS = [["clv", "CLV"], ["rec", "Records"], ["cal", "Calibration"], ["pause", "Auto-Pause"], ["lines", "Lines"], ["dq", "Quality"], ["tools", "Tools"]];
   var $ = function (id) { return root.document.getElementById(id); }, low = function (v) { return String(v == null ? "" : v).toLowerCase(); };
   var esc = function (v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
-  function num(v) { if (v === null || v === undefined || v === "") return null; var n = Number(v); return isFinite(n) ? n : null; }
+  function num(v) { if (typeof v === "number") return isFinite(v) ? v : null; if (typeof v === "string" && v.trim() !== "") { var n = Number(v); return isFinite(n) ? n : null; } return null; }
   function pct(x, d) { return x == null || !isFinite(x) ? "—" : (x * 100).toFixed(d == null ? 1 : d) + "%"; }
   function sgn(x) { return x == null || !isFinite(x) ? "—" : (x > 0 ? "+" : "") + Number(x).toFixed(2); }
   function time(v) { var t = typeof v === "number" ? v : Date.parse(String(v || "")) || Number(v); return t > 0 ? t : 0; }
-  function played(list) { return (list || []).filter(function (p) { return p && !p.lean && p.nowOff !== true && /^(win|loss|push)$/.test(low(p.resultStatus)); }); }
+  function played(list) { return (list || []).filter(function (p) { return p && !p.lean && p.nowOff !== true && /^(win|loss|push)$/.test(low(p.resultStatus)) && !(low(p.resultStatus) === "push" && /^void$/i.test(String(p.actualScore || "").trim())); }); }
   function tally(list) {
     var t = { n: list.length, w: 0, l: 0, p: 0, sum: 0, k: 0 };
     list.forEach(function (x) { var s = low(x.resultStatus), c = num(x.prob); if (s === "win") t.w++; else if (s === "loss") t.l++; else t.p++; if (s !== "push" && c > 0 && c < 1) { t.sum += c; t.k++; } });
@@ -65,7 +65,7 @@
       var T = C.trust() || {}, names = Object.keys(T).sort(function (a, b) { return (T[a].state === "paused" ? 0 : 1) - (T[b].state === "paused" ? 0 : 1) || (T[b].plays || 0) - (T[a].plays || 0); }), held = names.filter(function (n) { return T[n].state === "paused"; });
       var STATE = { paused: "⛔ PAUSED", probation: "ON TRIAL", trusted: "🟢 TRUSTED", ok: "OK" };
       return card("Automatic pause", para("No buttons. A league that is clearly losing is turned into NO PLAY by itself. It is still predicted in the background, and it comes back by itself when those picks win again.") + grid([["Paused now", held.length, held.length ? "el-neg" : ""], ["Leagues judged", names.length]])) +
-        card("League trust", names.length ? table(["League", "State", "Won", "Win% vs needs", "Consistency"], names.map(function (n) { var x = T[n]; return row([esc(n), STATE[x.state] || "NEW (learning)", (x.wins || 0) + "/" + (x.plays || 0), pct(x.hit, 0) + " vs " + pct(x.be, 0), esc(x.consistency || "—")]); })) : para("No league has been judged yet."));
+        card("League trust", names.length ? table(["League", "State", "Won", "Win% vs needs", "Consistency"], names.map(function (n) { var x = T[n]; return row([esc(n), (Object.prototype.hasOwnProperty.call(STATE, x.state) ? STATE[x.state] : "NEW (learning)"), (x.wins || 0) + "/" + (x.plays || 0), pct(x.hit, 0) + " vs " + pct(x.be, 0), esc(x.consistency || "—")]); })) : para("No league has been judged yet."));
     },
     lines: function () {
       var list = open(), moved = list.filter(function (p) { return p.nowOff === true || clv(p); });
@@ -81,11 +81,11 @@
     tools: function () {
       var f = print();
       return card("Sync", grid([["Fingerprint", "#" + f.code], ["Picks", f.n], ["Record", f.w + "-" + f.l + "-" + f.p], ["Open", f.open]]) + para("Open this on both devices. The same <b>#</b> means that both hold exactly the same picks and results.") + '<button type="button" class="el-btn" data-el="sync">Sync now</button>') +
-        card("Backup and export", para("The backup file brings everything back; the CSV file opens in any spreadsheet.") + '<button type="button" class="el-btn" data-el="backup">Backup (JSON)</button> <button type="button" class="el-btn" data-el="csv">Picks (CSV)</button> <button type="button" class="el-btn" data-el="restore">Restore…</button>' + para('<span id="elMsg" role="status">' + esc(msg) + "</span>"));
+        card("Backup and export", para("The backup file brings your tracked picks back; the CSV file opens in any spreadsheet.") + '<button type="button" class="el-btn" data-el="backup">Backup (JSON)</button> <button type="button" class="el-btn" data-el="csv">Picks (CSV)</button> <button type="button" class="el-btn" data-el="restore">Restore…</button>' + para('<span id="elMsg" role="status">' + esc(msg) + "</span>"));
     }
   };
   function print() {
-    var h = 0x811c9dc5, o = { n: 0, w: 0, l: 0, p: 0, open: 0 }, s = C.picks().map(function (p) { var st = low(p.resultStatus || "pending"); o.n++; if (st === "win") o.w++; else if (st === "loss") o.l++; else if (st === "push") o.p++; else if (st === "pending") o.open++; return [p.signature, st, p.marketKey, p.side, p.pick || "", p.line == null ? "" : p.line, p.openLine == null ? "" : p.openLine, p.nowLine == null ? "" : p.nowLine, p.actual == null ? "" : p.actual, p.edge, p.proj, p.eventDate, C.score ? C.score(p) : ""].join(":"); }).sort().join("|");
+    var h = 0x811c9dc5, o = { n: 0, w: 0, l: 0, p: 0, open: 0 }, s = C.picks().map(function (p) { var st = low(p.resultStatus || "pending"); o.n++; if (st === "win") o.w++; else if (st === "loss") o.l++; else if (st === "push") o.p++; else if (st === "pending") o.open++; return JSON.stringify([p.signature, st, p.marketKey, p.side, p.pick, p.line, p.openLine, p.nowLine, p.actual, p.edge, p.proj, p.prob, p.grade, p.eventDate, C.score ? C.score(p) : ""].map(function (v) { return v == null ? "" : String(v); })); }).sort().join("|");
     for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } o.code = ("0000000" + h.toString(16).toUpperCase()).slice(-8); return o;
   }
   /* a name that starts like a formula stays text in a spreadsheet */
@@ -98,7 +98,7 @@
   function readAll(text) {
     var o = null; try { o = JSON.parse(text); } catch (_e) { throw new Error("This is not a backup file."); }
     if (!o || typeof o !== "object" || Array.isArray(o) || o.kind !== "thebetceo-tracker-backup" || !Array.isArray(o.picks)) throw new Error("This is not a backup file of the tracker."); if (o.engine !== C.engine) throw new Error("This backup belongs to another engine.");
-    if (o.picks.some(function (p) { return !p || typeof p !== "object" || Array.isArray(p); })) throw new Error("This backup holds something that is not a pick.");
+    if (o.picks.some(function (p) { return !p || typeof p !== "object" || Array.isArray(p); })) throw new Error("This backup is damaged: it holds something that is not a pick, so nothing was restored.");
     return { picks: o.picks.filter(function (p) { return p && typeof p === "object" && !Array.isArray(p) && typeof p.signature === "string" && p.signature.length < 200 && typeof p.marketKey === "string" && time(p.eventDate) > 0 && /^(pending|win|loss|push|void|superseded)$/.test(low(p.resultStatus || "pending")); }),
       deleted: (Array.isArray(o.deleted) ? o.deleted : []).filter(function (x) { return x && typeof x.sig === "string" && x.sig.length < 200 && time(x.eventDate) > 0 && time(x.at) > 0; }) };
   }
@@ -110,6 +110,7 @@
     try { var url = URL.createObjectURL(new Blob([text], { type: mime + ";charset=utf-8" })), a = doc.createElement("a"); a.href = url; a.download = name; doc.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 6e4); return "Saved as " + name; } catch (_e) { return "It could not be saved."; }
   }
   function file(cb) { var i = root.document.createElement("input"); i.type = "file"; i.accept = ".json,application/json"; i.onchange = function () { var f = i.files && i.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { cb(String(r.result || "")); }; r.readAsText(f); }; i.click(); }
+  /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   function restore(text) {
     var all = readAll(text), list = all.picks; if (!list.length && !all.deleted.length) return "There are no picks in this file.";
     if (!root.confirm("Restore " + list.length + " picks from this backup?\n\nThey are added to what you have now; nothing is erased.")) return "Cancelled.";

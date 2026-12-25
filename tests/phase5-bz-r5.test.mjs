@@ -83,7 +83,7 @@ const store = await import("../worker/store.js");
   let err = ""; try { await store.update(env, "picks/default/2026-07-01.json", { rows: {} }, (d) => { d.rows = { a: 1 }; return d; }); } catch (e) { err = String(e && e.message || e); }
   const keys = [...env.BZ_BUCKET.m.keys()];
   ok(/store_corrupt/.test(err) && env.BZ_BUCKET.m.get("bz/v1/picks/default/2026-07-01.json").body === "{corrupt", "176+203 the write refuses and the corrupt original stands untouched");
-  ok(keys.some((k) => k.includes(":unreadable-")) && env.BZ_BUCKET.m.get(keys.find((k) => k.includes(":unreadable-"))).body === "{corrupt", "176 the corrupt bytes are kept under a side key"); }
+  ok(keys.some((k) => k.includes("/unreadable/")) && env.BZ_BUCKET.m.get(keys.find((k) => k.includes("/unreadable/"))).body === "{corrupt", "176 the corrupt bytes are kept under a side key"); }
 
 /* 177: corrupt stored list is a retryable error, not spliced into a 200 */
 const L = await import("../worker/legacy.js");

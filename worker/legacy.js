@@ -39,7 +39,6 @@ export function linesOnly(markets) {
     const d = Math.abs(1 / P(a) - 1 / P(b)), k = String(m.id); if (!best[k] || d < best[k].d - 1e-9) best[k] = { d, i };
   });
   return markets.map((m, i) => {
-    /* LOCKED NOTE #219: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     const k = String(m && m.id), o = Object.assign({}, m); if (best[k] && !own[k]) o.favourite = best[k].i === i ? 1 : 0;
     if (Array.isArray(m && m.outcomes)) { const two = m.outcomes.length === 2 && m.outcomes.every((x) => P(x) > 1), sum = two ? 1 / P(m.outcomes[0]) + 1 / P(m.outcomes[1]) : 0;
       o.outcomes = m.outcomes.map((x) => { const y = Object.assign({}, x); delete y.odds; delete y.probability; if (two) y.fair = Math.round(1e4 / P(x) / sum) / 1e4; return y; }); }
@@ -72,6 +71,7 @@ export const upcomingPath = (page, size) => "factsCenter/pcUpcomingEvents?sportI
 export function mergeUpcoming(snap, body, page, at, pageSize) {
   const s = snap && snap.v === 2 ? snap : { v: 2, pages: {}, totalNum: 0, nPages: 1, other: {}, tids: {} };
   const events = [], other = {};
+  /* LOCKED NOTE #205: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   tournamentsOf(body).forEach((t) => (Array.isArray(t && t.events) ? t.events : []).forEach((ev) => {
     const L = leagueOf(t, ev);
     if (!L) { const n = (t.categoryName || "?") + " - " + (t.name || "?"); other[n] = (other[n] || 0) + 1; return; }
@@ -150,7 +150,6 @@ async function runJob(env, state, job, now, onPage) {
 export function sampleOf(body) {
   const out = {};
   tournamentsOf(body).forEach((t) => (Array.isArray(t && t.events) ? t.events : []).forEach((ev) => {
-    /* LOCKED NOTE #218: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     const L = leagueOf(t, ev); if (!L || out[L.key] || !ev) return;
     out[L.key] = { tournament: (t.categoryName || "") + " - " + (t.name || ""), event: ev.homeTeamName + " v " + ev.awayTeamName, markets: (Array.isArray(ev.markets) ? ev.markets : []).filter((m) => m && typeof m === "object").slice(0, 40).map((m) => ({ id: m.id, desc: m.desc || m.name || "", specifier: m.specifier || "", status: m.status, outcomes: (Array.isArray(m.outcomes) ? m.outcomes : []).map((o) => ((o && o.id) || "") + ":" + ((o && o.desc) || "")).slice(0, 4) })) };
   }));
@@ -259,7 +258,6 @@ export async function legacyRoute(request, env, ctx, build) {
     if (request.method !== "POST") return jres({ ok: false, error: "method_not_allowed" }, 405);
     if (Number(request.headers.get("content-length")) > 65536) return jres({ ok: false, error: "body_too_large" }, 413);
     let body = null; try { body = await request.json(); } catch (_e) {}
-    /* LOCKED NOTE #187: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     if (!body || typeof body !== "object" || Array.isArray(body)) return jres({ ok: false, error: "body_must_be_object" }, 400);
     const c = cleanSelections(body.selections); if (c.error) return jres({ ok: false, error: c.error }, 400);
     const r = await bookSelections(env, c.selections); const st = r.status; delete r.status; return jres(r, st);

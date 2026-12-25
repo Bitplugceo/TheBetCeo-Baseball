@@ -45,9 +45,21 @@ jobs:
           node tests/own.test.mjs
           node tests/money.test.mjs
           node tests/locked-notes.test.mjs
+          node tests/shared-same.test.mjs
+          node tests/verified-fixes.test.mjs
+          node tests/pin-full-phone.test.mjs
           node tests/workflows.test.mjs
           node tests/proven-fixes.test.mjs
           node tests/locked-inputs.test.mjs
+          node tests/phase5-bz-r1.test.mjs
+          node tests/phase5-bz-r2.test.mjs
+          node tests/phase5-bz-r3.test.mjs
+          node tests/phase5-bz-r4.test.mjs
+          node tests/phase5-bz-r5.test.mjs
+          node tests/phase5-bz-r6.test.mjs
+          node tests/phase5-bz-r7.test.mjs
+          node tests/phase5-bz-r8.test.mjs
+          node tests/phase5-locked-behaviour.test.mjs
   page:
     runs-on: ubuntu-latest
     steps:
@@ -91,6 +103,7 @@ jobs:
           node tests/table-view.test.mjs
           node tests/same-look-page.test.mjs
           node tests/edge-lab-page.test.mjs
+          node tests/league-hold-page.test.mjs
           node tests/load-more-page.test.mjs
           node tests/proven-fixes-page.test.mjs
       - name: A full phone storage costs nothing (and the page tests once more on a full phone)

@@ -16,6 +16,7 @@ const F = require("../shared/bz-formula.js"), last = (pf, pa) => Array.from({ le
 const ratings = zlib.gzipSync(JSON.stringify({ v: 1, id: F.ID + "/" + RATING_ID, at: Date.now(), trust: { mlb: { t: [0.3, 0.3], d: [0.6, 0.6] }, part: 0 }, open: { mlb: all }, numbers: { mlb: { n: 200, first: Date.now() - 100 * DAY, last: Date.now() - DAY, avgTotal: 8.9, sdTotal: 4.4, avgH1: 5, sdH1: 3.3, avgTeam: 4.45, sdTeam: 3.2, sdMargin: 4.5, homeEdge: 0.1 } }, games: [[401, Math.floor(KO / 1000), 12, 17, "mlb", 11.4, 2.6, 0, 9, last(6, 3), last(3, 5), [], ["Ace One", "Ace Two"], 0]], past: null }));
 let calls = [], slow = 0;
 const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+await page.addInitScript(() => { try { if (!localStorage.getItem("BZ_LEAGUE_TRUST_V1")) localStorage.setItem("BZ_LEAGUE_TRUST_V1", JSON.stringify({ ok: true, leagues: {}, fetchedAt: Date.now() })); } catch (_e) {} }); /* the league records are there, as on a phone that has asked the learner; without them every pick is held (tests/league-hold-page.test.mjs) */
 const errors = []; page.on("pageerror", (e) => errors.push(String(e)));
 await page.addInitScript(() => { try { localStorage.setItem("BZ_LOCK_TOKEN_V3", JSON.stringify({ token: "t".repeat(64), exp: Date.now() + 36e5 })); } catch (_e) {} });
 const json = (r, b, status = 200) => r.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(b) });

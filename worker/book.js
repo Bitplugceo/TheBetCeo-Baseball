@@ -11,6 +11,7 @@ export function cleanSelections(sels) {
     if (/^\d+$/.test(eventId)) eventId = "sr:match:" + eventId;
     if (!/^sr:match:\d{1,20}$/.test(eventId) || !/^\d{1,6}$/.test(marketId) || !/^\d{1,8}$/.test(outcomeId) || specifier.length > 80 || /[^\w=|.+\-:]/.test(specifier)) return { error: "selection_" + i + "_malformed" };
     const k = eventId + "|" + marketId + "|" + specifier; if (seen.has(k)) return { error: "selection_" + i + "_duplicate_market" }; seen.add(k);
+    /* LOCKED NOTE #219: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     const sel = { eventId, marketId, outcomeId, specifier }; if (s.productId != null && String(s.productId) !== "") { if ((typeof s.productId !== "string" && typeof s.productId !== "number") || !/^[\w.\-]{1,40}$/.test(String(s.productId).trim())) return { error: "selection_" + i + "_malformed" }; sel.productId = String(s.productId).trim(); }
     out.push(sel);
   }

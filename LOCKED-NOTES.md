@@ -732,7 +732,7 @@ Where: `index.html`
 **#146 Audit issue 2: Why box calls an unavailable form check "failed"**  
 Before: shared/table-view.js why() printed "failed" for every non-PASS form, including UNAVAILABLE from shared/one-rule.js form().  
 Now: Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r1.test.mjs.  
-Where: `index.html`  
+Where: `shared/table-view.js`  
 Behaviour test: `tests/phase5-locked-behaviour.test.mjs`
 
 **#147 Audit issue 3: MatchOpen.link throws on a missing match instead of showing plain text**  
@@ -744,28 +744,28 @@ Behaviour test: `tests/phase5-locked-behaviour.test.mjs`
 **#148 Audit issue 4: Data-quality tier check accepts inherited object names as tiers**  
 Before: shared/data-quality.js make() used 'tier in TIERS', accepting inherited "constructor".  
 Now: Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r1.test.mjs.  
-Where: `index.html`  
+Where: `shared/data-quality.js`  
 Behaviour test: `tests/phase5-locked-behaviour.test.mjs`
 
 **#149 Audit issue 5: Failed big-store write is marked dirty but never retried**  
 Before: No big-store, but shared/phone-room.js flush() re-queued a failed large-storage write and retried only while tries<6, then left todo with no timer.  
 Now: Fixed: now retries with capped backoff until it succeeds.  
-Where: `index.html`
+Where: `shared/phone-room.js`
 
 **#150 Audit issue 6: Deleting a big store, or clearing storage, does not delete everything**  
 Before: phone-room clear() dropped only 'over' keys; a value standing only in large storage (noted, not yet read) was restored by the start-up rows() pass after clear(). removeItem likewise only dropped overflow keys.  
 Now: Fixed: now clear drops over+noted keys, records a wipe generation so unread large-storage rows are deleted not restored, and removeItem always tombstones.  
-Where: `index.html`
+Where: `shared/phone-room.js`
 
 **#151 Audit issue 9: A second flush says "saved" while the first flush is still running**  
 Before: phone-room flush() cleared todo before the IndexedDB transaction finished, so a second flush saw an empty queue and resolved true while the first was in flight.  
 Now: Fixed: now flush() chains on the in-flight promise and re-flushes anything queued meanwhile.  
-Where: `index.html`
+Where: `shared/phone-room.js`
 
 **#152 Audit issue 10: A deleted value, including the unlock token, returns if the app closes quickly**  
 Before: A deleted overflow value returned: removeItem dropped it from the note but the IDB delete was only scheduled; on restart rows() found the IDB copy with no note entry and no local copy and restored it (unlock token included, since BZ_LOCK_TOKEN_V3 could overflow).  
-Now: Fixed: now deletions are tombstoned in the note (note.d) until the IDB delete is confirmed, rows() deletes tombstoned rows instead of restoring, and PHONE_ROOM_CFG skips BZ_LOCK_TOKEN* so the token is never copied to large storage.  
-Where: `index.html`
+Now: The unlock and the cloud key stay in the small storage. Only when the phone is full does the large storage hold one, and it gives it back only when the note names it. Every deletion is written in the note at once, so a deleted value does not come back when the app is closed quickly. The same shared file in ice hockey, American football, tennis and baseball.  
+Where: `shared/phone-room.js`
 
 **#153 Audit issue 15: Final gate ignores the meeting boxes when dated meetings have no usable value**  
 Before: Meeting boxes were ignored whenever stats were fetched: statsSig() covered only the last-ten boxes, so editing aFTH2H/bFTH2H/a1HH2H/b1HH2H did not mark stats edited and runEngine used the dated AppState.h2hSets (which for h1 may hold no usable value) instead of bzH2HFromInputs(). statsSig now includes BZ_H2H_IDS.  
@@ -785,7 +785,7 @@ Where: `index.html`
 **#156 Audit issue 26: Lock storage fallback returns the stale value after a failed write or delete**  
 Before: Lock storage fallback analogue: clearTok() set mem=null and swallowed a failed removeItem, so load() then returned the stored token; a failed save likewise fell back to the stale stored value once mem was near expiry.  
 Now: Fixed: now a memLost flag makes load() return the in-memory value (or null after a delete) until a write/delete succeeds.  
-Where: `index.html`
+Where: `tools/engine-lock.client.js`
 
 **#157 Audit issue 35: Void pushes become settled pushes in lifetime totals**  
 Before: No lifetime ledger, but the same miscount in totals: _rec counted resultStatus push + actualScore VOID as a settled push, and the header voids count only counted resultStatus void. _rec now excludes TableView.isVoid(p) from pushes/settled and the voids count uses TableView.isVoid.  
@@ -917,7 +917,7 @@ Where: `index.html`
 **#182 Audit issue 121: Random-code history is unbounded (bookings are capped at 60, random codes never are)**  
 Before: RND.codes unbounded vs BK_MAX=60 bookings. Capped at BK_MAX on load and after push; used set untouched.  
 Now: Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r4.test.mjs.  
-Where: `worker/espn.js`
+Where: `index.html`
 
 **#183 Audit issue 132: One malformed learner canary crashes the training finish; invalid appliedAt counts pre-promotion events as fresh**  
 Before: No canary registry, but equivalent rollback guard: tuneOne with invalid changedAt counted zero fresh rows and returned "checking" forever (proven). Guard now requires finite changedAt > 0, else tuning proceeds.  
@@ -927,7 +927,7 @@ Where: `worker/learn.js`
 **#184 Audit issue 133: Backup stream parser silently drops non-object batch elements and still reports success**  
 Before: No stream batch parser; equivalent backup reader silently dropped non-object elements and restore reported success (proven). EdgeLab read() now throws "holds something that is not a pick".  
 Now: Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r4.test.mjs.  
-Where: `index.html`
+Where: `shared/edge-lab.js`
 
 **#185 Audit issue 139: Edge Lab label() returns inherited Object.prototype members for prototype-named market keys**  
 Before: EdgeLab market label itself was safe, but BZ_MK_NAME["constructor"] returned inherited function into learned/changelog rows. Own-property check in both lookups.  
@@ -937,17 +937,17 @@ Where: `index.html`
 **#186 Audit issue 141: Experiment data fingerprint ignores line, edge and projection, so different data gets the same experiment id**  
 Before: No experiment fingerprint; equivalent EdgeLab sync fingerprint hashed only signature:status (proven identical despite line/edge change, while UI claims same # = exactly same picks).  
 Now: Fixed: now includes marketKey/side/pick/line/edge/proj/eventDate.  
-Where: `worker/bz-worker.js`
+Where: `shared/edge-lab.js`
 
 **#187 Audit issue 144: Specials guard accepts prototype-named market keys and picks without their counts, then crashes building the explanation**  
 Before: No specials guard; equivalent restore/pull/sync guards used BZ_MARKETS[mk] truthiness, accepting constructor/toString (proven).  
 Now: Fixed: now bZ_ACTIVE_MARKETS.indexOf checks in bzRestorePicks, pullWorkerPicks, syncPicksToWorker.  
-Where: `worker/legacy.js`
+Where: `index.html`
 
 **#188 Audit issue 146: One malformed promotion-registry entry blanks or stales the whole Evidence Centre, including Emergency-off**  
 Before: No promotion registry, but malformed learned entries (null trust league, string log, null threshold) crashed leagueTrustHtml/configPageHtml held/learned rendering. Entries now filtered/guarded.  
 Now: Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r4.test.mjs.  
-Where: `tools/locked-notes.mjs`
+Where: `index.html`
 
 **#189 Audit issue 147: Prototype-named gateClass and league return inherited members, and league __proto__ pollutes Object.prototype**  
 Before: No gateClass/byLeague; equivalent EdgeLab groups() plain object crashed/polluted on league "__proto__" (proven). Object.create(null).  
@@ -997,7 +997,7 @@ Where: `worker/gate.js`
 **#198 Audit issue 173: Booking-code lookup answer is publicly cached for 60 seconds, including error envelopes**  
 Before: Booking lookup response is no-store, but gate memo reused any 200 body for 120s including bizCode 19001 error envelope (executed: second lookup reused). Memo now only stores good answers (200 + bizCode 10000/absent); explicit success reuse kept.  
 Now: Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r5.test.mjs.  
-Where: `shared/phone-room.js`
+Where: `worker/gate.js`
 
 **#199 Audit issue 174: Team matcher gives a passing score to a different team sharing only an abbreviation or city token**  
 Before: Sportradar name is city-only ("New York", mediumname "New York Mets"): teamSim Yankees vs Mets scored 0.9 and srPair paired the wrong game. teamSim now drops a name that is only the prefix of a fuller name on the same side.  
@@ -1011,7 +1011,7 @@ Where: `worker/picks.js`
 
 **#201 Audit issue 176: Corrupt stored tracker state is silently replaced by the next legacy post, with no quarantine**  
 Before: store.update replaced corrupt JSON with default under same key, no quarantine (executed: "{corrupt" gone). getJson now returns corrupt text; update quarantines to key:unreadable-<ts> before replacing. Same for push state in pushChange.  
-Now: Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r5.test.mjs.  
+Now: The bytes of a stored file that can not be read are kept once, under a name made from those bytes, so trying again adds no more copies. Then a file of saved picks is left untouched and the write is refused; every other file is built again by itself. The same in American football, tennis and baseball (their server files hold one day each; basketball and ice hockey refuse an empty write in their own way).  
 Where: `worker/store.js`
 
 **#202 Audit issue 177: tk3 GET splices stored text into the response unvalidated, so one corrupt value breaks the whole reply**  
@@ -1022,7 +1022,7 @@ Where: `worker/legacy.js`
 **#203 Audit issue 178: tk3 delta size limit counts characters, not bytes, so multibyte bodies exceed it**  
 Before: Push cap counted characters: 80,008 chars / 240,008 bytes passed (executed). Cap now counted in bytes while streaming (see 163).  
 Now: Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r5.test.mjs.  
-Where: `worker/gate.js`
+Where: `worker/push.js`
 
 **#204 Audit issue 186: Match-open test skips its browser-free DQ checks when Playwright is absent, and still exits 0**  
 Before: Same file/shape: Playwright probe exited 0 before DQ unit checks in tests/match-open-page.test.mjs. Moved skip below DQ checks; exit 1 if they fail.  
@@ -1053,13 +1053,13 @@ Where: `tools/lock-inputs.mjs`
 
 **#209 Audit issue 203: Corrupt deleted-records list on the server is treated as empty and overwritten, resurrecting deleted learner records**  
 Before: Equivalent present broader: worker/store.js getJson treated corrupt JSON as default and update() overwrote it (deleted pick rows in the doc would resurrect/vanish).  
-Now: Fixed: now getJson marks 'unreadable', update() throws 'store_corrupt:<key>' leaving file untouched; plain reads still get default.  
+Now: A saved-picks file on the server also holds the deleted rows. When it can not be read it is never written over: the write is refused and the file stays as it is, so deleted picks do not come back. The same in American football, tennis and baseball.  
 Where: `worker/store.js`
 
 **#210 Audit issue 208: Military Raid can say COMPLETE with no network answer, and a first step can be waited on past 6 seconds**  
 Before: shared/raid.js first steps were awaited with no limit ('for first await step').  
 Now: Fixed: now raced against LIMIT (6s) like jobs, in shared + synced index copy. COMPLETE wording unchanged per basketball decision.  
-Where: `index.html`
+Where: `shared/raid.js`
 
 **#211 Audit issue 212: Single-slip booking and split/random booking can run at the same time**  
 Before: bookSlip guarded only ctx.bookBusy, multiBegin only ctx.multiBusy (index.html:8059/8202).  
@@ -1069,7 +1069,7 @@ Where: `index.html`
 **#212 Audit issue 219: The sync fingerprint ignores scores and lines, but the page says identical codes mean exactly the same picks and results**  
 Before: Edge Lab print() hashed signature:status only while Tools text says same # = exactly same picks and results.  
 Now: Fixed: now hashes pick, line, openLine, nowLine, actual and final score too.  
-Where: `index.html`
+Where: `shared/edge-lab.js`
 
 **#213 Audit issue 220: CSV export does not neutralise spreadsheet formulas in team/pick text**  
 Before: cell() already neutralised '=2+5' and kept -4.5 numeric; gap was leading whitespace (' =2+5' passed through). Regex now '^\s*[=+\-@\t\r]'.  
@@ -1078,18 +1078,18 @@ Where: `shared/edge-lab.js`
 
 **#214 Audit issue 223: Backup/restore drops the backup's deletions, diagnostics and line memory despite "restores everything"**  
 Before: shared/edge-lab.js backup() held only picks while text says "brings everything back"; deletions live in BZ_DEL_KEY outbox (index bzDelOut/bzNoteDeleted), never exported. Diagnostics ride inside picks (not stripped); no lineMemory store exists. Fix: backup carries deleted (C.deleted=bzDelOut), restore validates and merges them except sigs of picks present now (re-tracked stay), then syncs.  
-Now: Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r7.test.mjs.  
-Where: `index.html`
+Now: The backup file holds the picks and the deletions the server has not heard of yet. On restore a deletion counts only for a pick that is not on this phone now, so nothing that is shown is taken away, and the message tells how many picks were added, updated, already there and deleted. The same in American football, tennis and baseball.  
+Where: `shared/edge-lab.js`
 
 **#215 Audit issue 224: Restore validation, counts and failure message do not match what restore does**  
 Before: Validation/counts already correct (read() requires picks array, filters non-objects, restore reports added/replaced/already-here) — but a save failure after merge was silent in the restore message (trackerSave swallows, only alarm). Fix: merge returns saved flag, restore appends WARNING when saved===false; readAll also rejects non-object/array bodies.  
 Now: Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r7.test.mjs.  
-Where: `index.html`
+Where: `shared/edge-lab.js`
 
 **#216 Audit issue 225: Picks CSV final_score column holds the market value, not the final score**  
 Before: EdgeLab csv final_score = C.score(p); baseball wired score=bzResultText, which falls back to p.actual (market value/margin text) when no score kept. Fix wiring: only bzScoreOk(p.score) via TableView.score, else empty.  
 Now: Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r7.test.mjs.  
-Where: `tools/locked-notes.mjs`
+Where: `index.html`
 
 **#217 Audit issue 226: A rejected service-worker notification is never retried through the page Notification fallback**  
 Before: index push show(): await reg.showNotification inside outer try, rejection -> return false, page Notification never tried. Second place apNotifyDone: showNotification promise not returned, so .catch never saw rejection. Both fixed (inner try/catch fall-through; return promise).  
@@ -1099,12 +1099,12 @@ Where: `index.html`
 **#218 Audit issue 232: A valid-JSON wrong-shape cached Cloudbet aggregate crashes the list route instead of refetching**  
 Before: No cbAggregate, but same cause in cb supplement cache: prev/sup events:{} crashed buildSupplement (.map) and withSupplement (.filter) instead of rebuilding. Fix: Array.isArray guards on prev/sup events + prev shape check in cbStep + cbHealth.  
 Now: Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r7.test.mjs.  
-Where: `worker/legacy.js`
+Where: `worker/cb-fallback.js`
 
 **#219 Audit issue 241: The book route accepts untyped, unbounded selection fields and forwards them through the shared gate**  
 Before: cleanSelections already strict for event/market/outcome/specifier (trim, patterns, ≤50), but productId was String()-coerced unbounded (object -> "[object Object]", 5000 chars forwarded) and route had no body-size cap or plain-object check. Fix: productId string/number ^[\w.\-]{1,40}$, content-length >65536 -> 413, non-object body -> 400, before gate. legacy.js is whole-file LOCKED INPUT (re-lock needed).  
 Now: Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r7.test.mjs.  
-Where: `worker/legacy.js`
+Where: `worker/book.js`
 
 **#220 Audit issue 242: A failed booking response can carry reason "ok"**  
 Before: worker/book.js bookReason(10000)="ok" and bookSelections fell through to ok:false reason:"ok" when bizCode 10000 had no shareCode. Fix: explicit missing_share_code 502.  
@@ -1140,6 +1140,29 @@ Behaviour test: `tests/phase5-locked-behaviour.test.mjs`
 
 **#226 Audit issue 293: Unknown league trust let picks stand as real**  
 Before: bzLeaguePausedWhy returned "" when g_bzTrust was null (no cache, or cache older than 6h, fetch not landed/failed), so bzLeaguePauseGate and the saved-prediction path treated every league as unpaused and a paused league could give a real pick in that window; proven by executing the extracted gate with made-up data (unknown trust passed "Over 8.5" real, no fetch kicked).  
-Now: Unknown or malformed league trust holds every pick as NO PLAY shadow (held pick kept, learner row still records so shadow recovery is unchanged), kicks loadLeagueTrust, and a saved trust-not-loaded hold is re-predicted once trust is known. Loaded trust behaves as before: paused leagues NO PLAY, others stand. Proven in tests/phase5-locked-behaviour.test.mjs.  
+Now: While the learner's league records are not on the phone every league is held as NO PLAY, saved for the learner and watched in shadow. The records are asked for with a limit of 15 seconds and asked again after 30 seconds when they do not come; when they come, an open match that was held for that reason alone is predicted again at once. Loaded records work as before: a paused league is NO PLAY and is released as soon as its shadow picks do well.  
 Where: `index.html`  
 Behaviour test: `tests/phase5-locked-behaviour.test.mjs`
+
+**#227 A hold for missing league records ends the moment they arrive**  
+Before: The fix of issue 293 holds every pick as NO PLAY while the league records of the learner are not loaded. But a request without an answer was never cut off, the next try came only after 15 minutes, and a match that was held stayed NO PLAY until it was predicted again by hand. The background run held all its picks the same way.  
+Now: The request ends after 15 seconds and is asked again after 30 seconds, later more slowly. A prediction waits up to 8 seconds for the records, the background run up to a minute. When the records come, an open match that was held for that reason alone is predicted again at once, and Auto Parlay takes it up again. A league that is really paused stays NO PLAY, is watched in shadow, settled, and released as soon as it does well. The same rule in all five engines.  
+Where: `index.html`  
+Behaviour test: `tests/league-hold-page.test.mjs`
+
+**#228 A shared file has one text in all five engines**  
+Before: The audit fixes were made engine by engine, so files in shared/ with the same name no longer held the same text. Ice hockey still ran an old phone-room.js, and the backup in edge-lab.js worked differently in three engines.  
+Now: Every file in shared/ that more than one engine has holds the same text in each of them, with the best of the fixes. A test in every engine compares each file with one list, and the list is the same in all five. Changing a shared file means changing it, and the list, in all five.  
+Where: `tests/shared-same.test.mjs`
+
+**#229 The list of phones that can not be read is kept once**  
+Before: When the stored list of phones and picks for the notifications could not be read, the next change wrote a new list over it and the old bytes were gone.  
+Now: The bytes are kept once, under a name made from those bytes, before a new list takes their place, so trying again adds no more copies. The same in all five engines.  
+Where: `worker/push.js`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#230 A full phone keeps the unlock and the length of the PIN**  
+Before: The first fix of audit issue 10 kept the unlock out of the large storage altogether, and the length of the PIN with it, because its name begins the same way. On a phone whose storage is full both were lost, so the app asked for the PIN at every start and the button was needed each time.  
+Now: On a full phone the large storage holds both, and the next start has them. A deleted unlock stays deleted, also when the app is closed at once, and an old copy that the note does not name is thrown away. Basketball keeps its storage in the page itself and did not have this fault.  
+Where: `shared/phone-room.js`  
+Behaviour test: `tests/pin-full-phone.test.mjs`
