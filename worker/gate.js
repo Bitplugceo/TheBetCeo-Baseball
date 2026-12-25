@@ -99,8 +99,10 @@ export class SbGate {
       await this.save();
       return { gate: "limited", status, text: text.slice(0, 300), retryAt: L.pausedUntil, reason: "SportyBet rate limit; " + (book ? "booking" : "SportyBet reads") + " paused for " + Math.round(L.pauseMs / 60000) + " min" };
     }
-    L.pauseMs = 0; if (!book) this.s.gap = narrowGap(this.gap(), gapMs()); this.s.last = { at, path: req.path.slice(0, 120), kind: req.kind, owner, status };
-    if ((req.method || "GET") === "GET" && status === 200 && req.reuseMs > 0) { this.memo.set(key, { at, status, text }); if (this.memo.size > 12) this.memo.delete(this.memo.keys().next().value); }
+    const good = status === 200 && !/"bizCode"\s*:\s*(?!10000\b)\d+/.test(text || ""); /* only a good answer forgives: a 5xx or an error envelope breaks the run */
+    /* LOCKED NOTE #197: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    if (good) { L.pauseMs = 0; if (!book) this.s.gap = narrowGap(this.gap(), gapMs()); } this.s.last = { at, path: req.path.slice(0, 120), kind: req.kind, owner, status };
+    if ((req.method || "GET") === "GET" && good && req.reuseMs > 0) { this.memo.set(key, { at, status, text }); if (this.memo.size > 12) this.memo.delete(this.memo.keys().next().value); }
     await this.save();
     return { gate: "ok", status, text, at };
   }

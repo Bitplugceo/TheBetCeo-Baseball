@@ -15,13 +15,14 @@ async function pushLoad(env) {
   const o = await b.get(PUSH_STATE_KEY); if (!o) return def;
   const text = await o.text(); let j = null; try { j = JSON.parse(text); } catch (_e) {}
   Object.assign(def, j && typeof j === "object" ? j : {});
-  Object.defineProperty(def, "etag", { value: o.etag || "" }); return def;
+  Object.defineProperty(def, "etag", { value: o.etag || "" }); if (!j || typeof j !== "object") Object.defineProperty(def, "corrupt", { value: text }); return def;
 }
 /* LOCKED NOTE #5: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 async function pushChange(env, change) {
-  const b = pushBucket(env);
+  const b = pushBucket(env); let quarantined = false;
   for (let i = 0; i < 6; i++) {
     let st; try { st = await pushLoad(env); } catch (e) { if (i < 5) continue; throw e; } change(st); if (!b) return st;
+    if (st.corrupt != null && !quarantined) { quarantined = true; await b.put(PUSH_STATE_KEY + ":unreadable-" + Date.now(), st.corrupt); }
     if (await b.put(PUSH_STATE_KEY, JSON.stringify(st), { httpMetadata: { contentType: "application/json" }, onlyIf: st.etag ? { etagMatches: st.etag } : { etagDoesNotMatch: "*" } })) return st;
   }
   throw new Error("push_state_busy");
@@ -106,7 +107,17 @@ async function pushRoute(request, url, env, cfg) {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: H });
   if (!pushBucket(env)) return out({ ok: false, error: "no_store" }, 503);
   const op = url.pathname.slice("/push-v1/".length);
-  let body = {}; if (request.method === "POST") { try { const t = await request.text(); if (t.length > 200000) return out({ ok: false, error: "too_large" }, 413); body = t ? JSON.parse(t) : {}; } catch (_e) { return out({ ok: false, error: "bad_json" }, 400); } }
+  /* LOCKED NOTE #193: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  let body = {}; if (request.method === "POST") {
+    /* the cap is bytes, counted while reading: a body over it is refused without being buffered whole */
+    const parts = []; let n = 0, tooLarge = false;
+    try { const rd = request.body && request.body.getReader ? request.body.getReader() : null;
+      if (rd) { for (;;) { const c = await rd.read(); if (c.done) break; n += c.value.length; if (n > 200000) { tooLarge = true; try { await rd.cancel(); } catch (_c) {} break; } parts.push(c.value); } }
+      else { const buf = new Uint8Array(await request.arrayBuffer()); n = buf.length; tooLarge = n > 200000; if (!tooLarge) parts.push(buf); }
+    } catch (_e) { return out({ ok: false, error: "bad_json" }, 400); }
+    if (tooLarge) return out({ ok: false, error: "too_large" }, 413);
+    try { const buf = new Uint8Array(n); let at = 0; for (const p of parts) { buf.set(p, at); at += p.length; } const t = new TextDecoder().decode(buf); body = t ? JSON.parse(t) : {}; } catch (_e) { return out({ ok: false, error: "bad_json" }, 400); }
+  }
   let st; try { st = await pushLoad(env); } catch (_e) { return out({ ok: false, error: "store_not_readable" }, 503); }
   if (op === "key") { const v = await pushVapid(env, st); return out({ ok: true, key: v.pub }); }
   if (op === "status") return out({ ok: true, subs: (st.subs || []).length, sentAt: st.sentAt || 0, log: (st.log || []).slice(0, 5) });

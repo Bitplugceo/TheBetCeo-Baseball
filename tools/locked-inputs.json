@@ -1,23 +1,23 @@
 {
  "index.html": {
   "leagueStats": "cf45ba85bbbf352cb158",
-  "fetchJson": "ade399bd2cc9bb84e921",
+  "fetchJson": "e225d96f3c58371e5813",
   "sportyTT": "92783dca861ebcacd1d6",
   "bzAddSportyId": "f7ab3ccf8683f463a4a6",
   "bzSportyIdCandidates": "d63ab1edf28068b6b530",
   "bzSportyBookEventRef": "efb248151c757194200a",
   "bzUpcomingFixture": "3e0bdfef9c7b6c76c105",
-  "bzSportyPrematchStatus": "9893308635527a7c0148",
+  "bzSportyPrematchStatus": "9acb962cf0febd58a9c6",
   "bzVerifiedSamePlayer": "4da48af8c9cd8d7dab2e",
   "bzSportyParticipants": "341348fde766a69afb24",
   "bzSportyParticipantIds": "0934a43a4f6130aefa8a",
-  "bzFetchVerifiedPrematchEvent": "99ff6c9019bc704b1ece",
+  "bzFetchVerifiedPrematchEvent": "d5d5d61b08fa438c3963",
   "bzFixtureFromEvent": "1e491cc6f11ca1b2749c",
-  "bzSportyListRows": "092cb996087ded39ba8b",
+  "bzSportyListRows": "01bed91bb023014faaaa",
   "bzVerifiedEventFromRawListMarkets": "efce23a25d8c0564edfc",
   "bzVerifiedEventFromFixtureSnapshot": "8b44243719055d3bf47b",
   "bzFetchHistory": "05f438b791ea972cc7d9",
-  "bzFetchH2H": "ef413b352c4c8a7c7028",
+  "bzFetchH2H": "110d1bf0b96a75f068b1",
   "loadFixtures": "63d9baae7f8c2b754f00",
   "onFixtureSelect": "d4a7fa1ae9e7ef7b7ea6",
   "fetchStats": "b1a88aa63c67189f4780",
@@ -30,15 +30,15 @@
   "bzMarketLines": "8c7d208eac241bd94a1a"
  },
  "worker/espn.js": {
-  "whole file": "bfbceee88d20ab111b4f"
+  "whole file": "84d83f20096d07664485"
  },
  "worker/legacy.js": {
-  "whole file": "a8d60389c92d5bc65f5c"
+  "whole file": "2b46d536a3fe5abc6f37"
  },
  "worker/cb-fallback.js": {
-  "whole file": "c1c45e15babf4aa36d30"
+  "whole file": "8b2ece76d94568c4a0f4"
  },
  "worker/gate.js": {
-  "whole file": "b5567fbca2615be21ce9"
+  "whole file": "4f8e5af968b6ae2fc849"
  }
 }

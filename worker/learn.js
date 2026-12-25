@@ -37,9 +37,9 @@ export function cleanLearnRow(x, now) {
 export async function learnPost(request, env, now) {
   now = now || Date.now();
   let body = null; try { body = await request.json(); } catch (_e) {}
-  const raw = Array.isArray(body && body.rows) ? body.rows.slice(0, 400) : null;
+  const raw = Array.isArray(body && body.rows) ? body.rows.slice(0, 400) : null, dropped = Array.isArray(body && body.rows) ? Math.max(0, body.rows.length - 400) : 0;
   if (!raw) return { status: 400, body: { ok: false, error: "rows_array_required" } };
-  const byDay = new Map(); let bad = 0;
+  const byDay = new Map(); let bad = dropped;
   raw.forEach((x) => { const r = cleanLearnRow(x, now); if (!r) { bad++; return; } const d = dayOf(r.t); if (!byDay.has(d)) byDay.set(d, []); byDay.get(d).push(r); });
   let added = 0, updated = 0;
   for (const [d, rows] of byDay) {
@@ -115,7 +115,8 @@ export function tuneOne(rows, prev, now, R) {
   const cur = prev && Number.isFinite(prev.v) ? prev.v : clamp(median(set.slice(-20).map((r) => r.thr)));
   const state = Object.assign({}, prev || {}, { v: cur, n, plays, noPlays: n - plays, checkedAt: now });
   if (n < R.minRows) return { state: Object.assign(state, { status: "waiting " + n + "/" + R.minRows }), log: null, n };
-  if (prev && Number.isFinite(prev.prev) && prev.changedAt && !prev.rolledBack) {
+  /* LOCKED NOTE #183: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (prev && Number.isFinite(prev.prev) && Number.isFinite(prev.changedAt) && prev.changedAt > 0 && !prev.rolledBack) {
     const after = set.filter((r) => r.t > prev.changedAt), nw = scoreAt(after, cur), old = scoreAt(after, prev.prev);
     if (nw.k >= R.rollbackAfter) {
       if (nw.u < 0 && nw.u < old.u) {

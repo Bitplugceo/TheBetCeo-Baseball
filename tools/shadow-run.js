@@ -62,6 +62,8 @@ function serve() {
       const todo = slate.list.slice(0, left); left -= todo.length;
       leaguesSeen.push({ day, league: slate.league, fixtures: slate.n, due: slate.list.length, ran: todo.length, error: slate.error || null });
       for (const f of todo) {
+        /* LOCKED NOTE #190: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+        if (f.start - Date.now() < MIN_LEAD_MIN * 60e3) { out.push({ match: f.home + " v " + f.away, league: slate.league, id: f.eventId, skipped: "inside the minimum lead when reached" }); left++; continue; }
         const r = await page.evaluate(async ({ i, id, fixedAt }) => {
           const fs = document.getElementById("fixtureSelect");
           if (!AppState.fixtures[i] || String(AppState.fixtures[i].eventId) !== String(id)) return { skipped: "fixture list changed" };

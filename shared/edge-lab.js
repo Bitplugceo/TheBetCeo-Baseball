@@ -1,7 +1,7 @@
 /* === EDGE-LAB BEGIN === */
 /* the same text in American football and tennis: shared/edge-lab.js. Basketball and ice hockey have the same screen, made for their own ledger. */
 /* Design (owner's order of 24 Dec 2026): the Edge Lab of basketball in the engines that did not have it. It only reads the tracked picks; it changes no prediction.
-   c = { engine, name, picks(): all tracked picks, market(p): its name, score(p): final score as text, dq(p): [tier, meetings], trust(): { league: judged }, unit, merge(list): adds picks of a backup and gives { added, replaced }, sync(): asks the server again } */
+   c = { engine, name, picks(): all tracked picks, market(p): its name, score(p): final score as text, dq(p): [tier, meetings], trust(): { league: judged }, unit, merge(list, deleted): adds picks and deletions of a backup and gives { added, replaced, deleted, saved }, deleted(): deletions not yet heard of by the server, sync(): asks the server again } */
 (function (root, make) { var e = make(root); if (typeof module === "object" && module.exports) module.exports = e; root.EdgeLab = e; })(typeof window !== "undefined" ? window : globalThis, function (root) {
   "use strict";
   var C = null, tab = "clv", msg = "";
@@ -24,7 +24,7 @@
     var up = s === "over" || s === "away" || s === "b", down = s === "under" || s === "home" || s === "a"; return up ? last - first : down ? first - last : null;
   }
   function shown(p, line) { return C.line ? esc(C.line(p, line)) : line; }
-  function groups(list, key) { var m = {}; list.forEach(function (p) { var k = key(p); (m[k] = m[k] || []).push(p); }); return Object.keys(m).map(function (k) { return { k: k, list: m[k] }; }).sort(function (a, b) { return b.list.length - a.list.length || (a.k < b.k ? -1 : 1); }); }
+  function groups(list, key) { var m = Object.create(null); list.forEach(function (p) { var k = key(p); (m[k] = m[k] || []).push(p); }); return Object.keys(m).map(function (k) { return { k: k, list: m[k] }; }).sort(function (a, b) { return b.list.length - a.list.length || (a.k < b.k ? -1 : 1); }); }
   function grade(p) { var g = String(p.grade || "").trim().toUpperCase().charAt(0); return /[ABC]/.test(g) ? g : "—"; }
   function calibration(list) {
     var use = list.filter(function (p) { var c = num(p.prob); return low(p.resultStatus) !== "push" && c > 0 && c < 1; }), all = tally(use), notes = [], gap = all.avg !== null && all.wr !== null ? all.avg - all.wr : null;
@@ -85,21 +85,24 @@
     }
   };
   function print() {
-    var h = 0x811c9dc5, o = { n: 0, w: 0, l: 0, p: 0, open: 0 }, s = C.picks().map(function (p) { var st = low(p.resultStatus || "pending"); o.n++; if (st === "win") o.w++; else if (st === "loss") o.l++; else if (st === "push") o.p++; else if (st === "pending") o.open++; return p.signature + ":" + st; }).sort().join("|");
+    var h = 0x811c9dc5, o = { n: 0, w: 0, l: 0, p: 0, open: 0 }, s = C.picks().map(function (p) { var st = low(p.resultStatus || "pending"); o.n++; if (st === "win") o.w++; else if (st === "loss") o.l++; else if (st === "push") o.p++; else if (st === "pending") o.open++; return [p.signature, st, p.marketKey, p.side, p.pick || "", p.line == null ? "" : p.line, p.openLine == null ? "" : p.openLine, p.nowLine == null ? "" : p.nowLine, p.actual == null ? "" : p.actual, p.edge, p.proj, p.eventDate, C.score ? C.score(p) : ""].join(":"); }).sort().join("|");
     for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } o.code = ("0000000" + h.toString(16).toUpperCase()).slice(-8); return o;
   }
   /* a name that starts like a formula stays text in a spreadsheet */
-  function cell(v) { var s = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(s) && !isFinite(Number(s))) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+  function cell(v) { var s = v == null ? "" : String(v); if (/^\s*[=+\-@\t\r]/.test(s) && !isFinite(Number(s))) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
   function csv(list) {
     var day = function (v) { var t = time(v); return t ? new Date(t).toISOString() : ""; };
     return ["date,league,home,away,market,pick,line,first_line,clv,grade,win_chance,data_quality,status,final_score,created_at"].concat(list.map(function (p) { return [day(p.eventDate), p.league, p.homeTeam, p.awayTeam, C.market(p), p.nowOff ? "NO PLAY" : p.pick, p.line, p.openLine == null ? p.line : p.openLine, clv(p), p.grade, num(p.prob), root.DataQuality.level({ dq: C.dq(p) }), low(p.resultStatus || "pending"), C.score(p), day(p.createdAt)].map(cell).join(","); })).join("\n");
   }
-  function backup() { var f = print(); return JSON.stringify({ kind: "thebetceo-tracker-backup", engine: C.engine, version: 1, exportedAt: new Date().toISOString(), fingerprint: f.code, picks: C.picks() }); }
-  function read(text) {
+  function backup() { var f = print(); return JSON.stringify({ kind: "thebetceo-tracker-backup", engine: C.engine, version: 1, exportedAt: new Date().toISOString(), fingerprint: f.code, picks: C.picks(), deleted: C.deleted ? C.deleted() : [] }); }
+  function readAll(text) {
     var o = null; try { o = JSON.parse(text); } catch (_e) { throw new Error("This is not a backup file."); }
-    if (!o || o.kind !== "thebetceo-tracker-backup" || !Array.isArray(o.picks)) throw new Error("This is not a backup file of the tracker."); if (o.engine !== C.engine) throw new Error("This backup belongs to another engine.");
-    return o.picks.filter(function (p) { return p && typeof p === "object" && !Array.isArray(p) && typeof p.signature === "string" && p.signature.length < 200 && typeof p.marketKey === "string" && time(p.eventDate) > 0 && /^(pending|win|loss|push|void|superseded)$/.test(low(p.resultStatus || "pending")); });
+    if (!o || typeof o !== "object" || Array.isArray(o) || o.kind !== "thebetceo-tracker-backup" || !Array.isArray(o.picks)) throw new Error("This is not a backup file of the tracker."); if (o.engine !== C.engine) throw new Error("This backup belongs to another engine.");
+    if (o.picks.some(function (p) { return !p || typeof p !== "object" || Array.isArray(p); })) throw new Error("This backup holds something that is not a pick.");
+    return { picks: o.picks.filter(function (p) { return p && typeof p === "object" && !Array.isArray(p) && typeof p.signature === "string" && p.signature.length < 200 && typeof p.marketKey === "string" && time(p.eventDate) > 0 && /^(pending|win|loss|push|void|superseded)$/.test(low(p.resultStatus || "pending")); }),
+      deleted: (Array.isArray(o.deleted) ? o.deleted : []).filter(function (x) { return x && typeof x.sig === "string" && x.sig.length < 200 && time(x.eventDate) > 0 && time(x.at) > 0; }) };
   }
+  function read(text) { return readAll(text).picks; }
   function stamp() { return new Date().toISOString().slice(0, 16).replace(/[-:]/g, "").replace("T", "-"); }
   async function deliver(name, text, mime) {
     var nav = root.navigator, doc = root.document;
@@ -108,9 +111,9 @@
   }
   function file(cb) { var i = root.document.createElement("input"); i.type = "file"; i.accept = ".json,application/json"; i.onchange = function () { var f = i.files && i.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { cb(String(r.result || "")); }; r.readAsText(f); }; i.click(); }
   function restore(text) {
-    var list = read(text); if (!list.length) return "There are no picks in this file.";
+    var all = readAll(text), list = all.picks; if (!list.length && !all.deleted.length) return "There are no picks in this file.";
     if (!root.confirm("Restore " + list.length + " picks from this backup?\n\nThey are added to what you have now; nothing is erased.")) return "Cancelled.";
-    var r = C.merge(list); return "Restored: " + r.added + " added, " + r.replaced + " updated, " + (list.length - r.added - r.replaced) + " were already here.";
+    var r = C.merge(list, all.deleted); return "Restored: " + r.added + " added, " + r.replaced + " updated, " + (list.length - r.added - r.replaced) + " were already here." + (r.deleted ? " " + r.deleted + " deletion(s) taken over." : "") + (r.saved === false ? " WARNING: the phone could not save them; they are here now but may be gone when the app closes." : "");
   }
   var DO = {
     backup: function () { return deliver("thebetceo-" + C.engine + "-backup-" + stamp() + ".json", backup(), "application/json"); },

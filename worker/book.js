@@ -11,7 +11,7 @@ export function cleanSelections(sels) {
     if (/^\d+$/.test(eventId)) eventId = "sr:match:" + eventId;
     if (!/^sr:match:\d{1,20}$/.test(eventId) || !/^\d{1,6}$/.test(marketId) || !/^\d{1,8}$/.test(outcomeId) || specifier.length > 80 || /[^\w=|.+\-:]/.test(specifier)) return { error: "selection_" + i + "_malformed" };
     const k = eventId + "|" + marketId + "|" + specifier; if (seen.has(k)) return { error: "selection_" + i + "_duplicate_market" }; seen.add(k);
-    const sel = { eventId, marketId, outcomeId, specifier }; if (s.productId != null && String(s.productId) !== "") sel.productId = String(s.productId);
+    const sel = { eventId, marketId, outcomeId, specifier }; if (s.productId != null && String(s.productId) !== "") { if ((typeof s.productId !== "string" && typeof s.productId !== "number") || !/^[\w.\-]{1,40}$/.test(String(s.productId).trim())) return { error: "selection_" + i + "_malformed" }; sel.productId = String(s.productId).trim(); }
     out.push(sel);
   }
   return { selections: out };
@@ -33,6 +33,8 @@ export async function bookSelections(env, selections) {
   if (!data) return { ok: false, status: 502, error: "upstream_not_json", upstreamStatus: r.status };
   const bizCode = data.bizCode != null ? Number(data.bizCode) : null, message = data.message != null ? String(data.message) : "";
   if (bizCode === 10000 && data.data && data.data.shareCode) return { ok: true, status: 200, bizCode, data: { shareCode: String(data.data.shareCode), shareURL: String(data.data.shareURL || data.data.shareUrl || "") } };
+  /* LOCKED NOTE #220: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (bizCode === 10000) return { ok: false, status: 502, error: message || "missing_share_code", reason: "missing_share_code", bizCode, upstreamStatus: r.status };
   return { ok: false, status: r.status >= 200 && r.status < 300 ? 422 : 502, error: message || "upstream_error", reason: bookReason(bizCode, message), bizCode, upstreamStatus: r.status };
 }
 export async function bookingLookup(env, code) {

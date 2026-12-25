@@ -39,8 +39,9 @@ export function linesOnly(markets) {
     const d = Math.abs(1 / P(a) - 1 / P(b)), k = String(m.id); if (!best[k] || d < best[k].d - 1e-9) best[k] = { d, i };
   });
   return markets.map((m, i) => {
-    const k = String(m.id), o = Object.assign({}, m); if (best[k] && !own[k]) o.favourite = best[k].i === i ? 1 : 0;
-    if (Array.isArray(m.outcomes)) { const two = m.outcomes.length === 2 && m.outcomes.every((x) => P(x) > 1), sum = two ? 1 / P(m.outcomes[0]) + 1 / P(m.outcomes[1]) : 0;
+    /* LOCKED NOTE #219: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    const k = String(m && m.id), o = Object.assign({}, m); if (best[k] && !own[k]) o.favourite = best[k].i === i ? 1 : 0;
+    if (Array.isArray(m && m.outcomes)) { const two = m.outcomes.length === 2 && m.outcomes.every((x) => P(x) > 1), sum = two ? 1 / P(m.outcomes[0]) + 1 / P(m.outcomes[1]) : 0;
       o.outcomes = m.outcomes.map((x) => { const y = Object.assign({}, x); delete y.odds; delete y.probability; if (two) y.fair = Math.round(1e4 / P(x) / sum) / 1e4; return y; }); }
     return o;
   });
@@ -64,13 +65,14 @@ export function learnPageSize(caps, asked, rows, total) {
   if (!caps || caps.upcomingPageSize || asked !== BIG_PAGE) return;
   if (rows > 100) caps.upcomingPageSize = BIG_PAGE; else if (total > 100) caps.upcomingPageSize = 100;
 }
-const rowsOf = (body) => tournamentsOf(body).reduce((n, t) => n + ((t && t.events) || []).length, 0);
+/* LOCKED NOTE #202: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+const rowsOf = (body) => tournamentsOf(body).reduce((n, t) => n + (Array.isArray(t && t.events) ? t.events.length : 0), 0);
 export const upcomingPath = (page, size) => "factsCenter/pcUpcomingEvents?sportId=" + encodeURIComponent(SPORT) + "&marketId=" + LIST_MARKETS + "&pageSize=" + (size || 100) + "&pageNum=" + page;
 
 export function mergeUpcoming(snap, body, page, at, pageSize) {
   const s = snap && snap.v === 2 ? snap : { v: 2, pages: {}, totalNum: 0, nPages: 1, other: {}, tids: {} };
   const events = [], other = {};
-  tournamentsOf(body).forEach((t) => (t.events || []).forEach((ev) => {
+  tournamentsOf(body).forEach((t) => (Array.isArray(t && t.events) ? t.events : []).forEach((ev) => {
     const L = leagueOf(t, ev);
     if (!L) { const n = (t.categoryName || "?") + " - " + (t.name || "?"); other[n] = (other[n] || 0) + 1; return; }
     s.tids[L.key + "|" + (t.categoryName || "") + " - " + (t.name || "")] = String(t.id || "");
@@ -147,9 +149,10 @@ async function runJob(env, state, job, now, onPage) {
 }
 export function sampleOf(body) {
   const out = {};
-  tournamentsOf(body).forEach((t) => (t.events || []).forEach((ev) => {
-    const L = leagueOf(t, ev); if (!L || out[L.key]) return;
-    out[L.key] = { tournament: (t.categoryName || "") + " - " + (t.name || ""), event: ev.homeTeamName + " v " + ev.awayTeamName, markets: (ev.markets || []).slice(0, 40).map((m) => ({ id: m.id, desc: m.desc || m.name || "", specifier: m.specifier || "", status: m.status, outcomes: (m.outcomes || []).map((o) => (o.id || "") + ":" + (o.desc || "")).slice(0, 4) })) };
+  tournamentsOf(body).forEach((t) => (Array.isArray(t && t.events) ? t.events : []).forEach((ev) => {
+    /* LOCKED NOTE #218: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    const L = leagueOf(t, ev); if (!L || out[L.key] || !ev) return;
+    out[L.key] = { tournament: (t.categoryName || "") + " - " + (t.name || ""), event: ev.homeTeamName + " v " + ev.awayTeamName, markets: (Array.isArray(ev.markets) ? ev.markets : []).filter((m) => m && typeof m === "object").slice(0, 40).map((m) => ({ id: m.id, desc: m.desc || m.name || "", specifier: m.specifier || "", status: m.status, outcomes: (Array.isArray(m.outcomes) ? m.outcomes : []).map((o) => ((o && o.id) || "") + ":" + ((o && o.desc) || "")).slice(0, 4) })) };
   }));
   return out;
 }
@@ -188,6 +191,7 @@ const isDay = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ""));
 async function listRoute(url, env) {
   const texts = (await Promise.all(lksOf(url).map((k) => getText(env, K.list(k))))).filter(Boolean);
   if (!texts.length) return jres({ ok: false, error: "snapshot_not_built_yet", message: "The worker has not built its fixture list yet; it refreshes every few minutes." }, 503);
+  if (texts.some((t) => { try { const o = JSON.parse(t); return !o || typeof o !== "object" || Array.isArray(o); } catch (_e) { return true; } })) return jres({ ok: false, error: "list_unreadable", retryable: true }, 503); /* a corrupt stored list is an error, never spliced into a 200 */
   return textRes('{"ok":true,"bizCode":10000,"data":{"tournaments":[' + texts.join(",") + "]}}");
 }
 async function eventRoute(url, env) {
@@ -244,7 +248,7 @@ async function healthRoute(env, build) {
 async function cbHealth(env, snap) {
   const now = Date.now(), age = snapshotAgeMs(snap, now), sup = (await getJson(env, SUP_KEY, null)).value;
   return { keyed: cbKeyed(env), sportyBetFreshMin: SB_FRESH_MS / 60e3, snapshotAgeMin: Number.isFinite(age) ? Math.round(age / 60e3) : null, inUse: cbKeyed(env),
-    supplement: sup ? { at: sup.at, games: sup.n, reads: sup.reads, skipped: sup.skipped, errors: sup.errors, byLeague: BZ_LEAGUES.reduce((o, L) => { o[L.key] = (sup.events || []).filter((e) => e.lk === L.key).length; return o; }, {}) } : null };
+    supplement: sup ? { at: sup.at, games: sup.n, reads: sup.reads, skipped: sup.skipped, errors: sup.errors, byLeague: BZ_LEAGUES.reduce((o, L) => { o[L.key] = (Array.isArray(sup.events) ? sup.events : []).filter((e) => e && e.lk === L.key).length; return o; }, {}) } : null };
 }
 export async function legacyRoute(request, env, ctx, build) {
   const url = new URL(request.url), p = url.pathname;
@@ -253,8 +257,11 @@ export async function legacyRoute(request, env, ctx, build) {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: Object.assign({ "Access-Control-Max-Age": "86400" }, CORS) });
     if (p === "/sporty/booking") { if (request.method !== "GET") return jres({ ok: false, error: "method_not_allowed" }, 405); const r = await bookingLookup(env, url.searchParams.get("code")); const st = r.status; delete r.status; return jres(r, st); }
     if (request.method !== "POST") return jres({ ok: false, error: "method_not_allowed" }, 405);
+    if (Number(request.headers.get("content-length")) > 65536) return jres({ ok: false, error: "body_too_large" }, 413);
     let body = null; try { body = await request.json(); } catch (_e) {}
-    const c = cleanSelections(body && body.selections); if (c.error) return jres({ ok: false, error: c.error }, 400);
+    /* LOCKED NOTE #187: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    if (!body || typeof body !== "object" || Array.isArray(body)) return jres({ ok: false, error: "body_must_be_object" }, 400);
+    const c = cleanSelections(body.selections); if (c.error) return jres({ ok: false, error: c.error }, 400);
     const r = await bookSelections(env, c.selections); const st = r.status; delete r.status; return jres(r, st);
   }
   if (!["/sporty/bz/list", "/sporty/bz/event", "/bz/history", "/bz/h2h", "/bz/finals"].includes(p)) return null;

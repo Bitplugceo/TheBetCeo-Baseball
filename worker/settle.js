@@ -24,7 +24,7 @@ export function scoreOf(mk, f, hid) {
 }
 export function verdict(p, f) {
   if (!f) return null;
-  if (f.void) return { status: "void", actual: null, why: "postponed or cancelled" };
+  if (f.void) return f.post ? null : { status: "void", actual: null, why: "cancelled or forfeited" }; /* a postponed game may still be played: it waits (the 7-day void in picks/learn is the end) */
   /* a game that was stopped early still has a winner, but its totals and run lines are given back */
   if (validFinal(f) && !wholeGame(f) && (p.marketKey === "h1" ? !h1Of(f) : p.marketKey !== "ml")) return { status: "void", actual: null, why: "stopped after " + f.q.length + " innings" };
   const actual = actualOf(p.marketKey, f, p.hid);

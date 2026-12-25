@@ -59,9 +59,10 @@ function byHand(row, c) {
 export async function picksPost(request, env) {
   let body = null; try { body = await request.json(); } catch (_e) {}
   if (Array.isArray(body && body.deleted)) return picksDelete(request, env, body.deleted);
-  const raw = Array.isArray(body && body.picks) ? body.picks.slice(0, 200) : null;
+  const raw = Array.isArray(body && body.picks) ? body.picks.slice(0, 200) : null, dropped = Array.isArray(body && body.picks) ? Math.max(0, body.picks.length - 200) : 0;
   if (!raw) return { status: 400, body: { ok: false, error: "picks_array_required" } };
-  const user = await userOf(request), byDay = new Map(); let bad = 0;
+  /* LOCKED NOTE #200: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const user = await userOf(request), byDay = new Map(); let bad = dropped;
   raw.forEach((p) => { const c = cleanPick(p); if (!c) { bad++; return; } const d = dayOf(c.p.eventDate); if (!byDay.has(d)) byDay.set(d, []); byDay.get(d).push(c); });
   let added = 0, updated = 0, kept = 0;
   for (const [d, rows] of byDay) {

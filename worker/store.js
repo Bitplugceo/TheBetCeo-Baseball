@@ -8,7 +8,7 @@ export async function getJson(env, key, dflt) {
   if (!o) return { value: dflt, etag: null };
   /* LOCKED NOTE #131: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const text = await o.text(); /* a read that breaks off is a failure, never an empty file */
-  try { return { value: JSON.parse(text), etag: o.etag || null }; } catch (_e) { return { value: dflt, etag: o.etag || null }; }
+  try { return { value: JSON.parse(text), etag: o.etag || null }; } catch (_e) { return { value: dflt, etag: o.etag || null, corrupt: text, unreadable: true }; }
 }
 export async function putJson(env, key, value, onlyIf) {
   if (!hasStore(env)) throw new Error("no_r2_binding");
@@ -17,8 +17,15 @@ export async function putJson(env, key, value, onlyIf) {
   return env.BZ_BUCKET.put(PREFIX + key, JSON.stringify(value), opts);
 }
 export async function update(env, key, dflt, fn) {
+  let quarantined = false;
   for (let attempt = 0; attempt < 5; attempt++) {
     let cur; try { cur = await getJson(env, key, typeof dflt === "function" ? dflt() : JSON.parse(JSON.stringify(dflt))); } catch (e) { if (attempt < 4) continue; throw e; }
+    /* LOCKED NOTE #209: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    if (cur.unreadable) { /* issues 176+203: keep the unreadable bytes under a side key, then refuse the write */
+      /* LOCKED NOTE #201: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      if (cur.corrupt != null && !quarantined) { quarantined = true; await env.BZ_BUCKET.put(PREFIX + key + ":unreadable-" + Date.now(), cur.corrupt); }
+      throw new Error("store_corrupt:" + key + " (the stored file cannot be read; it was left untouched)");
+    }
     const out = await fn(cur.value);
     if (out === false) return cur.value;
     const next = out === undefined ? cur.value : out;

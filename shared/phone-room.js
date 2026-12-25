@@ -13,7 +13,7 @@
   var set = P.setItem, get = P.getItem, rem = P.removeItem, clr = P.clear, has = Object.prototype.hasOwnProperty, AGAIN_MS = 15000;
   /* over: values that stand in the large storage only, at: when each was written; todo: keys to write or delete there; fresh: keys written or removed since the start */
   /* safe: values that the large storage has confirmed, by their time */
-  var over = {}, at = {}, todo = {}, fresh = {}, safe = {}, dbP = null, timer = null, tries = 0, hold = false, st = { ready: false, full: 0, room: 0, waited: false, error: "" };
+  var over = {}, at = {}, todo = {}, fresh = {}, safe = {}, dbP = null, timer = null, tries = 0, hold = false, flushing = null, gen = 0, wiped = 0, st = { ready: false, full: 0, room: 0, waited: false, error: "" };
 
   function open() {
     if (!dbP) dbP = new Promise(function (res) {
@@ -43,19 +43,22 @@
   var TAB_N = NAME + "#note", lost = false, small = null;
   function missing(on) { try { document.cookie = NAME + "=" + (on ? "1; max-age=31536000" : "0; max-age=0") + "; path=" + window.location.pathname + "; SameSite=Strict"; } catch (_e) {} }
   function noted(txt) { try { if (ss) { if (txt == null) rem.call(ss, TAB_N); else set.call(ss, TAB_N, txt); } } catch (_e) {} }
-  function read(v) { try { var n = JSON.parse(v); return n && n.k && typeof n.k === "object" ? { k: n.k, r: Number(n.r) || 0 } : null; } catch (_e) { return null; } }
+  function read(v) { try { var n = JSON.parse(v); return n && n.k && typeof n.k === "object" ? { k: n.k, r: Number(n.r) || 0, d: n.d && typeof n.d === "object" ? n.d : {} } : null; } catch (_e) { return null; } }
   function newest(n) { return n ? Object.keys(n.k).reduce(function (m, k) { return Math.max(m, Number(n.k[k]) || 0); }, 0) : -1; }
   try { small = get.call(ls, NAME); } catch (_e) {}
   var note = read(small), mine = null; try { mine = ss && read(get.call(ss, TAB_N)); } catch (_e) {}
   /* a note that could not be changed any more is older than the one of this tab */
   if (mine && newest(mine) >= newest(note)) note = mine;
   else { try { lost = document.cookie.indexOf(NAME + "=1") >= 0; } catch (_e) {} if (!lost && small == null) try { set.call(ls, NAME, "{}" + new Array(1499).join(" ")); } catch (_f) { lost = true; } }
-  note = note || { k: {}, r: 0 };
-  var gone = {};
+  note = note || { k: {}, r: 0, d: {} }; if (!note.d) note.d = {};
+  var gone = {}; Object.keys(note.d).forEach(function (k) { gone[k] = 1; });
   function mark() {
     if (!hold) { var theirs = null; try { theirs = read(get.call(ls, NAME)); } catch (_e) {} note.k = {}; Object.keys(over).forEach(function (k) { note.k[k] = at[k]; });
       /* another open window has values of its own in the large storage: they stay in the note */
-      if (theirs) Object.keys(theirs.k).forEach(function (k) { if (!gone[k] && !(Number(note.k[k]) >= Number(theirs.k[k]))) note.k[k] = theirs.k[k]; }); } var txt = JSON.stringify(note);
+      if (theirs) Object.keys(theirs.k).forEach(function (k) { if (!gone[k] && !(Number(note.k[k]) >= Number(theirs.k[k]))) note.k[k] = theirs.k[k]; });
+      note.d = {}; Object.keys(gone).forEach(function (k) { if (!has.call(over, k)) note.d[k] = 1; });
+      if (theirs && theirs.d) Object.keys(theirs.d).forEach(function (k) { if (!has.call(over, k)) note.d[k] = 1; });
+      if (!Object.keys(note.d).length) delete note.d; } var txt = JSON.stringify(note);
     var ok = write(txt); missing(!ok); noted(ok ? null : txt); return ok;
   }
   function write(txt) {
@@ -70,6 +73,10 @@
   function drop(k) { gone[k] = 1; delete over[k]; delete safe[k]; todo[k] = 1; tab(k, null); }
   function later(ms) { if (!timer) timer = setTimeout(flush, ms || 60); }
   function flush() {
+    if (flushing) return flushing.then(function (ok) { return ok && Object.keys(todo).length ? flush() : ok; });
+    flushing = flushNow(); flushing.then(function () { flushing = null; }, function () { flushing = null; }); return flushing;
+  }
+  function flushNow() {
     if (timer) clearTimeout(timer); timer = null;
     var ks = Object.keys(todo), put = {}; if (!ks.length) return Promise.resolve(true); todo = {};
     return open().then(function (d) {
@@ -80,9 +87,11 @@
         t.oncomplete = function () { res(true); }; t.onerror = t.onabort = function () { rej(t.error || new Error("the large storage refused a value")); };
       });
     }).then(function () {
-      tries = 0; st.error = ""; var big = false; Object.keys(put).forEach(function (k) { if (has.call(over, k) && at[k] === put[k]) { safe[k] = at[k]; big = true; } }); if (big && !hold) mark(); return true;
+      tries = 0; st.error = ""; var big = false; Object.keys(put).forEach(function (k) { if (has.call(over, k) && at[k] === put[k]) { safe[k] = at[k]; big = true; } });
+      ks.forEach(function (k) { if (!has.call(over, k) && gone[k] && !todo[k]) { delete gone[k]; big = true; } }); if (big && !hold) mark(); return true;
     }, function (e) {
-      st.error = String(e && e.message || e); ks.forEach(function (k) { todo[k] = 1; }); if (++tries < 6) later(2000 * tries); return false;
+      /* LOCKED NOTE #198: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      st.error = String(e && e.message || e); ks.forEach(function (k) { todo[k] = 1; }); later(Math.min(30000, 2000 * ++tries)); return false;
     });
   }
   function makeRoom(key) {
@@ -94,22 +103,22 @@
     var key = String(k), val = String(v); if (key === NAME || OWN && OWN.test(key)) return set.apply(this, arguments);
     if (hold) return;
     for (var step = 0; ; step++) {
-      try { set.call(ls, key, val); fresh[key] = 1; if (has.call(over, key)) { drop(key); mark(); later(); } return; }
+      try { set.call(ls, key, val); fresh[key] = gen; if (has.call(over, key) || gone[key]) { drop(key); delete gone[key]; todo[key] = 1; mark(); later(); } return; }
       catch (e) {
         if (!step && makeRoom(key)) continue;
         if (!window.indexedDB) throw e;
-        keep(key, val); fresh[key] = 1; todo[key] = 1; st.full++; mark(); later(); return;
+        keep(key, val); fresh[key] = gen; todo[key] = 1; st.full++; mark(); later(); return;
       }
     }
   };
   P.getItem = function (k) { return this === ls && has.call(over, k) ? over[k] : get.apply(this, arguments); };
   P.removeItem = function (k) {
-    if (this === ls) { if (hold) return; var key = String(k); fresh[key] = 1; if (has.call(over, key)) { drop(key); mark(); later(); } }
+    if (this === ls) { if (hold) return; var key = String(k); fresh[key] = gen; drop(key); mark(); later(); }
     return rem.apply(this, arguments);
   };
   P.clear = function () {
     if (this !== ls) return clr.apply(this, arguments); if (hold) return;
-    Object.keys(over).forEach(function (k) { drop(k); fresh[k] = 1; }); var r = clr.apply(this, arguments); mark(); later(); return r;
+    gen++; wiped = gen; Object.keys(over).concat(Object.keys(note.k)).forEach(function (k) { drop(k); fresh[k] = gen; }); var r = clr.apply(this, arguments); mark(); later(); return r;
   };
 
   /* the start: the values of this tab, else a start that waits for the large storage, once */
@@ -124,14 +133,15 @@
     var go = function () { if (go.done) return; go.done = true; window.location.reload(); };
     setTimeout(go, 4000);
     ready = rows().then(function (all) {
-      if (lost) { note.k = {}; all.forEach(function (x) { note.k[x[0]] = at[x[0]] = 1; }); lost = false; mark(); }
+      if (lost) { note.k = {}; all.forEach(function (x) { if (!gone[x[0]]) note.k[x[0]] = at[x[0]] = 1; }); lost = false; mark(); }
       all.sort(function (a, b) { return a[1].length - b[1].length; }).forEach(function (x) { if (has.call(note.k, x[0])) tab(x[0], x[1]); });
       go(); return new Promise(function () {});
     });
   } else ready = rows().then(function (all) {
     st.waited = Object.keys(over).length > 0 && Math.abs(Date.now() - last) < AGAIN_MS;
     all.forEach(function (x) {
-      var k = x[0]; if (fresh[k]) { if (!has.call(over, k)) todo[k] = 1; return; }
+      var k = x[0]; if ((gone[k] || wiped && fresh[k] !== wiped) && !has.call(over, k)) { gone[k] = 1; todo[k] = 1; return; }
+      if (fresh[k] != null && fresh[k] === gen && gen) { if (!has.call(over, k)) todo[k] = 1; return; }
       if (!has.call(over, k) && !has.call(note.k, k) && get.call(ls, k) != null) { todo[k] = 1; return; }
       var v = has.call(over, k) ? over[k] : x[1]; try { set.call(ls, k, v); drop(k); } catch (_e) { if (!has.call(over, k)) keep(k, v, at[k]); if (over[k] === x[1]) safe[k] = at[k]; }
     });

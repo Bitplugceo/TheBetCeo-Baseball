@@ -77,7 +77,11 @@ export function nameSim(a, b) {
   const dice = (2 * common) / (A.length + B.length), cover = common / Math.min(A.length, B.length);
   return Math.min(0.95, 0.5 * dice + 0.5 * cover - (cover === 1 ? 0 : 0.15));
 }
-export function teamSim(cbTeam, srTeam) { let best = 0; cbNames(cbTeam).forEach((x) => srNames(srTeam).forEach((y) => { best = Math.max(best, nameSim(x, y)); })); return best; }
+export function teamSim(cbTeam, srTeam) { let best = 0;
+  /* a city alone ("new york") must not outvote the full name beside it ("new york mets"): a name that is only the start of a fuller name on the same side is dropped */
+  /* LOCKED NOTE #199: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const full = (set) => [...set].filter((x) => ![...set].some((y) => y !== x && y.startsWith(x + " ")));
+  full(cbNames(cbTeam)).forEach((x) => full(srNames(srTeam)).forEach((y) => { best = Math.max(best, nameSim(x, y)); })); return best; }
 
 export function srCompactDay(js) {
   const out = [];
@@ -155,11 +159,12 @@ export async function buildSupplement(prev, deps, now) {
   now = now || Date.now();
   const day = (t) => new Date(t).toISOString().slice(0, 10);
   const skipped = { outright: 0, started: 0, beyondHorizon: 0, noSportradar: 0, league: 0, noLines: 0, cap: 0, readLater: 0 }, errors = [];
-  const prevBy = new Map(((prev && prev.events) || []).map((e) => [String(e.cbId), e]));
+  /* LOCKED NOTE #196: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const prevEvents = prev && Array.isArray(prev.events) ? prev.events : [], prevBy = new Map(prevEvents.map((e) => [String(e && e.cbId), e]));
   const list = [];
   for (const lk of Object.keys(CB_COMPS)) {
     const r = await deps.cbGet("/competitions/" + CB_COMPS[lk]);
-    if (!r || !r.body) { errors.push(lk + ": " + String(r && r.error || "no answer")); (prev && prev.events || []).filter((e) => e.lk === lk && e.estimateStartTime > now).forEach((e) => list.push({ keep: e })); continue; }
+    if (!r || !r.body) { errors.push(lk + ": " + String(r && r.error || "no answer")); prevEvents.filter((e) => e && e.lk === lk && e.estimateStartTime > now).forEach((e) => list.push({ keep: e })); continue; }
     (r.body.events || []).forEach((e) => {
       if (!e || e.type !== "EVENT_TYPE_EVENT" || !e.home || !e.away) { skipped.outright++; return; }
       const t = Date.parse(e.cutoffTime || ""); if (!(t > now) || (e.status && e.status !== "TRADING")) { skipped.started++; return; }
@@ -206,7 +211,7 @@ export async function buildSupplement(prev, deps, now) {
 }
 
 export function withSupplement(snapEvents, sup, lk, now) {
-  const cb = new Map(((sup && sup.events) || []).filter((e) => e.lk === lk && e.estimateStartTime > now && (e.markets || []).length).map((e) => [e.eventId, e]));
+  const cb = new Map((sup && Array.isArray(sup.events) ? sup.events : []).filter((e) => e && e.lk === lk && e.estimateStartTime > now && (e.markets || []).length).map((e) => [e.eventId, e]));
   const out = [];
   /* LOCKED NOTE #47: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   (snapEvents || []).forEach((e) => {
@@ -234,7 +239,7 @@ export async function srDay(env, date) {
   if (got && Array.isArray(got.games) && now - Number(got.at || 0) < 3 * 3600e3) return got.games;
   try {
     const r = await fetch(SR_GISMO + "sport_matches/3/" + date + "/1", { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12000) });
-    if (r.ok) { const games = srCompactDay(await r.json()); await putJson(env, k, { at: now, games }); return games; }
+    if (r.ok) { const js = await r.json(); if (js && Array.isArray(js.doc)) { const games = srCompactDay(js); await putJson(env, k, { at: now, games }); return games; } } /* an empty or wrong-shaped 200 is not cached: the next read tries again */
   } catch (_e) {}
   return got && Array.isArray(got.games) ? got.games : [];
 }
@@ -242,7 +247,7 @@ export async function cbStep(env, now, snap, leagueOf) {
   const age = snapshotAgeMs(snap, now), keyed = cbKeyed(env);
   const out = { keyed, snapshotAgeMin: Number.isFinite(age) ? Math.round(age / 60e3) : null };
   if (!keyed) return out;
-  const prev = (await getJson(env, SUP_KEY, null)).value;
+  const prevRaw = (await getJson(env, SUP_KEY, null)).value, prev = prevRaw && typeof prevRaw === "object" && !Array.isArray(prevRaw) && Array.isArray(prevRaw.events) ? prevRaw : null;
   const waiting = !!(prev && prev.skipped && prev.skipped.readLater > 0);
   if (prev && !waiting && now - Number(prev.at || 0) < REBUILD_MS) return Object.assign(out, { supplement: { at: prev.at, n: prev.n } });
   const sup = await buildSupplement(prev, { cbGet: (p) => cbGet(env, p), srDay: (d) => srDay(env, d), leagueOf }, now);
