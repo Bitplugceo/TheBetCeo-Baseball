@@ -5,8 +5,10 @@ export function cleanSelections(sels) {
   if (!Array.isArray(sels) || sels.length < 1 || sels.length > MAX_BOOK_SELECTIONS) return { error: "selections_must_be_1_to_" + MAX_BOOK_SELECTIONS };
   const out = [], seen = new Set();
   for (let i = 0; i < sels.length; i++) {
-    const s = sels[i]; if (!s || typeof s !== "object") return { error: "invalid_selection_at_index_" + i };
-    let eventId = String(s.eventId || "").trim(); const marketId = String(s.marketId || "").trim(), outcomeId = String(s.outcomeId || "").trim(), specifier = s.specifier != null ? String(s.specifier).trim() : "";
+    const s = sels[i]; if (!s || typeof s !== "object" || Array.isArray(s)) return { error: "invalid_selection_at_index_" + i };
+    const field = (v) => typeof v === "string" ? v.trim() : typeof v === "number" && Number.isFinite(v) ? String(v) : null;
+    let eventId = field(s.eventId); const marketId = field(s.marketId), outcomeId = field(s.outcomeId), specifier = s.specifier == null ? "" : field(s.specifier);
+    if (eventId === null || marketId === null || outcomeId === null || specifier === null) return { error: "selection_" + i + "_malformed" };
     if (!eventId || !marketId || !outcomeId) return { error: "selection_" + i + "_missing_required_field" };
     if (/^\d+$/.test(eventId)) eventId = "sr:match:" + eventId;
     if (!/^sr:match:\d{1,20}$/.test(eventId) || !/^\d{1,6}$/.test(marketId) || !/^\d{1,8}$/.test(outcomeId) || specifier.length > 80 || /[^\w=|.+\-:]/.test(specifier)) return { error: "selection_" + i + "_malformed" };
@@ -41,7 +43,8 @@ export async function bookSelections(env, selections) {
 export async function bookingLookup(env, code) {
   const c = String(code || "").toUpperCase();
   if (!/^[A-Z0-9]{4,12}$/.test(c)) return { ok: false, status: 400, error: "bad_code", message: "code must be 4-12 letters or digits" };
-  const r = await sbGate(env, { path: "orders/share/" + encodeURIComponent(c), method: "GET", kind: "book", owner: "bz", reuseMs: 120e3, maxWaitMs: 25e3 });
+  /* LOCKED NOTE #231: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const r = await sbGate(env, { path: "orders/share/" + encodeURIComponent(c), method: "GET", kind: "book", owner: "bz", reuseMs: 0 /* a booking answer is never reused: stale odds and a stored error envelope must not be served again */, maxWaitMs: 25e3 });
   if (r.gate === "paused" || r.gate === "limited" || r.gate === "busy" || r.gate === "cap") return gateRefusal(r);
   if (r.gate !== "ok") return { ok: false, status: 502, error: "upstream_fetch_failed", message: r.error || null };
   let data = null; try { data = JSON.parse(r.text); } catch (_e) {}

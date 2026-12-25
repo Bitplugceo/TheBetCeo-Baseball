@@ -75,7 +75,10 @@ export function nameSim(a, b) {
   const A = a.split(" "), B = b.split(" "), sb = new Set(B); let common = 0; A.forEach((w) => { if (sb.has(w)) common++; });
   if (!common) return 0;
   const dice = (2 * common) / (A.length + B.length), cover = common / Math.min(A.length, B.length);
-  return Math.min(0.95, 0.5 * dice + 0.5 * cover - (cover === 1 ? 0 : 0.15));
+  const score = Math.min(0.95, 0.5 * dice + 0.5 * cover - (cover === 1 ? 0 : 0.15));
+  /* one shared word alone (a city) never passes */
+  /* LOCKED NOTE #235: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  return Math.min(A.length, B.length) === 1 ? Math.min(score, 0.59) : score;
 }
 export function teamSim(cbTeam, srTeam) { let best = 0;
   /* a city alone ("new york") must not outvote the full name beside it ("new york mets"): a name that is only the start of a fuller name on the same side is dropped */
@@ -86,11 +89,12 @@ export function teamSim(cbTeam, srTeam) { let best = 0;
 export function srCompactDay(js) {
   const out = [];
   try {
-    (js.doc[0].data.sport.realcategories || []).forEach((c) => (c.tournaments || []).forEach((t) => (t.matches || []).forEach((m) => {
+    const cats = js && js.doc && js.doc[0] && js.doc[0].data && js.doc[0].data.sport && js.doc[0].data.sport.realcategories;
+    (Array.isArray(cats) ? cats : []).forEach((c) => { if (!c || !Array.isArray(c.tournaments)) return; c.tournaments.forEach((t) => { if (!t || !Array.isArray(t.matches)) return; t.matches.forEach((m) => {
       if (!m || !m._id || !m.teams || !m.teams.home || !m.teams.away) return;
       const tm = (x) => ({ n: String(x.name || ""), m: String(x.mediumname || ""), id: x.uid != null ? "sr:competitor:" + x.uid : x._id != null ? "sr:competitor:" + x._id : null });
       out.push({ id: Number(m._id), uts: Number(m._dt && m._dt.uts) || 0, cat: String(c.name || ""), tn: String(t.name || ""), tid: t._utid != null ? "sr:tournament:" + t._utid : t._tid != null ? "sr:tournament:" + t._tid : "", h: tm(m.teams.home), a: tm(m.teams.away) });
-    })));
+    }); }); });
   } catch (_e) {}
   return out;
 }

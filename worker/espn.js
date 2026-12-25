@@ -75,18 +75,19 @@ export async function fetchDay(L, day, fetchImpl) { const r = await espnJson(day
 export async function fetchWeek(L, fetchImpl) { const r = await espnJson(weekUrl(L), fetchImpl); return r.body ? { rows: rowsOf(r.body, null) } : { rows: [], error: r.error }; }
 
 const K = { finals: (lk) => "espn/" + lk + "/finals.json", sched: (lk) => "espn/" + lk + "/sched.json", state: "espn/state.json" };
+const cleanRows = (v) => (Array.isArray(v) ? v.filter((r) => r && typeof r === "object" && !Array.isArray(r) && typeof r.id === "string" && r.id) : []);
 export function mergeRows(finals, sched, rows, now) {
   /* LOCKED NOTE #191: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-  const clean = (a) => (Array.isArray(a) ? a.filter((r) => r && typeof r === "object" && r.id != null) : []);
-  const F = new Map(clean(finals).map((r) => [r.id, r])), S = new Map(clean(sched).map((r) => [r.id, r]));
-  clean(rows).forEach((r) => { if (validFinal(r)) { F.set(r.id, r); S.delete(r.id); } else if (!r.done) S.set(r.id, r); else S.delete(r.id); });
+  const F = new Map(cleanRows(finals).map((r) => [r.id, r])), S = new Map(cleanRows(sched).map((r) => [r.id, r]));
+  /* LOCKED NOTE #233: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  cleanRows(rows).forEach((r) => { if (validFinal(r)) { F.set(r.id, r); S.delete(r.id); } else if (r.void) { F.delete(r.id); if (!r.done) S.set(r.id, r); else S.delete(r.id); } else if (!r.done) S.set(r.id, r); else S.delete(r.id); });
   const keepFrom = now - KEEP_DAYS * DAY;
   const f = [...F.values()].filter((r) => r.t >= keepFrom).sort((a, b) => a.t - b.t);
   const s = [...S.values()].filter((r) => r.t >= now - 2 * DAY && r.t <= now + 21 * DAY && !F.has(r.id)).sort((a, b) => a.t - b.t);
   return { finals: f, sched: s };
 }
-export async function loadFinals(env, lk) { return (await getJson(env, K.finals(lk), [])).value || []; }
-export async function loadSched(env, lk) { return (await getJson(env, K.sched(lk), [])).value || []; }
+export async function loadFinals(env, lk) { return cleanRows((await getJson(env, K.finals(lk), [])).value); }
+export async function loadSched(env, lk) { return cleanRows((await getJson(env, K.sched(lk), [])).value); }
 async function ingest(env, lk, rows, now) {
   if (!rows.length) return { finals: null };
   let res = null;
@@ -174,11 +175,12 @@ export function lastGames(finals, tid, before, n) {
 
 export const H2H_MAX = 10, H2H_SEASONS = 2;
 const seasonOf = (ms) => { const d = new Date(ms); return d.getUTCFullYear(); };
-async function cachedJson(url, ttlS, fetchImpl) {
+async function cachedJson(url, ttlS, fetchImpl, usable) {
   const cache = typeof caches !== "undefined" && caches.default ? caches.default : null, ck = new Request("https://bz-espn-cache.local/" + encodeURIComponent(url));
-  if (cache) { try { const hit = await cache.match(ck); if (hit) return { body: await hit.json(), cached: true }; } catch (_e) {} }
+  if (cache) { try { const hit = await cache.match(ck); if (hit) { const body = await hit.json(); if (!usable || usable(body)) return { body, cached: true }; } } catch (_e) {} }
   const r = await espnJson(url, fetchImpl, 15000);
-  if (r.body && cache && (Array.isArray(r.body.events) || r.body.header)) { try { await cache.put(ck, new Response(JSON.stringify(r.body), { headers: { "Content-Type": "application/json", "Cache-Control": "max-age=" + ttlS } })); } catch (_e) {} }
+  /* an answer that can not be used is never put away: the next try asks again instead of reading the same bad answer for weeks */
+  if (r.body && cache && (!usable || usable(r.body))) { try { await cache.put(ck, new Response(JSON.stringify(r.body), { headers: { "Content-Type": "application/json", "Cache-Control": "max-age=" + ttlS } })); } catch (_e) {} }
   return r;
 }
 export function summaryRow(body, id) {
@@ -211,11 +213,12 @@ export async function headToHead(env, L, homeId, awayId, before, fetchImpl) {
     /* the source hands out the regular season (2) and the games after it (3) apart */
     /* LOCKED NOTE #127: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     const url = ESPN_BASE + L.espn + "/teams/" + encodeURIComponent(homeId) + "/schedule?season=" + s + "&seasontype=", ids = [], events = [];
-    for (const r of await Promise.all([2, 3].map((k) => cachedJson(url + k, s < seasonOf(before) ? 7 * 86400 : 6 * 3600, fetchImpl)))) { if (!r.cached) requests++; if (r.body) events.push(...(r.body.events || [])); else errors.push(s + ": " + r.error); }
+    for (const r of await Promise.all([2, 3].map((k) => cachedJson(url + k, s < seasonOf(before) ? 7 * 86400 : 6 * 3600, fetchImpl, (b) => !!(b && Array.isArray(b.events)))))) { if (!r.cached) requests++; if (r.body && Array.isArray(r.body.events)) events.push(...r.body.events); else errors.push(s + ": " + (r.error || "espn_schedule_unusable")); }
     events.forEach((e) => { const c = e && e.competitions && e.competitions[0]; if (!c || !(Date.parse(e.date) < before) || seen.has(String(e.id)) || ids.includes(String(e.id))) return; if ((c.competitors || []).some((x) => String(x.team && x.team.id) === String(awayId))) ids.push(String(e.id)); });
     for (const id of ids) {
       if (meetings.length >= H2H_MAX) break;
-      const sr = await cachedJson(ESPN_BASE + L.espn + "/summary?event=" + encodeURIComponent(id), 30 * 86400, fetchImpl); if (!sr.cached) requests++;
+      const usableSummary = (b) => { const row = summaryRow(b, id), pair = row && new Set([row.h.id, row.a.id]); return !!(row && pair.has(String(homeId)) && pair.has(String(awayId)) && (row.void || !row.done || validFinal(row))); };
+      const sr = await cachedJson(ESPN_BASE + L.espn + "/summary?event=" + encodeURIComponent(id), 30 * 86400, fetchImpl, usableSummary); if (!sr.cached) requests++;
       if (!sr.body) { errors.push(id + ": " + sr.error); continue; }
       const row = summaryRow(sr.body, id), pair = row && new Set([row.h.id, row.a.id]);
       /* a report that came in but cannot be used is a missing meeting, not a complete list; cancelled/unfinished games do not count */

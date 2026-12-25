@@ -35,7 +35,7 @@ export function evaluateLeagues(rows, prev, now) {
     if (!x || !x.play || (x.win !== true && x.win !== false) || !x.lg || !(Number(x.t) >= from) || !(Number(x.t) <= now)) return;
     if (!by.has(x.lg)) by.set(x.lg, []); by.get(x.lg).push({ t: Number(x.t), win: x.win, q: Number(x.q) });
   });
-  const old = (prev && prev.leagues) || {}, leagues = {}, log = ((prev && prev.log) || []).slice();
+  const old = (prev && prev.leagues) || {}, leagues = Object.create(null), log = ((prev && prev.log) || []).slice();
   const names = new Set([...by.keys(), ...Object.keys(old).filter((k) => old[k] && (old[k].state === "paused" || old[k].state === "probation"))]);
   names.forEach((lg) => {
     const plays = (by.get(lg) || []).sort((a, b) => a.t - b.t), st = leagueStats(plays), was = old[lg] || { state: "new", since: 0 };
@@ -62,7 +62,7 @@ export function evaluateLeagues(rows, prev, now) {
     const held = state === "paused" || state === "probation", aftNow = since === Number(was.since) ? aft : tally(plays.filter((p) => p.t > since));
     leagues[lg] = Object.assign({ state, since: held ? since : 0, sincePlays: held ? aftNow.n : null, sinceScore: held ? r2(aftNow.score) : null }, st);
   });
-  const counts = {}; Object.values(leagues).forEach((l) => { counts[l.state] = (counts[l.state] || 0) + 1; });
+  const counts = Object.create(null); Object.values(leagues).forEach((l) => { counts[l.state] = (counts[l.state] || 0) + 1; });
   return { v: 1, at: now, rules: R, counts, leagues, log: log.slice(0, R.LOG_KEEP) };
 }
 export function leaguePaused(state, lg) { const l = state && state.leagues && state.leagues[lg]; return !!(l && l.state === "paused"); }

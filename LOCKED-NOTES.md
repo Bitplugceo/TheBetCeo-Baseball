@@ -1166,3 +1166,63 @@ Before: The first fix of audit issue 10 kept the unlock out of the large storage
 Now: On a full phone the large storage holds both, and the next start has them. A deleted unlock stays deleted, also when the app is closed at once, and an old copy that the note does not name is thrown away. Basketball keeps its storage in the page itself and did not have this fault.  
 Where: `shared/phone-room.js`  
 Behaviour test: `tests/pin-full-phone.test.mjs`
+
+**#231 A booking answer is never handed out again, and odd values are refused**  
+Before: A lookup of a booking code gave the answer of up to two minutes ago, also when that was an error. A list or an object in the place of a number was sent on. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.  
+Now: Every lookup asks afresh. Only text and numbers are taken.  
+Where: `worker/book.js`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#232 The moment before which games count must be a real moment**  
+Before: A broken moment in the address was read as now, so newer games could come into a history. An empty later page of the list set the total of games to 0. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.  
+Now: A broken moment is refused and a future one is held to now. An empty later page leaves the total as it was.  
+Where: `worker/legacy.js`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#233 A final that is taken back is gone, and an unusable report is not kept for a month**  
+Before: A cancelled game kept its earlier final score; a broken meeting report was put away for 30 days, so every new try read the same broken copy; and a hole in a stored list stopped the reading. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.  
+Now: A cancelled game loses its stored final. Only an answer that can be used is put away. Holes are passed over.  
+Where: `worker/espn.js`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#234 Odd names and values in the learning rows**  
+Before: A league called like a word that the language itself uses was not counted as a league, and a yes/no value or a blank was read as the line 1 or 0. The server also did not say how many deletions it refused. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.  
+Now: Every name is a league, only real numbers are lines, and the refused deletions are counted.  
+Where: `worker/learn.js`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#235 One shared word never pairs two teams**  
+Before: Two names that share only the city could be taken for the same team, and one hole in the list of matches lost all matches behind it. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.  
+Now: One shared word alone never passes; holes are passed over.  
+Where: `worker/cb-fallback.js`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#236 The same game twice: the copy with lines counts**  
+Before: When the list held a game twice, the first copy stayed even when only the second had lines. Meetings that were typed in were not used when the fetched list was nearly empty, and a level score, which baseball does not have, was taken as a meeting. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.  
+Now: The copy with lines, or the one checked later, counts. Typed meetings count when fewer than two fetched ones are usable; a level score is no meeting.  
+Where: `index.html`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#237 A full phone still remembers what was deleted**  
+Before: When the phone was full, a deleted pick was not noted, so the server gave it back. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.  
+Now: The list of deletions is also kept in memory until it is sent.  
+Where: `index.html`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#238 Stored picks that could not be read are never written over**  
+Before: When the phone could not open the stored picks for a moment, the engine began with an empty list and the next save wrote that over the stored picks. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.  
+Now: Stored picks that could not be read are read again and joined before the next save; as long as that fails, nothing is written over them. A copy that opens but is broken is kept once under its own name.  
+Where: `index.html`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#239 A change of mode while Auto Parlay fills the day fills it again**  
+Before: When the engine mode was changed while Auto Parlay was filling the day, the games that were put back to waiting stayed empty until the next opening. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.  
+Now: After such a change the day is filled once more in the new mode.  
+Where: `index.html`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#240 A yes/no value or a blank is not a number**  
+Before: Auto Parlay and the checks took a blank or a list for the number 0. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.  
+Now: Only a number or a text with a number counts.  
+Where: `index.html`  
+Behaviour test: `tests/verified-fixes.test.mjs`

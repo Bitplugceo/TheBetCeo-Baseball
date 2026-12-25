@@ -47,7 +47,7 @@ async function picksDelete(request, env, list) {
   for (const [d, rows] of byDay) { const was = n; await update(env, key(user, d), { rows: {} }, (doc) => { doc.rows = doc.rows || {}; n = was;
     rows.forEach((x) => { const ex = doc.rows[x.sig], at = Number(x.at); if (ex && (Number(ex.del) >= at || !ex.del && Number(ex.p && ex.p.created) > at)) return; doc.rows[x.sig] = { sig: x.sig, status: "deleted", del: at, actual: null, settled: 0, at: now, p: { eventDate: Number(x.eventDate) } }; n++; });
     return n > was ? doc : false; }); }
-  return { status: 200, body: { ok: true, deleted: n } };
+  return { status: 200, body: { ok: true, deleted: n, refused: Math.max(0, list.length - 200) } };
 }
 /* the result typed in by hand goes to the same bet, or is taken off again */
 function byHand(row, c) {

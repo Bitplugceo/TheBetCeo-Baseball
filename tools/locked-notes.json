@@ -1740,7 +1740,7 @@
   "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r2.test.mjs.",
   "file": "index.html",
   "has": [
-   "espn_summary_unusable|espn_http_(401|403|408|429|5\\d\\d)/"
+   "/espn_fetch_failed|espn_summary_unusable|espn_schedule_unusable|espn_http_(?!404\\b|410\\b)\\d{3}/"
   ]
  },
  {
@@ -2036,7 +2036,7 @@
   "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r5.test.mjs.",
   "file": "tools/shadow-run.js",
   "has": [
-   "if (f.start - Date.now() < MIN_LEAD_MIN * 60e3) { out.push({ match: f.home + \" v \" + f.away, league: slate.league, id: f.eventId, skipped: \"inside the minimum lead when reached\" }); left++; continue; }"
+   "if (f.start - Date.now() < MIN_LEAD_MIN * 60e3) { skippedStarted++; left++; continue; }"
   ]
  },
  {
@@ -2046,7 +2046,7 @@
   "now": "Fixed: now sanitises finals/sched/rows to objects with id.",
   "file": "worker/espn.js",
   "has": [
-   "const clean = (a) => (Array.isArray(a) ? a.filter((r) => r && typeof r === \"object\" && r.id != null) : []);"
+   "const F = new Map(cleanRows(finals).map((r) => [r.id, r])), S = new Map(cleanRows(sched).map((r) => [r.id, r]));"
   ]
  },
  {
@@ -2166,8 +2166,8 @@
   "now": "Fixed: now validates each stored list parses to an object, else 503 list_unreadable retryable.",
   "file": "worker/legacy.js",
   "has": [
-   "const rowsOf = (body) => tournamentsOf(body).reduce((n, t) => n + (Array.isArray(t && t.events) ? t.events.length : 0), 0);",
-   "} })) return jres({ ok: false, error: \"list_unreadable\", retryable: true }, 503);"
+   "} })) return jres({ ok: false, error: \"list_unreadable\", retryable: true }, 503);",
+   "const rowsOf = (body) => tournamentsOf(body).reduce((n, t) => n + eventsOf(t).length, 0);"
   ]
  },
  {
@@ -2197,7 +2197,7 @@
   "now": "Malformed tournaments, events and markets are skipped and the good games are kept, in all three flatteners. Locked inputs were re-accepted under the owner's Phase 5 order.",
   "file": "worker/legacy.js",
   "has": [
-   "tournamentsOf(body).forEach((t) => (Array.isArray(t && t.events) ? t.events : []).forEach((ev) => {"
+   "tournamentsOf(body).forEach((t) => eventsOf(t).forEach((ev) => {"
   ],
   "test": "tests/phase5-locked-behaviour.test.mjs"
  },
@@ -2475,5 +2475,121 @@
    "NO_COPY = /(LOCK_TOKEN|CLOUD_TOKEN|engineUnlock)(?!.*_LEN$)/"
   ],
   "test": "tests/pin-full-phone.test.mjs"
+ },
+ {
+  "n": 231,
+  "title": "A booking answer is never handed out again, and odd values are refused",
+  "was": "A lookup of a booking code gave the answer of up to two minutes ago, also when that was an error. A list or an object in the place of a number was sent on. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.",
+  "now": "Every lookup asks afresh. Only text and numbers are taken.",
+  "file": "worker/book.js",
+  "has": [
+   "reuseMs: 0 /* a booking answer is never reused",
+   "if (eventId === null || marketId === null || outcomeId === null || specifier === null) return { error: \"selection_\" + i + \"_malformed\" };"
+  ],
+  "test": "tests/verified-fixes.test.mjs"
+ },
+ {
+  "n": 232,
+  "title": "The moment before which games count must be a real moment",
+  "was": "A broken moment in the address was read as now, so newer games could come into a history. An empty later page of the list set the total of games to 0. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.",
+  "now": "A broken moment is refused and a future one is held to now. An empty later page leaves the total as it was.",
+  "file": "worker/legacy.js",
+  "has": [
+   "const beforeOf = (url) => {",
+   "if (reportedTotal > 0 || page === 1) s.totalNum = reportedTotal;"
+  ],
+  "test": "tests/verified-fixes.test.mjs"
+ },
+ {
+  "n": 233,
+  "title": "A final that is taken back is gone, and an unusable report is not kept for a month",
+  "was": "A cancelled game kept its earlier final score; a broken meeting report was put away for 30 days, so every new try read the same broken copy; and a hole in a stored list stopped the reading. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.",
+  "now": "A cancelled game loses its stored final. Only an answer that can be used is put away. Holes are passed over.",
+  "file": "worker/espn.js",
+  "has": [
+   "else if (r.void) { F.delete(r.id);",
+   "if (r.body && cache && (!usable || usable(r.body))) {"
+  ],
+  "test": "tests/verified-fixes.test.mjs"
+ },
+ {
+  "n": 234,
+  "title": "Odd names and values in the learning rows",
+  "was": "A league called like a word that the language itself uses was not counted as a league, and a yes/no value or a blank was read as the line 1 or 0. The server also did not say how many deletions it refused. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.",
+  "now": "Every name is a league, only real numbers are lines, and the refused deletions are counted.",
+  "file": "worker/learn.js",
+  "has": [
+   "const leagues = Object.create(null), counts = Object.create(null), log",
+   "const num = (v) => (typeof v === \"number\" && Number.isFinite(v) ? v : typeof v === \"string\""
+  ],
+  "test": "tests/verified-fixes.test.mjs"
+ },
+ {
+  "n": 235,
+  "title": "One shared word never pairs two teams",
+  "was": "Two names that share only the city could be taken for the same team, and one hole in the list of matches lost all matches behind it. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.",
+  "now": "One shared word alone never passes; holes are passed over.",
+  "file": "worker/cb-fallback.js",
+  "has": [
+   "return Math.min(A.length, B.length) === 1 ? Math.min(score, 0.59) : score;",
+   "c.tournaments.forEach((t) => { if (!t || !Array.isArray(t.matches)) return;"
+  ],
+  "test": "tests/verified-fixes.test.mjs"
+ },
+ {
+  "n": 236,
+  "title": "The same game twice: the copy with lines counts",
+  "was": "When the list held a game twice, the first copy stayed even when only the second had lines. Meetings that were typed in were not used when the fetched list was nearly empty, and a level score, which baseball does not have, was taken as a meeting. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.",
+  "now": "The copy with lines, or the one checked later, counts. Typed meetings count when fewer than two fetched ones are usable; a level score is no meeting.",
+  "file": "index.html",
+  "has": [
+   "if ((!old.verifiedEvent && f.verifiedEvent) || Number(f.marketCheckedAt || 0) > Number(old.marketCheckedAt || 0)) out[was] = f;",
+   "usableH2H(manualH2H) > usableH2H(h2h)) h2h = manualH2H; }"
+  ],
+  "test": "tests/verified-fixes.test.mjs"
+ },
+ {
+  "n": 237,
+  "title": "A full phone still remembers what was deleted",
+  "was": "When the phone was full, a deleted pick was not noted, so the server gave it back. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.",
+  "now": "The list of deletions is also kept in memory until it is sent.",
+  "file": "index.html",
+  "has": [
+   "g_bzDelMem = list.slice(-500);"
+  ],
+  "test": "tests/verified-fixes.test.mjs"
+ },
+ {
+  "n": 238,
+  "title": "Stored picks that could not be read are never written over",
+  "was": "When the phone could not open the stored picks for a moment, the engine began with an empty list and the next save wrote that over the stored picks. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.",
+  "now": "Stored picks that could not be read are read again and joined before the next save; as long as that fails, nothing is written over them. A copy that opens but is broken is kept once under its own name.",
+  "file": "index.html",
+  "has": [
+   "if (BZ_TEST_MODE) return; try { if (g_trackerUnread) trackerJoinUnread(); localStorage.setItem(TRACKER_KEY, JSON.stringify(g_tracker));"
+  ],
+  "test": "tests/verified-fixes.test.mjs"
+ },
+ {
+  "n": 239,
+  "title": "A change of mode while Auto Parlay fills the day fills it again",
+  "was": "When the engine mode was changed while Auto Parlay was filling the day, the games that were put back to waiting stayed empty until the next opening. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.",
+  "now": "After such a change the day is filled once more in the new mode.",
+  "file": "index.html",
+  "has": [
+   "if (fillTag !== engineRule.tag() && S && !S.run.forgot) fillSoon();"
+  ],
+  "test": "tests/verified-fixes.test.mjs"
+ },
+ {
+  "n": 240,
+  "title": "A yes/no value or a blank is not a number",
+  "was": "Auto Parlay and the checks took a blank or a list for the number 0. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.",
+  "now": "Only a number or a text with a number counts.",
+  "file": "index.html",
+  "has": [
+   "function fin(x) { return (typeof x === \"number\" && isFinite(x)) || (typeof x === \"string\" && x.trim() !== \"\" && isFinite(Number(x))); }"
+  ],
+  "test": "tests/verified-fixes.test.mjs"
  }
 ]

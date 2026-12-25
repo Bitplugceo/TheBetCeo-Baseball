@@ -4311,12 +4311,17 @@ function bzFixtureFromEvent(ev, lg) {
 /* END LOCKED INPUT */
 /* LOCKED INPUT bzSportyListRows: owner order, do not change. */
 function bzSportyListRows(data, lg) {
-  const out = [], seen = new Set();
+  const out = [], seen = new Map();
   (Array.isArray(data) ? data : data && Array.isArray(data.tournaments) ? data.tournaments : []).forEach((t) => (Array.isArray(t && t.events) ? t.events : []).forEach((ev) => {
     const k = String(ev && ev.lk || t.key || "");
     if (k && k !== lg.key) return;
     const f = bzFixtureFromEvent(ev, lg); if (!f) return;
-    const key = f.eventId + "|" + f.start; if (seen.has(key)) return; seen.add(key); out.push(f);
+    const key = f.eventId + "|" + f.start, was = seen.get(key);
+    if (was === undefined) { seen.set(key, out.length); out.push(f); return; }
+    /* the same game twice: the copy with lines, or the one checked later, counts — never the stale first copy alone */
+    const old = out[was];
+    /* LOCKED NOTE #236: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    if ((!old.verifiedEvent && f.verifiedEvent) || Number(f.marketCheckedAt || 0) > Number(old.marketCheckedAt || 0)) out[was] = f;
   }));
   return out;
 }
@@ -4395,7 +4400,7 @@ async function bzFetchH2H(lg, homeEspn, awayEspn, asOf) {
   /* a season the source did not answer for is a gap, not a season without a meeting */
   /* LOCKED NOTE #81: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   /* LOCKED NOTE #163: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-  if (rows.length < BZ_CONFIG.h2hMax && (j.errors || []).some((x) => /espn_fetch_failed|espn_summary_unusable|espn_http_(401|403|408|429|5\d\d)/.test(String(x)))) rows.failed = "a season did not load";
+  if (rows.length < BZ_CONFIG.h2hMax && (j.errors || []).some((x) => /espn_fetch_failed|espn_summary_unusable|espn_schedule_unusable|espn_http_(?!404\b|410\b)\d{3}/.test(String(x)))) rows.failed = "a season did not load";
   /* LOCKED NOTE #165: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   if (rows.failed) { try { _cache.delete(url); } catch (_e) {} } /* a retry must ask again, not reuse the incomplete answer */
   return rows;
@@ -4662,7 +4667,7 @@ async function fetchStats(_retry) {
     BZ_H2H_IDS.forEach((id) => setVal(id, ""));
     engineDebug("Fetch Stats exception", { message: String(e && e.message || e) });
     fetchDone("❌ Team history failed: " + (e.message || e) + ". Retry in a moment.", true);
-  } finally { if (btn) btn.disabled = false; if (g_bzFetchBound === _bound) g_bzFetchBound = null; }
+  } finally { if (btn && !stale()) btn.disabled = false; if (g_bzFetchBound === _bound) g_bzFetchBound = null; }
 }
 /* END LOCKED INPUT */
 function bzOutcomeActive(o) { return !(o && (o.isActive === false || String(o.isActive) === "0")); }
@@ -4839,7 +4844,7 @@ function bzLearnRecord(f, L, bo, mk, p, info) {
    BZ_SAVED_MAX_AGE_MS old, and the match has not started. */
 const BZ_SAVED_KEY = "BZ_SAVED_PRED_V1", BZ_SAVED_MAX_AGE_MS = 6 * 3600000, BZ_SAVED_PULL_MS = 10 * 60000;
 let g_bzSaved = null, g_bzSavedPullAt = 0;
-function bzSavedMap() { if (!g_bzSaved) { try { g_bzSaved = JSON.parse(localStorage.getItem(BZ_SAVED_KEY) || "{}") || {}; } catch (_e) { g_bzSaved = {}; } } return g_bzSaved; }
+function bzSavedMap() { if (!g_bzSaved) { try { const v = JSON.parse(localStorage.getItem(BZ_SAVED_KEY) || "{}"); g_bzSaved = v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch (_e) { g_bzSaved = {}; } } return g_bzSaved; }
 /* a pick that was tracked before the DQ was saved shows that of its newest saved prediction */
 function bzDqOf(p) { const x = p && !p.dq && bzSavedMap()[p.eventId + "|" + p.marketKey]; return p && p.dq || x && x.fin && x.fin.dq || null; }
 function bzSavedPut(rows) {
@@ -5110,7 +5115,7 @@ function runEngine() {
   const fetchedOk = !!(lf && lf.league === lg.key && normName(lf.A) === normName(nameA) && normName(lf.B) === normName(nameB));
   const statsEdited = fetchedOk && lf.sig !== statsSig();
   let gH, gA, h2h;
-  if (fetchedOk && !statsEdited && AppState.hist) { gH = AppState.hist.gH; gA = AppState.hist.gA; h2h = AppState.h2hSets || []; }
+  if (fetchedOk && !statsEdited && AppState.hist) { gH = AppState.hist.gH; gA = AppState.hist.gA; h2h = AppState.h2hSets || []; const manualH2H = bzH2HFromInputs(), usableH2H = (rows) => rows.filter((x) => x && isFiniteVal(x.ft)).length; if (usableH2H(h2h) < 2 && usableH2H(manualH2H) > usableH2H(h2h)) h2h = manualH2H; }
   else {
     const A = readTeam("a"), B = readTeam("b"); gH = A.ok ? A.games : []; gA = B.ok ? B.games : [];
     h2h = bzH2HFromInputs();
@@ -5140,7 +5145,7 @@ function bzH2HFromInputs() {
   const a = parseSeries("aFTH2H"), b = parseSeries("bFTH2H"), a1 = parseSeries("a1HH2H"), b1 = parseSeries("b1HH2H");
   const n = Math.min(a.length, b.length, BZ_CONFIG.h2hMax), out = [];
   for (let i = 0; i < n; i++) {
-    if (!Number.isSafeInteger(a[i]) || !Number.isSafeInteger(b[i])) continue;
+    if (!Number.isSafeInteger(a[i]) || !Number.isSafeInteger(b[i]) || a[i] < 0 || b[i] < 0 || a[i] === b[i]) continue; /* baseball has no level final score */
     let h1h = Number.isSafeInteger(a1[i]) && a1[i] >= 0 ? a1[i] : NaNv, h1a = Number.isSafeInteger(b1[i]) && b1[i] >= 0 ? b1[i] : NaNv;
     if (h1h > a[i] || h1a > b[i]) { h1h = NaNv; h1a = NaNv; }
     out.push({ eventId: "typed" + i, t: Date.now() - (i + 1) * 86400000, home: a[i], away: b[i], h1Home: h1h, h1Away: h1a, ft: a[i] + b[i], h1: h1h + h1a, tth: a[i], tta: b[i], hcp: a[i] - b[i], ml: a[i] - b[i] });
@@ -5227,7 +5232,20 @@ function bzMainLineOnly() {
   });
   return n;
 }
-function trackerLoad() { try { setTimeout(() => { const st = g_tracker.picks.reduce((o, p) => { o[p.resultStatus] = (o[p.resultStatus] || 0) + 1; return o; }, {}); engineDebug("hydrate state snapshot", { local: { totalCount: g_tracker.picks.length, pending: st.pending || 0, wins: st.win || 0, losses: st.loss || 0, pushes: st.push || 0 } }); }, 0); const j = JSON.parse(localStorage.getItem(TRACKER_KEY) || "null"); g_tracker = j && Array.isArray(j.picks) ? j : { picks: [] }; } catch (_e) { g_tracker = { picks: [] }; } if (bzMainLineOnly()) { trackerSave(); setTimeout(() => { renderTracker(); syncPicksToWorker(); }, 0); } }
+/* a stored copy that can not be opened by the phone is never written over: the next save reads it again first and joins it. One that opens but holds no list is kept once under its own name */
+let g_trackerUnread = false;
+function trackerParse(raw) {
+  if (!raw) return null; let j = null; try { j = JSON.parse(raw); } catch (_e) {}
+  if (j && Array.isArray(j.picks)) { j.picks = j.picks.filter((p) => p && typeof p === "object"); return j; }
+  if (raw !== "null") { try { localStorage.setItem(TRACKER_KEY + "_UNREADABLE", raw); } catch (_s) {} addIssue("The stored picks were unreadable. A raw copy is kept on this phone; the picks come back from the server."); }
+  return null;
+}
+function trackerJoinUnread() {
+  const old = trackerParse(localStorage.getItem(TRACKER_KEY)); g_trackerUnread = false; if (!old) return;
+  const have = new Set(g_tracker.picks.map((p) => p.signature)), gone = new Set(bzDelOut().map((x) => x && x.sig));
+  old.picks.forEach((p) => { if (!have.has(p.signature) && !gone.has(p.signature)) g_tracker.picks.push(p); });
+}
+function trackerLoad() { try { setTimeout(() => { const st = g_tracker.picks.reduce((o, p) => { o[p.resultStatus] = (o[p.resultStatus] || 0) + 1; return o; }, {}); engineDebug("hydrate state snapshot", { local: { totalCount: g_tracker.picks.length, pending: st.pending || 0, wins: st.win || 0, losses: st.loss || 0, pushes: st.push || 0 } }); }, 0); g_trackerUnread = true; const raw = localStorage.getItem(TRACKER_KEY); g_trackerUnread = false; g_tracker = trackerParse(raw) || { picks: [] }; } catch (_e) { g_tracker = { picks: [] }; } if (bzMainLineOnly()) { trackerSave(); setTimeout(() => { renderTracker(); syncPicksToWorker(); }, 0); } }
 function bzEventTimeMs(value) { const n = Number(value); if (Number.isFinite(n) && n > 0) return n < 1e12 ? n * 1000 : n; const parsed = Date.parse(String(value || "")); return Number.isFinite(parsed) ? parsed : NaNv; }
 const BZ_TRACKER_ARCHIVE_AGE_MS = 10 * 60 * 60 * 1000;
 function archiveOldTrackedPicks(nowMs) {
@@ -5242,7 +5260,8 @@ function archiveOldTrackedPicks(nowMs) {
   });
   return changed;
 }
-function trackerSave() { trackerDebug("tracker save", { picks: g_tracker.picks.length, testMode: !!BZ_TEST_MODE }); if (BZ_TEST_MODE) return; try { localStorage.setItem(TRACKER_KEY, JSON.stringify(g_tracker)); if (window.__bzSaveFailures > 0) { window.__bzSaveFailures = 0; setEngineAlert(false); } window.__bzSaveFailures = 0; } catch (e) { window.__bzSaveFailures = (window.__bzSaveFailures || 0) + 1; addIssue("Tracker save failed: " + e.message); } }
+/* LOCKED NOTE #238: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+function trackerSave() { trackerDebug("tracker save", { picks: g_tracker.picks.length, testMode: !!BZ_TEST_MODE }); if (BZ_TEST_MODE) return; try { if (g_trackerUnread) trackerJoinUnread(); localStorage.setItem(TRACKER_KEY, JSON.stringify(g_tracker)); if (window.__bzSaveFailures > 0) { window.__bzSaveFailures = 0; setEngineAlert(false); } window.__bzSaveFailures = 0; } catch (e) { window.__bzSaveFailures = (window.__bzSaveFailures || 0) + 1; addIssue("Tracker save failed: " + e.message); } }
 function watDayKey(ms) { return Math.floor((ms + 3600000) / 86400000); }
 function trackerCorrelationBlock(lg, A, B) {
   const f = AppState.fixture; const day = watDayKey(f && f.start ? f.start : Date.now());
@@ -5260,7 +5279,7 @@ function trackerCorrelationBlock(lg, A, B) {
 /* Design: one pick per game and market, the same on every screen. It moves with the bookmaker's line, or becomes NO PLAY; the background run's newest prediction and the bookmaker's list bring the line of now.
    A handicap is stored as the home side's margin (OVER = home, UNDER = away); here it becomes the home side's line, like the bookmaker writes it. */
 const bzOnePick = (() => {
-  const fin = (v) => v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v)), AP = () => window.TTAutoParlay, isH = (p) => bzIsHcp(p && (p.marketKey || p.mk));
+  const fin = (v) => (typeof v === "number" && Number.isFinite(v)) || (typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v))), AP = () => window.TTAutoParlay, isH = (p) => bzIsHcp(p && (p.marketKey || p.mk));
   const sideOf = (p) => { const t = String(p && p.side || "").toLowerCase(); return !/^(over|under)$/.test(t) ? "" : isH(p) ? (t === "over" ? "home" : "away") : t; }, bookLine = (mk, v) => (bzIsHcp(mk) ? -Number(v) : Number(v));
   /* the reach in home lines, as LineWatch reads it, and back */
   const homeReach = (mk, r) => (r && bzIsHcp(mk) ? [0 - r[1], 0 - r[0]] : r || null);
@@ -5329,8 +5348,13 @@ function bzAckSyncedPicks(sent) {
 }
 /* deletions the server has not heard of yet: { sig, eventDate, at } */
 const BZ_DEL_KEY = "BZ_TRACKER_DELETED_OUT_V1";
+let g_bzDelMem = null;
 function bzDelOut(list) {
-  if (list === undefined) { try { const j = JSON.parse(localStorage.getItem(BZ_DEL_KEY) || "[]"); return Array.isArray(j) ? j : []; } catch (_e) { return []; } }
+  if (list === undefined) { let stored = []; try { const j = JSON.parse(localStorage.getItem(BZ_DEL_KEY) || "[]"); if (Array.isArray(j)) stored = j; } catch (_e) {}
+    if (!g_bzDelMem) return stored;
+    const seen = new Set(stored.map((x) => x && x.sig + "|" + x.at)); return stored.concat(g_bzDelMem.filter((x) => x && !seen.has(x.sig + "|" + x.at))); }
+  /* LOCKED NOTE #237: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  g_bzDelMem = list.slice(-500);
   try { if (list.length) localStorage.setItem(BZ_DEL_KEY, JSON.stringify(list.slice(-500))); else localStorage.removeItem(BZ_DEL_KEY); } catch (_e) {} return list;
 }
 async function bzSendDeleted() {
@@ -5703,7 +5727,7 @@ const bzQualified = () => g_tracker.picks.filter((p) => p && !p.lean);
 /* LOCKED NOTE #143: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 const bzWaiting = (p) => p.nowOff !== true && String(p.resultStatus || "pending").toLowerCase() === "pending";
 function _rec(list) { const status = (p) => String(p && p.resultStatus || "pending").toLowerCase(); const w = list.filter((p) => status(p) === "win").length, l = list.filter((p) => status(p) === "loss").length, pu = list.filter((p) => status(p) === "push" && !TableView.isVoid(p)).length; return { wins: w, losses: l, pushes: pu, settled: w + l + pu, winPct: _pct(w, l) }; }
-function _groupRows(list, keyFn) { const g = {}; list.forEach((p) => { const k = keyFn(p); if (k == null) return; (g[k] = g[k] || []).push(p); }); return Object.keys(g).map((k) => Object.assign({ label: k }, _rec(g[k]))).sort((a, b) => b.settled - a.settled); }
+function _groupRows(list, keyFn) { const g = Object.create(null); list.forEach((p) => { const k = keyFn(p); if (k == null) return; (g[k] = g[k] || []).push(p); }); return Object.keys(g).map((k) => Object.assign({ label: k }, _rec(g[k]))).sort((a, b) => b.settled - a.settled); }
 function _table(head, rows, empty, cols) { return `<div class="table-wrap tracker-report-table-wrap"><table class="tracker-analytics-table"${cols >= 9 ? ' style="min-width:760px"' : ""}><thead><tr>${head}</tr></thead><tbody>${rows || `<tr><td colspan="${cols}" class="note">${empty}</td></tr>`}</tbody></table></div>`; }
 function _card(title, meta, body) { return `<div class="tracker-analytics-card"><div class="tracker-analytics-card-head"><div class="tracker-analytics-card-title">${title}</div><div class="tracker-analytics-card-meta">${meta}</div></div><div class="tracker-analytics-card-body">${body}</div></div>`; }
 const _wlHead = '<th class="num">Settled</th><th class="num">Wins</th><th class="num">Losses</th><th class="num">Pushes</th><th class="rate">Win rate</th>';
@@ -6652,7 +6676,8 @@ var ctx = { want: false, running: false, durations: [], wake: null, loadedKey: "
 function $(id) { return document.getElementById(id); }
 function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-function fin(x) { return x !== null && x !== undefined && x !== "" && typeof x !== "boolean" && isFinite(Number(x)); }
+/* LOCKED NOTE #240: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+function fin(x) { return (typeof x === "number" && isFinite(x)) || (typeof x === "string" && x.trim() !== "" && isFinite(Number(x))); }
 function clampInt(v, lo, hi, d) { var n = parseInt(v, 10); if (!isFinite(n)) return d; return Math.max(lo, Math.min(hi, n)); }
 function withTimeout(p, ms) { return Promise.race([Promise.resolve(p), sleep(ms).then(function () { return "__timeout__"; })]); }
 function dayKeyOf(offset) {
@@ -7155,7 +7180,7 @@ async function predictOneNow(g, ready) {
    anything ready waits for Predict without being shown as unfinished. */
 async function fillReady() {
   if (!S || S.run.forgot || ctx.running || ctx.filling || !S.cfg.leagues.length || !$("apModal").classList.contains("open")) return 0;
-  ctx.filling = true; var dk = dayKeyOf(S.cfg.day), n = 0, had = {}, stop = function () { return ctx.running || S.run.forgot || dk !== dayKeyOf(S.cfg.day); };
+  ctx.filling = true; var dk = dayKeyOf(S.cfg.day), n = 0, had = {}, fillTag = engineRule.tag(), stop = function () { return ctx.running || S.run.forgot || dk !== dayKeyOf(S.cfg.day); };
   try {
     try { await Promise.race([pullSavedPredictions(false), sleep(4000)]); } catch (_p) {}
     Object.keys(S.games).forEach(function (k) { had[k] = 1; });
@@ -7170,6 +7195,8 @@ async function fillReady() {
     }
     if (n) { save(); render(); }
   } finally { ctx.filling = false; if (S && S.run.forgot) S.games = {}; if (S) render(); }
+  /* LOCKED NOTE #239: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (fillTag !== engineRule.tag() && S && !S.run.forgot) fillSoon(); /* the mode changed while filling: what it reset waits to be filled in the new mode */
   return n;
 }
 function fillSoon() { fillReady().catch(function (e) { ctx.lastErr = String(e && e.message || e); }); }
