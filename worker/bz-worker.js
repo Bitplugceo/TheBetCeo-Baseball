@@ -11,7 +11,7 @@ import { espnCron } from "./espn.js";
 import { linesTick, linesPage } from "./lines.js";
 import { pushRoute, pushSettled } from "./push.js";
 import { learnPost, settleLearn, tuneThresholds, thresholdsGet, savedPredictions, leagueTrustPass, leagueTrustGet } from "./learn.js";
-const BZ_PUSH_CFG = { engine: "bz", name: "Baseball", subject: "https://bitplugceo.github.io/TheBetCeo-Baseball/", watch: false };
+const BZ_PUSH_CFG = { engine: "bz", name: "Baseball", subject: "https://bitplugceo.github.io/TheBetCeo-Baseball/" };
 
 export const BUILD = "bz-worker-v1.0.0";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, X-BZ-Admin, X-BZ-Key, X-Engine-Proxy-Token" };

@@ -42,13 +42,13 @@ jobs:
         if: contains(fromJSON('["fill","daily"]'), env.WHAT)
         run: node tools/season-fill.mjs $W
       - name: Play the past seasons again at the bookmakers' real lines and prices (storage only)
-        if: contains(fromJSON('["replay","daily"]'), env.WHAT)
+        if: ${{ !cancelled() && contains(fromJSON('["replay","daily"]'), env.WHAT) }}
         run: node --max-old-space-size=6000 tools/backtest-job.mjs $W
       - name: The engine's own predictions at the real prices (storage only)
         if: ${{ !cancelled() && contains(fromJSON('["own","daily"]'), env.WHAT) }}
         run: node tools/own-job.mjs $W
       - name: The numbers of the coming games, for the app (ESPN and storage only)
-        if: contains(fromJSON('["rate","daily"]'), env.WHAT)
+        if: ${{ !cancelled() && contains(fromJSON('["rate","daily"]'), env.WHAT) }}
         run: node --max-old-space-size=6000 tools/ratings-job.mjs $W
       - name: What the line recorder has waiting (only reads)
         if: ${{ env.WHAT == 'seen' }}
