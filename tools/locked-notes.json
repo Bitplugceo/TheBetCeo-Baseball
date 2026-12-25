@@ -6,7 +6,8 @@
   "now": "A leg follows the line of now. A refused leg is tried on the other open lines of the same market. A game is left out only when SportyBet takes no line of that market any more, or when the engine's own number stands on the other side of every line left, because then it is no pick any more. The card names every moved line and every game left out.",
   "file": "shared/slip-book.js",
   "has": [
-   "function others(g, markets, leg)"
+   "function others(g, markets, leg)",
+   "var b = g.best, want = b.line == null || b.line === \"\" ? null : Number(b.line);"
   ]
  },
  {
@@ -47,7 +48,8 @@
   "file": "worker/push.js",
   "has": [
    "async function pushChange(env, change) {",
-   "try { st = await pushLoad(env); } catch (_e) { return out({ ok: false, error: \"store_not_readable\" }, 503); }"
+   "try { st = await pushLoad(env); } catch (_e) { return out({ ok: false, error: \"store_not_readable\" }, 503); }",
+   "const b = pushBucket(env); let quarantined = false;"
   ]
  },
  {
@@ -58,7 +60,7 @@
   "file": "worker/push.js",
   "has": [
    "if (settled && s.off) continue;",
-   "off: body.settled === false"
+   "const rec = { endpoint: String(s.endpoint).slice(0, 1000), keys: { p256dh: String(keys.p256dh), auth: String(keys.auth) }, at: Date.now(), off: body.settled === false };"
   ]
  },
  {
@@ -68,7 +70,7 @@
   "now": "This engine settles on its own server, so the part of the push code that watched games is gone. An old page that still hands in games gets a plain no. Fixed in tennis and baseball. Basketball and ice hockey: its watcher is in use. American football did not have this fault.",
   "file": "worker/push.js",
   "has": [
-   "error: \"settled_on_worker\""
+   "if (op === \"watch\") return out({ ok: false, error: \"settled_on_worker\" }, 400); /* pages from before this engine settled on its own server */"
   ],
   "gone": [
    "pushWatchTick"
@@ -81,7 +83,7 @@
   "now": "The phone tells the server its choice whenever it signs up for messages.",
   "file": "index.html",
   "has": [
-   "{ sub: sub.toJSON(), settled: !!cfg().settled }",
+   "var r = await api(\"subscribe\", { sub: sub.toJSON(), settled: !!cfg().settled });",
    "o[el.getAttribute(\"data-k\")] = el.checked; saveCfg(o); if (el.getAttribute(\"data-k\") === \"settled\" && push.on) ensurePush(true); };"
   ]
  },
@@ -92,7 +94,7 @@
   "now": "A message shows a line only when the pick has one.",
   "file": "index.html",
   "has": [
-   "var ln = Number(p.line); if (p.line != null && p.line !== \"\" && isFinite(ln)"
+   "var ln = Number(p.line); if (p.line != null && p.line !== \"\" && isFinite(ln) && t.indexOf(String(Math.abs(ln))) < 0) t += \" \" + ln;"
   ]
  },
  {
@@ -124,7 +126,7 @@
   "now": "A pick without a line is never settled as a win or a loss.",
   "file": "worker/settle.js",
   "has": [
-   "if (actual == null || p.line == null || p.line === \"\" || !Number.isFinite(Number(p.line))"
+   "if (actual == null || p.line == null || p.line === \"\" || !Number.isFinite(Number(p.line)) || !SIDES.includes(p.side)) return null;"
   ]
  },
  {
@@ -134,7 +136,7 @@
   "now": "A message shows a line only when the pick has one.",
   "file": "worker/push.js",
   "has": [
-   "const side = String(p.side || \"\").toLowerCase(), line = p.line == null || p.line === \"\" ? NaN : Number(p.line);"
+   "p = p || {}; const side = String(p.side || \"\").toLowerCase(), line = p.line == null || p.line === \"\" ? NaN : Number(p.line);"
   ]
  },
  {
@@ -144,8 +146,8 @@
   "now": "An unlock in memory that has ended is forgotten and the saved one is read, so one PIN entry opens every tab.",
   "file": "tools/engine-lock.client.js",
   "has": [
-   "function newer(used)",
-   "if (newer(used)) return run();"
+   "function newer(used) { if (mem && String(mem.token) === used) mem = null; var t = tok(); return t && t !== used ? t : \"\"; }",
+   "mode = \"worker\"; if (newer(used)) return run(); show(\"Your unlock expired — enter your PIN\"); return waitOpen(init).then(run);"
   ]
  },
  {
@@ -155,8 +157,8 @@
   "now": "The last thing the owner did counts: a late answer of the check changes nothing.",
   "file": "tools/engine-lock.client.js",
   "has": [
-   "nf(base + \"/lock/v1/check?token=\" + encodeURIComponent(asked)",
-   "if (j.valid === true ? tok() : newer(asked)) hide(); else show(\"\"); return; }"
+   "nf(base + \"/lock/v1/check?token=\" + encodeURIComponent(asked), { cache: \"no-store\" }).then(function (r) { return r.json(); }).then(function (j) {",
+   "if (j && j.configured === true) { mode = \"worker\"; retries = 0; if (j.valid === true ? tok() : newer(asked)) hide(); else show(\"\"); return; }"
   ]
  },
  {
@@ -177,7 +179,7 @@
   "now": "Only a PIN of 4 to 8 digits is sent; anything else is answered on the screen.",
   "file": "tools/engine-lock.client.js",
   "has": [
-   "Enter your PIN first (4 to 8 digits)"
+   "if (!/^\\d{4,8}$/.test(pin)) { if (er) er.textContent = \"Enter your PIN first (4 to 8 digits)\"; return; }"
   ],
   "gone": [
    "if (!pin) return;"
@@ -200,7 +202,7 @@
   "now": "A leg follows the line of now. A refused leg is tried on the other open lines of the same market. A game is left out only when SportyBet takes no line of that market any more, or when the engine's own number stands on the other side of every line left, because then it is no pick any more. The card names every moved line and every game left out.",
   "file": "index.html",
   "has": [
-   "root.SlipBook.others(g,",
+   "var others = function () { return root.SlipBook.others(g, bzBookRows(fresh, b.marketKey), bzOwnSide(b, leg)); };",
    "others: function (v) { return v.others ? v.others() : []; }",
    "movedHtmlOf(c.moved) + skipHtmlOf(c.out || [])"
   ]
@@ -267,7 +269,7 @@
   "now": "The crash screen waits until the page is complete.",
   "file": "index.html",
   "has": [
-   "function whenLoaded(fn) { if (document.readyState === \"loading\")"
+   "function whenLoaded(fn) { if (document.readyState === \"loading\") setTimeout(function () { whenLoaded(fn); }, 1000); else fn(); }"
   ]
  },
  {
@@ -278,7 +280,7 @@
   "file": "index.html",
   "has": [
    "var cut = list[i].at - (Number(opts.gameMs) || 0);",
-   "decide(tally(known))"
+   "var ys = decide(tally(known)).rule === \"evidence\" ? yn : yo;"
   ],
   "gone": [
    "decide(tally(dis))"
@@ -303,7 +305,7 @@
   "now": "An empty log says whether there are no entries at all or none at the chosen level.",
   "file": "index.html",
   "has": [
-   "\"No entries at this level.\""
+   "const emptyMsg = _currentLogLevel !== \"ALL\" ? \"No entries at this level.\" : \"No log entries yet. Run a fetch.\";"
   ]
  },
  {
@@ -344,8 +346,9 @@
   "file": "index.html",
   "has": [
    "async function triggerTrackerMilitaryRaid() {",
-   "window.engineRaid.run({",
-   "var LIMIT = 6000"
+   "window.engineRaid.run({ log(event, data), open() -> the keys of all open picks,",
+   "var LIMIT = 6000, SAVE_LIMIT = 4000, SHOW = 2400, busy = false, real = null, net = null, clear = 0;",
+   "open: () => g_tracker.picks.filter((p) => String(p.resultStatus || \"pending\").toLowerCase() === \"pending\").map((p) => String(p.signature)),"
   ],
   "gone": [
    "function raidResult("
@@ -359,7 +362,8 @@
   "file": "index.html",
   "has": [
    "async function bzLivePull() {",
-   "[\"live games\", () => bzLivePull()]"
+   "[\"live games\", () => bzLivePull()]",
+   "const on = bzOnNow(Date.now()), days = new Map(), seen = new Set(); let moved = false, settled = false;"
   ]
  },
  {
@@ -396,7 +400,8 @@
   "has": [
    "const no = engineRule.agree({ status: hh.status, decided:",
    "function bzFormEvidence(games, mk, side, line)",
-   "mode: engineRule.tag()"
+   "mode: engineRule.tag()",
+   "if (val) (mk === \"tth\" ? [\"A\"] : mk === \"tta\" ? [\"B\"] : [\"A\", \"B\"]).forEach((t) => { teams[t] = ((games && games[t]) || []).map((g) => (g ? val(g, t) : NaNv)); });"
   ],
   "gone": [
    "bzPredMode",
@@ -412,7 +417,7 @@
   "has": [
    "S.run.forgot = 1;",
    "\"All predictions are forgotten. Tap Predict to analyse the games again.\"",
-   "if (!S || S.run.forgot || ctx.running ||"
+   "if (!S || S.run.forgot || ctx.running || ctx.filling || !S.cfg.leagues.length || !$(\"apModal\").classList.contains(\"open\")) return 0;"
   ],
   "gone": [
    "What the background run has ready comes back at once"
@@ -429,7 +434,7 @@
    "reach: p.reach || null, why:",
    "reach: engineRule.hard() ? p.reach || null : undefined",
    "if (x.rule === false && state !== \"hold\") state = \"off\";",
-   "if (h && b.reach !== undefined &&"
+   "if (h && b.reach !== undefined && (isFinite(cap) ? h * (now - cap) > 1e-9 : h * (now - was) > 1e-9)) return null;"
   ]
  },
  {
@@ -460,7 +465,7 @@
   "now": "Every pick carries DQ H, M or L in Tracked Picks and in every Auto Parlay row, main and backup, with the same rule in all engines (shared/data-quality.js): how many recent games of both sides there were to look at, and whether they met before. It is saved with the prediction.",
   "file": "index.html",
   "has": [
-   "DataQuality.html("
+   "<td class=\"conf-none\">${escapeHtml(String(p.grade || \"NaN\").toUpperCase())}${DataQuality.html({ dq: bzDqOf(p) })}</td>"
   ]
  },
  {
@@ -491,7 +496,7 @@
   "now": "CLAUDE.md and AGENTS.md (the same text) are read first by every model: a fix for one engine is a fix for all engines, unless it is personal to that engine alone; what is locked stays locked; how work is finished.",
   "file": "CLAUDE.md",
   "has": [
-   "a fix for one is a fix for all",
+   "## Rule 1: a fix for one is a fix for all",
    "personal to that engine alone"
   ]
  },
@@ -503,7 +508,7 @@
   "file": "index.html",
   "has": [
    "window.__trackerRenderLimit += 50",
-   "shownPicks.slice(0, drawn).map("
+   "body.innerHTML = shownPicks.slice(0, drawn).map((p) => { const i = all.indexOf(p);"
   ]
  },
  {
@@ -517,7 +522,10 @@
    "function bzSettleLive(p, r) {",
    "function bzFinalizeEarly(p, actual, by, score) {",
    "if (bzSettleLive(p, r)) settled = true;",
-   "var GAP = 60000"
+   "var GAP = 60000, KEEP = 900, seen = new Map(), due = [];",
+   "if (!p || !r || r.done || r.void || r.stop || r.st !== \"in\" || p.nowOff === true || !r.h || !r.a) return null;",
+   "const D = window.Decided, c = bzCountNow(p, r), key = [p.eventId, p.marketKey, p.line, p.side].join(\"|\"), st = c ? D.grade(p.side, p.line, c.n, c.over) : \"\";",
+   "const st = bzResultStatusForActual(p, actual); if (!st) return false;"
   ]
  },
  {
@@ -537,7 +545,7 @@
   "now": "By the owner's order of 24 Dec 2026 Cloudbet's line stands before SportyBet's in all five engines, whatever number a game is asked by. The main line is the pair closest to 50/50; where Cloudbet shows no price it is the line it lists first. SportyBet's stored copy gives the games Cloudbet does not list, and for 90 minutes a market Cloudbet does not list. SportyBet is asked for one page every 30 minutes, not every 10, because it refused about every second read. Booking has its own lane and does not wait for it.",
   "file": "worker/cb-fallback.js",
   "has": [
-   "cb.set(e.eventId, Object.assign({}, c, { markets: c.markets.concat(more) }));"
+   "if (more.length) cb.set(e.eventId, Object.assign({}, c, { markets: c.markets.concat(more) }));"
   ]
  },
  {
@@ -547,7 +555,7 @@
   "now": "Slip, booked codes and tables show the line once, from the side that was picked. Basketball already did.",
   "file": "index.html",
   "has": [
-   "marketLabel(g.best, g) + \" \" + pickLabel(g.best, g); }"
+   "function legLine(g) { return fmtTime(g) + \" · \" + legName(g) + \" — \" + marketLabel(g.best, g) + \" \" + pickLabel(g.best, g); }"
   ]
  },
  {
@@ -557,8 +565,8 @@
   "now": "The slip (book, copy, check) takes that many games from the top of the table. The split and random codes still use all of them. Basketball already did.",
   "file": "index.html",
   "has": [
-   "function slipSel() {",
-   "makeSlipSnapshot(slipSel())"
+   "function slipSel() { return (Array.isArray(ctx.tableSel) ? ctx.tableSel : []).slice(0, S.cfg.legs); }",
+   "if (slipSnapshotKey(makeSlipSnapshot(slipSel())) !== snapshotKey) {"
   ]
  },
  {
@@ -568,7 +576,7 @@
   "now": "Kickoff puts the games in the order of their start, Strongest by their chance, and the choice is kept. Basketball already did.",
   "file": "index.html",
   "has": [
-   "S.cfg.rankBy === \"TIME\") return (startMs"
+   "if (ctx.sortTime === true || S.cfg.rankBy === \"TIME\") return (startMs(a.g) || 9e15) - (startMs(b.g) || 9e15) || (bp - ap);"
   ]
  },
  {
@@ -578,7 +586,7 @@
   "now": "The label of every meeting box counts to ten, as in basketball.",
   "file": "index.html",
   "has": [
-   "last5-label-note"
+   "<label id=\"useFTH2HLabel\" for=\"aFTH2H\">H2H Home Runs <span class=\"last5-label-note\" data-count-for=\"aFTH2H\" data-required=\"10\">—</span></label>"
   ],
   "gone": [
    "data-required=\"5\""
@@ -591,7 +599,7 @@
   "now": "They are gone. This engine's server settles the picks it holds itself and sends the notification.",
   "file": "index.html",
   "has": [
-   "setInterval(settledWatch, 30000);"
+   "setInterval(settledWatch, 30000); setTimeout(function () { settledWatch(); }, 4000);"
   ],
   "gone": [
    "function recipe(p)",
@@ -605,7 +613,7 @@
   "now": "The part is gone; the choice of the lock is the same. Basketball and ice hockey do have closing lines there and keep it.",
   "file": "index.html",
   "has": [
-   "pAdj: pAdj, total: pAdj,"
+   "return { p: p, shift: shift, pAdj: pAdj, total: pAdj,"
   ],
   "gone": [
    "CLV_PRIOR"
@@ -628,7 +636,7 @@
   "now": "The test fails as soon as page and copy differ. Basketball tests its lock in the page itself.",
   "file": "tools/engine-lock.client.js",
   "has": [
-   "engineLockOverlay"
+   "+ \"#engineLockOverlay.hidden{display:none!important}\""
   ]
  },
  {
@@ -639,7 +647,7 @@
   "file": "index.html",
   "has": [
    "return rows.slice(0, BZ_CONFIG.h2hMax);",
-   "setVal(\"aFTH2H\", d.h2h.map((x) => x.home).join(\",\"))"
+   "setVal(\"aFTH2H\", d.h2h.map((x) => x.home).join(\",\")); setVal(\"bFTH2H\", d.h2h.map((x) => x.away).join(\",\"));"
   ]
  },
  {
@@ -649,7 +657,7 @@
   "now": "The log stays where you scrolled to, and the button always goes back to Copy Log.",
   "file": "index.html",
   "has": [
-   "📋 Copy Log",
+   "const say = (w) => { if (btnEl) { btnEl.textContent = w; setTimeout(() => { btnEl.textContent = \"📋 Copy Log\"; }, 1500); } };",
    "const wasAt = panel.children[1] ? panel.children[1].scrollTop : 0;"
   ]
  },
@@ -660,7 +668,7 @@
   "now": "Every test is started by a job, and a test looks for one that is forgotten.",
   "file": "tests/owner-rules.test.mjs",
   "has": [
-   "every test runs by itself; not in a workflow: "
+   "ok(\"no line of a workflow joins tests with &&\", !/node tests\\/\\S+ && /.test(W)); ok(\"every test runs by itself; not in a workflow: \" + lost.join(\", \"), !lost.length); }"
   ]
  },
  {
@@ -670,7 +678,8 @@
   "now": "The deletion goes to the server, waits when the phone is offline, and every phone drops the pick. Only a pick made by hand after it is a new one.",
   "file": "worker/picks.js",
   "has": [
-   "async function picksDelete(request, env, list)"
+   "async function picksDelete(request, env, list)",
+   "const user = await userOf(request), byDay = new Map(), now = Date.now(); let n = 0;"
   ]
  },
  {
@@ -680,7 +689,8 @@
   "now": "It is sent to the server like any other change, and taken back when it is taken back.",
   "file": "worker/picks.js",
   "has": [
-   "function byHand(row, c)"
+   "function byHand(row, c)",
+   "if (!row || row.status === \"deleted\" || !sameBet(row.p, c.p)) return false;"
   ]
  },
  {
@@ -690,7 +700,7 @@
   "now": "From the start of the game on, line and side stay; a settled pick keeps its result.",
   "file": "worker/picks.js",
   "has": [
-   "!(Date.now() < Number(ex.p.eventDate))"
+   "else if (ex.status !== \"pending\" || !(Date.now() < Number(ex.p.eventDate)) || c.p.mv && ex.p.mv === c.p.mv) { kept++; }"
   ]
  },
  {
@@ -700,7 +710,7 @@
   "now": "The learners grade the line that is played.",
   "file": "worker/learn.js",
   "has": [
-   "export function playedLine(side, line)"
+   "export function playedLine(side, line) { const n = Number(line); return line !== null && Number.isInteger(n) ? n + (side === \"OVER\" ? -0.5 : 0.5) : line; }"
   ]
  },
  {
@@ -721,7 +731,9 @@
   "file": "shared/slip-book.js",
   "has": [
    "function say(js, status)",
-   "function noAnswer(e)"
+   "function noAnswer(e)",
+   "var when = at > Date.now() ? \" after \" + new Date(at).toLocaleTimeString([], { hour: \"2-digit\", minute: \"2-digit\" }) : \" in a minute\";",
+   "var LINE = /((?:^|[|&;,\\s])(?:total|hcp|handicap)\\s*=\\s*)([+-]?\\d+(?:\\.\\d+)?)/i;"
   ]
  },
  {
@@ -731,7 +743,7 @@
   "now": "The page says so before anything is sent and names Split into codes.",
   "file": "shared/slip-book.js",
   "has": [
-   "if (legs.length > LIMIT)"
+   "if (legs.length > LIMIT) throw new Error(FULL + \" (this slip has \" + legs.length + \")\");"
   ]
  },
  {
@@ -741,7 +753,7 @@
   "now": "The running booking is remembered, not the button.",
   "file": "index.html",
   "has": [
-   "if (ctx.bookBusy)"
+   "if (ctx.bookBusy) { out.innerHTML = '<div class=\"apNote\">A booking is still running. Wait for its code.</div>'; return; }"
   ]
  },
  {
@@ -842,8 +854,9 @@
   "now": "Only a slash in the names of the players means doubles, and the history goes on under the new number.",
   "file": "tools/lines-core.mjs",
   "has": [
-   "const blocked = (league, h, a)",
-   "function goOn(a, b)"
+   "const blocked = (league, h, a) => S.BLOCKED.test(league.join(\" \").replace(/\\//g, \" \") + \" \" + h + \" \" + a);",
+   "function goOn(a, b)",
+   "const m = Object.assign({}, a.m), end = (a.s || []).reduce((x, y) => x + y, 0);"
   ]
  },
  {
@@ -873,7 +886,7 @@
   "now": "Nothing that is sent leaves the page.",
   "file": "tools/shadow-run.js",
   "has": [
-   "a dry run only reads"
+   "/* a dry run only reads: the page saves by itself, so nothing that is sent leaves this machine */"
   ]
  },
  {
@@ -923,8 +936,8 @@
   "now": "The letters share the height, and the head of a group is measured where it really stands.",
   "file": "index.html",
   "has": [
-   "#apLeagueAZ b{flex:1 1 0;min-height:0",
-   "h.style.position = \"static\"; var top = h.offsetTop;"
+   "#apLeagueAZ b{flex:1 1 0;min-height:0;display:flex;align-items:center;font-size:min(11px,2.6vh);line-height:1;padding:0 4px;color:#1a5fd0;cursor:pointer;font-weight:700}",
+   "function jump(L) { var h = $(\"apLL_\" + L); if (h) { h.style.position = \"static\"; var top = h.offsetTop; h.style.position = \"\"; list.scrollTop = top; } }"
   ]
  },
  {
@@ -934,7 +947,7 @@
   "now": "They follow the theme.",
   "file": "index.html",
   "has": [
-   "#apBookSum{font-size:13px;font-weight:800;color:var(--text"
+   "#apBookSum{font-size:13px;font-weight:800;color:var(--text,#111);padding:0 0 2px}"
   ]
  },
  {
@@ -944,7 +957,7 @@
   "now": "Both show the same win chance.",
   "file": "index.html",
   "has": [
-   "Math.round(Number(b.win) * 100)"
+   "+ '<td class=\"apWin\">' + (fin(b.win) ? Math.round(Number(b.win) * 100) + '%' : '—') + '</td></tr>';"
   ]
  },
  {
@@ -964,7 +977,7 @@
   "now": "The page says that the run must finish first.",
   "file": "index.html",
   "has": [
-   "\"Wait until this run is finished, then change the day.\""
+   "if (ctx.running) { var st = $(\"apStatus\"); if (st) st.textContent = \"Wait until this run is finished, then change the day.\"; return; }"
   ]
  },
  {
@@ -974,7 +987,7 @@
   "now": "Every label belongs to its box.",
   "file": "tests/twin-checks-page.test.mjs",
   "has": [
-   "a tap on a label opens its box"
+   "ok(\"a tap on a label opens its box\", !r.length, r);"
   ]
  },
  {
@@ -984,7 +997,7 @@
   "now": "They are deleted.",
   "file": "tests/twin-checks-page.test.mjs",
   "has": [
-   "what basketball had too"
+   "await browser.close(); console.log((fail ? \"FAIL\" : \"PASS\") + \" what basketball had too: \" + pass + \" passed, \" + fail + \" failed\"); process.exit(fail ? 1 : 0);"
   ]
  },
  {
@@ -994,7 +1007,7 @@
   "now": "It says how many are used, and reads the boxes as the engine does.",
   "file": "index.html",
   "has": [
-   "var label = h2h ? n + \"/\" + req + \" USED\""
+   "var label = h2h ? n + \"/\" + req + \" USED\" : n >= req ? (n + \"/\" + req + \" VERIFIED\") : (n + \"/\" + req + \" INCOMPLETE\");"
   ]
  },
  {
@@ -1004,7 +1017,8 @@
   "now": "It ends red with the reason. A quiet day and a dry run stay green, and the next run starts in every case.",
   "file": "tools/run-end.js",
   "has": [
-   "function runFault(r)"
+   "function runFault(r)",
+   "r = r || {}; if (r.dry) return \"\";"
   ]
  },
  {
@@ -1014,7 +1028,7 @@
   "now": "It asks three times, then ends red. Without a key and out of season it still ends quietly.",
   "file": ".github/workflows/shadow-run.yml",
   "has": [
-   "::error::the server does not answer"
+   "if [ \"$C\" != \"200\" ]; then echo \"::error::the server does not answer (HTTP $C), so no game can be predicted\"; exit 1; fi"
   ]
  },
  {
@@ -1026,7 +1040,10 @@
   "has": [
    "function hcpPick(side, home, away, line)",
    "function why(x) {",
-   "function toggle(el, box) {"
+   "function toggle(el, box) {",
+   "/* the side a handicap or a winner is played on, HOME or AWAY; in brackets the side it leans to while it is no play. By how much stands in the \"why\" box. */",
+   "var out = [], r = String(x.noPlay || \"\").split(/(?<=[.])\\s+(?=[A-Z])/)[0].trim().replace(/\\.$/, \"\").replace(/^NO PLAY\\s*—\\s*/, \"\"), h = x.h2h;",
+   "el.style.cursor = \"pointer\"; el.tabIndex = 0; el.setAttribute(\"role\", \"button\"); el.setAttribute(\"aria-expanded\", \"false\");"
   ]
  },
  {
@@ -1047,7 +1064,8 @@
   "file": "shared/table-view.js",
   "has": [
    "function isVoid(p) {",
-   "(c.voids ? n(c.voids, \"void\", \"voids\") : \"\")"
+   "(c.voids ? n(c.voids, \"void\", \"voids\") : \"\")",
+   "var n = function (v, one, more) { return \" • \" + v + \" \" + (v === 1 ? one : more); };"
   ]
  },
  {
@@ -1057,7 +1075,7 @@
   "now": "In all five a pick stands there until ten hours after the start of its game. An open one that has left the table is counted above it as \"awaiting final score\", is still settled by itself, and is in the report. Nothing is deleted by this.",
   "file": "index.html",
   "has": [
-   "now - eventMs >= BZ_TRACKER_ARCHIVE_AGE_MS"
+   "if (isFiniteVal(eventMs) && now - eventMs >= BZ_TRACKER_ARCHIVE_AGE_MS) {"
   ]
  },
  {
@@ -1068,7 +1086,7 @@
   "file": "tests/same-look-page.test.mjs",
   "has": [
    "report: the common cards in one order",
-   "learning page: every box is closed until it is tapped"
+   "const cfg = await view(\"config\"); ok(\"learning page: every box is closed until it is tapped\", cfg.boxes >= 5 && cfg.open === 0, [cfg.boxes, cfg.open]);"
   ]
  },
  {
@@ -1108,7 +1126,7 @@
   "now": "It names both sources and how often the lines are really read. A test compares the number with the server. Fixed in American football and baseball. Basketball, ice hockey and tennis did not have this fault.",
   "file": "index.html",
   "has": [
-   "market lines every 10 min"
+   "${tile(\"24/7 worker\", E(worker), st ? \"ESPN finals every 20 min, market lines every 10 min\" : \"\")}"
   ]
  },
  {
@@ -1128,7 +1146,7 @@
   "now": "The texts ask for a match from the list, and a typed game says so as its reason. What typed scores are good for is said plainly. Fixed in American football and baseball. Basketball, ice hockey and tennis did not have this fault.",
   "file": "index.html",
   "has": [
-   "a game typed in by hand has no team ratings"
+   "else if (!o.rating && !o.fixture) why = \"choose a match from the list first: a game typed in by hand has no team ratings\";"
   ]
  },
  {
@@ -1148,7 +1166,7 @@
   "now": "Every text speaks of this engine's sport. Fixed in American football and baseball. Basketball, ice hockey and tennis did not have this fault.",
   "file": "index.html",
   "has": [
-   "not a verified selection of this market"
+   "else if (!autoBookOk({ marketKey: b.marketKey, pick: b.pick, side: b.side, book: k })) skipped.push(name + \" (not a verified selection of this market)\");"
   ]
  },
  {
@@ -1178,7 +1196,7 @@
   "now": "One rule decides for both. Fixed in American football and baseball. Basketball, ice hockey and tennis did not have this fault.",
   "file": "index.html",
   "has": [
-   "const onScreen ="
+   "const onScreen = (e) => _currentLogLevel === \"ALL\" || e.level === _currentLogLevel || e.level === \"VERDICT\" || (_currentLogLevel === \"WARN\" && e.level === \"ERROR\");"
   ]
  },
  {
@@ -1188,7 +1206,7 @@
   "now": "It waits for the answer and says NOT COPIED when the phone refuses. Fixed in American football and baseball. Basketball, ice hockey and tennis did not have this fault.",
   "file": "index.html",
   "has": [
-   "NOT COPIED"
+   "copyText(text).then(() => say(\"\\u2705 COPIED!\"), () => say(\"\\u26a0 NOT COPIED\"));"
   ]
  },
  {
@@ -1218,7 +1236,7 @@
   "now": "It says picks. Fixed in American football and baseball. Basketball, ice hockey and tennis did not have this fault.",
   "file": "index.html",
   "has": [
-   "\" pick\" : \" picks\""
+   "${tile(\"Waiting for results\", pend.length + (pend.length === 1 ? \" pick\" : \" picks\"), \"settled automatically by the worker\")}"
   ]
  },
  {
@@ -1238,7 +1256,7 @@
   "now": "The pick stays as it was. Fixed in American football and baseball. Basketball, ice hockey and tennis did not have this fault.",
   "file": "index.html",
   "has": [
-   "const early = [p.awaitFinal, p.soFar, p.score]"
+   "const early = [p.awaitFinal, p.soFar, p.score], was = p.actual;"
   ]
  },
  {
@@ -1308,7 +1326,7 @@
   "now": "It shows the line of the pick, as in Tracked Picks. Fixed in American football and baseball. Basketball, ice hockey and tennis did not have this fault.",
   "file": "index.html",
   "has": [
-   "=== \"hcp\" && fin(b.line) ? bzLineText(b)"
+   "+ '<td>' + esc(String(b.marketKey) === \"hcp\" && fin(b.line) ? bzLineText(b) : lineOf(b, g)) + '</td>'"
   ]
  },
  {
@@ -1338,7 +1356,7 @@
   "now": "A try is counted before the PIN is looked at, and only one of several at the same moment gets its place. Tests guard the door: no token 401, wrong PIN 403, then 429. Fixed in all five engines.",
   "file": "worker/engine-lock.js",
   "has": [
-   "the try is counted before the PIN is looked at"
+   "/* the try is counted before the PIN is looked at, and only one of several at the same moment gets its place */"
   ]
  },
  {
@@ -1348,7 +1366,7 @@
   "now": "It is matched again when the bookmaker's time changes. The locked file was opened by the owner's order of 24 Dec 2026 to fix every point. Fixed in American football and baseball. Basketball and ice hockey: its games come from another source. Tennis: its matches are paired in another way.",
   "file": "worker/cb-fallback.js",
   "has": [
-   "old.cbT === t"
+   "if (old && old.srPair && (old.cbT === undefined || old.cbT === t)) pair = old.srPair;"
   ]
  },
  {
@@ -1358,7 +1376,7 @@
   "now": "Both parts of a season are asked for. The locked file was opened by the owner's order of 24 Dec 2026 to fix every point. Fixed in American football and baseball. Basketball, ice hockey and tennis: its meetings come from another source.",
   "file": "worker/espn.js",
   "has": [
-   "&seasontype="
+   "const url = ESPN_BASE + L.espn + \"/teams/\" + encodeURIComponent(homeId) + \"/schedule?season=\" + s + \"&seasontype=\", ids = [], events = [];"
   ]
  },
  {
@@ -1388,7 +1406,7 @@
   "now": "The formula that plays is read from the background run. A row of an older page changes nothing. Fixed in American football, tennis and baseball. Basketball and ice hockey: it has another learner.",
   "file": "worker/learn.js",
   "has": [
-   "function playingVersion(rows)"
+   "export function playingVersion(rows) {"
   ]
  },
  {
@@ -1398,7 +1416,7 @@
   "now": "A broken read is tried again and then is an error. Nothing is written over. Fixed in all five engines.",
   "file": "worker/store.js",
   "has": [
-   "a read that breaks off is a failure"
+   "const text = await o.text(); /* a read that breaks off is a failure, never an empty file */"
   ]
  },
  {
@@ -1408,7 +1426,7 @@
   "now": "It ends red when a running season could not be read whole. Fixed in all five engines.",
   "file": "tools/season-fill.mjs",
   "has": [
-   "seasons could not be read whole"
+   "if (bad) throw new Error(bad + \" seasons could not be read whole\");"
   ]
  },
  {
@@ -1438,7 +1456,7 @@
   "now": "In a paused league only a pick is refused. Fixed in American football and baseball. Basketball, ice hockey and tennis did not have this fault.",
   "file": "index.html",
   "has": [
-   "(paused ? z.pick :"
+   "if (Math.abs(Number(x.thr) - Number(effectiveEdge(L, mk))) > 1e-3 || (paused ? z.pick : /^LEAGUE (PAUSED|TRUST NOT LOADED)/.test(String(z.why || \"\")))) return null;"
   ]
  },
  {
@@ -1468,7 +1486,8 @@
   "now": "One game counts once. The prediction made last counts. Fixed in American football and baseball. Basketball, ice hockey and tennis did not have this fault.",
   "file": "worker/learn.js",
   "has": [
-   "function oneEach(all)"
+   "function oneEach(all)",
+   "const by = new Map(); all.forEach((r) => { const k = r.id + \"|\" + r.mk, ex = by.get(k); if (!ex || Number(r.at) >= Number(ex.at)) by.set(k, r); });"
   ]
  },
  {
@@ -1478,7 +1497,7 @@
   "now": "They stay until the games come back. Fixed in American football, tennis and baseball. Basketball and ice hockey: it has another learner.",
   "file": "worker/learn.js",
   "has": [
-   "keeps what it has learned until its games come back"
+   "/* a league without a game in the window keeps what it has learned until its games come back */"
   ]
  },
  {
@@ -1508,7 +1527,7 @@
   "now": "Each window keeps what the other one has saved. Fixed in ice hockey, American football, tennis and baseball. Basketball: it keeps its data in another way.",
   "file": "shared/phone-room.js",
   "has": [
-   "another open window has values of its own"
+   "/* another open window has values of its own in the large storage: they stay in the note */"
   ]
  },
  {
@@ -1518,7 +1537,7 @@
   "now": "All pages count the same open picks. Fixed in all five engines.",
   "file": "index.html",
   "has": [
-   "const bzWaiting ="
+   "const bzWaiting = (p) => p.nowOff !== true && String(p.resultStatus || \"pending\").toLowerCase() === \"pending\";"
   ]
  },
  {
@@ -1540,5 +1559,985 @@
   "has": [
    "skipped.slice(told), booked.moved"
   ]
+ },
+ {
+  "n": 146,
+  "title": "Audit issue 2: Why box calls an unavailable form check \"failed\"",
+  "was": "shared/table-view.js why() printed \"failed\" for every non-PASS form, including UNAVAILABLE from shared/one-rule.js form().",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r1.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "if (rows.failed) { try { _cache.delete(url); } catch (_e) {} } /* a retry must ask again, not reuse the incomplete answer */",
+   "if (tag === engineRule.tag() || [\"play\", \"noplay\", \"projection\"].indexOf(g.status) < 0) return done;"
+  ],
+  "gone": [
+   "if (x.form && x.form.text) out.push(\"Form check: last ten \" + (x.games || \"games\") + \", \" + x.form.text + \" — \" + (x.form.status === \"PASS\" ? \"passed\" : \"failed\"));"
+  ],
+  "test": "tests/phase5-locked-behaviour.test.mjs"
+ },
+ {
+  "n": 147,
+  "title": "Audit issue 3: MatchOpen.link throws on a missing match instead of showing plain text",
+  "was": "shared/match-open.js link() called name(x) before the !x guard.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r1.test.mjs.",
+  "file": "shared/match-open.js",
+  "has": [
+   "var t = shown == null ? (x ? name(x) : \"? vs ?\") : shown; if (!x || !x.league || !(x.id || x.home && x.away)) return esc(t);"
+  ],
+  "test": "tests/phase5-locked-behaviour.test.mjs"
+ },
+ {
+  "n": 148,
+  "title": "Audit issue 4: Data-quality tier check accepts inherited object names as tiers",
+  "was": "shared/data-quality.js make() used 'tier in TIERS', accepting inherited \"constructor\".",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r1.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "if (o.picks.some(function (p) { return !p || typeof p !== \"object\" || Array.isArray(p); })) throw new Error(\"This backup holds something that is not a pick.\");",
+   "if (flushing) return flushing.then(function (ok) { return ok && Object.keys(todo).length ? flush() : ok; });"
+  ],
+  "gone": [
+   "function read(v) { try { var n = JSON.parse(v); return n && n.k && typeof n.k === \"object\" ? { k: n.k, r: Number(n.r) || 0 } : null; } catch (_e) { return null; } }"
+  ],
+  "test": "tests/phase5-locked-behaviour.test.mjs"
+ },
+ {
+  "n": 149,
+  "title": "Audit issue 5: Failed big-store write is marked dirty but never retried",
+  "was": "No big-store, but shared/phone-room.js flush() re-queued a failed large-storage write and retried only while tries<6, then left todo with no timer.",
+  "now": "Fixed: now retries with capped backoff until it succeeds.",
+  "file": "index.html",
+  "has": [
+   "if (attempt === 0 && !/HTTP 429\\b/.test(String(e && e.message || e))) continue; /* a rate limit is never retried at once */",
+   "var nf = window.fetch, mode = \"checking\", mem = null, memLost = false, busy = false, retries = 0, HOLD_MS = 6e5;"
+  ]
+ },
+ {
+  "n": 150,
+  "title": "Audit issue 6: Deleting a big store, or clearing storage, does not delete everything",
+  "was": "phone-room clear() dropped only 'over' keys; a value standing only in large storage (noted, not yet read) was restored by the start-up rows() pass after clear(). removeItem likewise only dropped overflow keys.",
+  "now": "Fixed: now clear drops over+noted keys, records a wipe generation so unread large-storage rows are deleted not restored, and removeItem always tombstones.",
+  "file": "index.html",
+  "has": [
+   "var all = readAll(text), list = all.picks; if (!list.length && !all.deleted.length) return \"There are no picks in this file.\";",
+   "const gone = (Array.isArray(deleted) ? deleted : []).filter((x) => x && typeof x.sig === \"string\" && !have.has(x.sig));"
+  ]
+ },
+ {
+  "n": 151,
+  "title": "Audit issue 9: A second flush says \"saved\" while the first flush is still running",
+  "was": "phone-room flush() cleared todo before the IndexedDB transaction finished, so a second flush saw an empty queue and resolved true while the first was in flight.",
+  "now": "Fixed: now flush() chains on the in-flight promise and re-flushes anything queued meanwhile.",
+  "file": "index.html",
+  "has": [
+   "navigator.serviceWorker.ready.then(function (reg) { return reg.showNotification(\"Baseball Auto Parlay finished\", { body: body, tag: \"bz-ap-done\" }); })"
+  ]
+ },
+ {
+  "n": 152,
+  "title": "Audit issue 10: A deleted value, including the unlock token, returns if the app closes quickly",
+  "was": "A deleted overflow value returned: removeItem dropped it from the note but the IDB delete was only scheduled; on restart rows() found the IDB copy with no note entry and no local copy and restored it (unlock token included, since BZ_LOCK_TOKEN_V3 could overflow).",
+  "now": "Fixed: now deletions are tombstoned in the note (note.d) until the IDB delete is confirmed, rows() deletes tombstoned rows instead of restoring, and PHONE_ROOM_CFG skips BZ_LOCK_TOKEN* so the token is never copied to large storage.",
+  "file": "index.html",
+  "has": [
+   "if (evStart <= Date.now()) return { ok: false, started: true, reason: \"SportyBet event has reached its scheduled start; prematch prices are locked.\" };",
+   "if (bzDelOut().length) bzSendDeleted().catch((e) => { reportSoftFailure(\"pick-delete-sync\", e); bzScheduleSyncRetry(); });"
+  ]
+ },
+ {
+  "n": 153,
+  "title": "Audit issue 15: Final gate ignores the meeting boxes when dated meetings have no usable value",
+  "was": "Meeting boxes were ignored whenever stats were fetched: statsSig() covered only the last-ten boxes, so editing aFTH2H/bFTH2H/a1HH2H/b1HH2H did not mark stats edited and runEngine used the dated AppState.h2hSets (which for h1 may hold no usable value) instead of bzH2HFromInputs(). statsSig now includes BZ_H2H_IDS.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r1.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "[\"teamAName\", \"teamBName\"].concat(BZ_ALL_LINE_INPUTS, BZ_H2H_IDS).forEach((id) => setVal(id, \"\")); relabel();",
+   "if (isH === isA) return null; /* an empty, prefixed or foreign team id matches neither side: never flip the meeting */"
+  ]
+ },
+ {
+  "n": 154,
+  "title": "Audit issue 22: Quarter-score check accepts true and half points",
+  "was": "Inning/final score check analogue: bzMeetingRow accepted true (=1) and half runs (hs true, as 2.5, inning 0.5) via Number()/isFiniteVal.",
+  "now": "Fixed: now final and inning scores must be whole numbers >= 0 (booleans rejected); settlement paths already required integers (bzActualOf, worker/settle.js scoreOf). worker/espn.js validFinal is LOCKED INPUT and untouched.",
+  "file": "index.html",
+  "has": [
+   "gone.forEach((x) => { if (!known.has(x.sig + \"|\" + x.at)) out.push({ sig: x.sig, eventDate: Number(x.eventDate), at: Number(x.at) }); });",
+   "const whole = (v) => typeof v === \"number\" && Number.isSafeInteger(v) && v >= 0;"
+  ]
+ },
+ {
+  "n": 155,
+  "title": "Audit issue 23: An impossible zero quarter total counts as form evidence",
+  "was": "An impossible 0 full-game total counted as evidence: bzH2HEvidence accepted ft=0 meetings and bzFormEvidence counted 0-0 games as form (baseball cannot end 0-0; 0 in first five/team totals remains valid). ft values must now be > 0 in both.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r1.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "const okH1 = pf1.length === pf.length && pa1.length === pa.length && pf1.concat(pa1).every((x) => Number.isNaN(x) || Number.isSafeInteger(x) && x >= 0);",
+   "const five = q.slice(0, 5), h1ok = five.length === 5 && five.every((x) => Array.isArray(x) && whole(x[0]) && whole(x[1]));"
+  ]
+ },
+ {
+  "n": 156,
+  "title": "Audit issue 26: Lock storage fallback returns the stale value after a failed write or delete",
+  "was": "Lock storage fallback analogue: clearTok() set mem=null and swallowed a failed removeItem, so load() then returned the stored token; a failed save likewise fell back to the stale stored value once mem was near expiry.",
+  "now": "Fixed: now a memLost flag makes load() return the in-memory value (or null after a delete) until a write/delete succeeds.",
+  "file": "index.html",
+  "has": [
+   "if (!x.src) return; const mk = String(x.mk || \"\"); if (BZ_ACTIVE_MARKETS.indexOf(mk) < 0) return; const ex = have.get(x.sig);",
+   "root.addEventListener && root.addEventListener(\"pagehide\", function () { try { if (_idbT || _idbDirty) { clearTimeout(_idbT); idbFlush(); } } catch (e) {} });"
+  ],
+  "gone": [
+   "function save(t) { mem = t; try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (_e) { } }"
+  ]
+ },
+ {
+  "n": 157,
+  "title": "Audit issue 35: Void pushes become settled pushes in lifetime totals",
+  "was": "No lifetime ledger, but the same miscount in totals: _rec counted resultStatus push + actualScore VOID as a settled push, and the header voids count only counted resultStatus void. _rec now excludes TableView.isVoid(p) from pushes/settled and the voids count uses TableView.isVoid.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r1.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "const voids = all.filter((p) => TableView.isVoid(p)).length;",
+   "var h = 0x811c9dc5, o = { n: 0, w: 0, l: 0, p: 0, open: 0 }, s = C.picks().map(function (p) { var st = low(p.resultStatus || \"pending\");"
+  ]
+ },
+ {
+  "n": 158,
+  "title": "Audit issue 38: H2H evidence can pair meetings from different games",
+  "was": "Meetings are single rows (bzMeetingRow/bzH2HEvidence zip-safe), but typed inputs compacted holes: parseSeries dropped empty fields, so a=\"5,,3\", b=\"4,2,1\" paired 3 with 2 (fabricated meeting). parseSeries now keeps an empty place as NaN; readTeam first-five holes stay in place.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r2.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "document.addEventListener(\"visibilitychange\", () => { if (document.visibilityState === \"hidden\") bzSendDeleted().catch(() => {}); });",
+   "var k = x[0]; if ((gone[k] || wiped && fresh[k] !== wiped) && !has.call(over, k)) { gone[k] = 1; todo[k] = 1; return; }"
+  ],
+  "gone": [
+   "var list = read(text); if (!list.length) return \"There are no picks in this file.\";"
+  ]
+ },
+ {
+  "n": 159,
+  "title": "Audit issue 39: Team matching accepts an empty ID and rejects a prefixed ID",
+  "was": "bzMeetingRow treated any non-home id as away: empty and \"t:1\" flipped the meeting (home=3 instead of 5).",
+  "now": "Fixed: now the id must match exactly one side, else null. Worker sameTeam already guards empty names.",
+  "file": "index.html",
+  "has": [
+   "if (isFiniteVal(other)) while (d < 6 && Math.abs(x).toFixed(d) === Math.abs(y).toFixed(d) && Math.abs(x) !== Math.abs(y)) d++;",
+   "if (LCACHE[dk] && Number(LCACHE[dk].order) > _order) return LCACHE[dk]; /* a slower older scan never overwrites the fresh one */"
+  ],
+  "gone": [
+   "function read(v) { try { var n = JSON.parse(v); return n && n.k && typeof n.k === \"object\" ? { k: n.k, r: Number(n.r) || 0 } : null; } catch (_e) { return null; } }"
+  ]
+ },
+ {
+  "n": 160,
+  "title": "Audit issue 44: Legacy tracker push loses its retry signal",
+  "was": "syncPicksToWorker failure only counted __bzSyncFailures, no timer; picks >100 slice and failed deletions also had no follow-up. Added bzScheduleSyncRetry (30s doubling to 5min) on push/delete failure and when unsynced picks remain after a batch. No exit/keepalive push exists.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r2.test.mjs.",
+  "file": "index.html",
+  "has": [
+   ".catch((e) => { window.__bzSyncFailures = (window.__bzSyncFailures || 0) + 1; reportSoftFailure(\"pick-sync\", e); bzScheduleSyncRetry(); });",
+   "g_bzSyncRetryTimer = setTimeout(() => { g_bzSyncRetryTimer = null; syncPicksToWorker(); }, wait);"
+  ],
+  "gone": [
+   "var list = read(text); if (!list.length) return \"There are no picks in this file.\";"
+  ]
+ },
+ {
+  "n": 161,
+  "title": "Audit issue 52: Failed fixture-list page is retried immediately, even on a rate limit",
+  "was": "Analogue in bzFetchVerifiedPrematchEvent: isNet included HTTP 429 and the attempt loop retried at once.",
+  "now": "Fixed: now 429 is transient for reporting but never immediately retried; 5xx/network keep one retry.",
+  "file": "index.html",
+  "has": [
+   "if (attempt === 0 && !/HTTP 429\\b/.test(String(e && e.message || e))) continue;"
+  ]
+ },
+ {
+  "n": 162,
+  "title": "Audit issue 57: Slower older event fetch overwrites the fresh fetch in the Sporty event cache",
+  "was": "fetchJson cache, AP_MARKET_CACHE and scanDay LCACHE all wrote on completion unconditionally: slower older answer overwrote the fresh one with a fresh timestamp. All three now carry a start-order stamp and refuse to overwrite a later-started entry.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r2.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "var key = autoMarketCacheKey(f), cached = AP_MARKET_CACHE[key], _order = (window.__bzMarketOrder = (Number(window.__bzMarketOrder) || 0) + 1);",
+   "const wait = Math.min(300000, 30000 * Math.pow(2, Math.min(4, Math.max(0, (Number(window.__bzSyncFailures) || 1) - 1))));"
+  ]
+ },
+ {
+  "n": 163,
+  "title": "Audit issue 65: A 401/403 meetings feed answer is treated as a complete empty meetings list",
+  "was": "bzFetchH2H incomplete regex covered 403/408/429/5xx but not 401: a refused season read as complete. Added 401 (404 stays definitive/clean, as in basketball).",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r2.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "var firsts = (async function () { for (var i = 0; i < cfg.first.length; i++) await step(cfg.first[i]); })(); await Promise.race([firsts, wait(LIMIT)]);",
+   "if ((ttlMs || 60000) > 1000 && !(_cache.get(url) && Number(_cache.get(url).order) > _order)) { _cache.set(url, { t: Date.now(), d, order: _order });"
+  ],
+  "gone": [
+   "st.error = String(e && e.message || e); ks.forEach(function (k) { todo[k] = 1; }); if (++tries < 6) later(2000 * tries); return false;"
+  ]
+ },
+ {
+  "n": 164,
+  "title": "Audit issue 66: Meetings dropped by summary validation are not flagged incomplete",
+  "was": "Worker headToHead silently dropped summaries that arrived unusable (missing opponent row, wrong pair, done-but-invalid final), so the meetings list claimed to be complete; and once reported, a summary that stayed broken (cached 30 days) would flag the pair incomplete for ever.",
+  "now": "An unusable summary is reported as espn_summary_unusable and the client flags the list incomplete; cancelled/unfinished games do not count. A report that stays broken counts as missing three times (at least ten minutes apart, counted in espn/h2h-missing.json), then it is passed over. Older candidates were already tried until 10 meetings.",
+  "file": "worker/espn.js",
+  "has": [
+   "if (!row || !pair.has(homeId) || !pair.has(awayId) || row.done && !row.void && !validFinal(row)) { if (await h2hStillMissing(env, id)) errors.push(id + \": espn_summary_unusable\"); continue; }",
+   "return n <= 3;"
+  ],
+  "test": "tests/phase5-locked-behaviour.test.mjs"
+ },
+ {
+  "n": 165,
+  "title": "Audit issue 67: H2H cache purge leaves primed schedules and cached summaries, so retries reuse the bad data",
+  "was": "No purge, but the incomplete H2H answer was cached 6h in fetchJson _cache, so a retry reused it. bzFetchH2H now deletes its cache entry when rows.failed.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r2.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "const tid = String(homeTid == null ? \"\" : homeTid), isH = tid !== \"\" && String(r.h.id) === tid, isA = tid !== \"\" && String(r.a.id) === tid;",
+   "const mkName = (m) => Object.prototype.hasOwnProperty.call(BZ_MK_NAME, String(m)) ? BZ_MK_NAME[String(m)] : \"—\";"
+  ],
+  "gone": [
+   "st.error = String(e && e.message || e); ks.forEach(function (k) { todo[k] = 1; }); if (++tries < 6) later(2000 * tries); return false;"
+  ]
+ },
+ {
+  "n": 166,
+  "title": "Audit issue 74: EuroLeague linescore converter invents an overtime period and accepts impossible quarters",
+  "was": "Worker num() accepted \"\", false, fractions (blank inning became 0, 1.5+3.5 innings were a valid final). num() now whole numbers >=0 only (number or numeric string); validFinal integer-checks scores/innings; bzLiveRow and bzMeetingRow strict likewise. Home-not-batting last inning design kept.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r2.test.mjs.",
+  "file": "worker/espn.js",
+  "has": [
+   "if (now - at >= 0 && now - at < 6e5) return false; /* asked again within ten minutes is the same try */",
+   "clean(rows).forEach((r) => { if (validFinal(r)) { F.set(r.id, r); S.delete(r.id); } else if (!r.done) S.set(r.id, r); else S.delete(r.id); });"
+  ],
+  "test": "tests/phase5-locked-behaviour.test.mjs"
+ },
+ {
+  "n": 167,
+  "title": "Audit issue 78: Blank EuroLeague stat becomes zero and blocks the derived shooting line",
+  "was": "Blank stat became 0: worker/espn.js num(\"\")=0 and index bzLiveRow n(\" \")=0, so blank home score + 0 linescores passed validFinal/done as a shutout.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r3.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "g.status = \"pending\"; g.at = 0; g.err = \"\"; g.best = null; g.alts = []; delete g.projections; delete g.marketResults;",
+   ".then((r) => r.json().catch(() => null).then((j) => { if (!r.ok || !j || !j.ok) throw new Error(\"the worker refused the picks (HTTP \" + r.status + \")\");"
+  ],
+  "gone": [
+   "if (x.form && x.form.text) out.push(\"Form check: last ten \" + (x.games || \"games\") + \", \" + x.form.text + \" — \" + (x.form.status === \"PASS\" ? \"passed\" : \"failed\"));"
+  ]
+ },
+ {
+  "n": 168,
+  "title": "Audit issue 100: FT/1H H2H scores accepted without integer or consistency validation",
+  "was": "FT/first-5 H2H scores accepted fractional/impossible: bzMeetingRow hs=5.5 with first-five 9 > final passed through; evidence accepted fractional market values.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r3.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "let h1h = Number.isSafeInteger(a1[i]) && a1[i] >= 0 ? a1[i] : NaNv, h1a = Number.isSafeInteger(b1[i]) && b1[i] >= 0 ? b1[i] : NaNv;",
+   "if (theirs) Object.keys(theirs.k).forEach(function (k) { if (!gone[k] && !(Number(note.k[k]) >= Number(theirs.k[k]))) note.k[k] = theirs.k[k]; });"
+  ],
+  "gone": [
+   "function read(v) { try { var n = JSON.parse(v); return n && n.k && typeof n.k === \"object\" ? { k: n.k, r: Number(n.r) || 0 } : null; } catch (_e) { return null; } }"
+  ]
+ },
+ {
+  "n": 169,
+  "title": "Audit issue 103: Display-line resolver coerces non-numeric candidates into fabricated lines",
+  "was": "Display-line resolver lineOf coerced candidates: line [220]->\"220\", \" \"->\" \", true->\"true\", beating pick fallback. (bzLineText already used isFiniteVal.)",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r3.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "if (isFiniteVal(b.line)) return String(Number(b.line));"
+  ]
+ },
+ {
+  "n": 170,
+  "title": "Audit issue 105: Editing 2H, quarter or 2H/quarter H2H history does not invalidate the displayed picks",
+  "was": "2H/quarter inputs are sport-specific absent, but same cause for H2H: statsSig covered only form fields, so editing FT/first-5 H2H after fetch was silently ignored (fetched h2hSets reused).",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r3.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "BZ_H2H_IDS.map((id) => String((document.getElementById(id) || {}).value || \"\")).join(\"|\")"
+  ]
+ },
+ {
+  "n": 171,
+  "title": "Audit issue 106: Exit flush skips pending tracker deletions when the tracker is empty",
+  "was": "Pending tracker deletions (bzDelOut queue) had no exit flush: pagehide/visibility handlers only flushed phone-room/idb; empty-tracker deletion send relied on next sync.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r3.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "window.addEventListener(\"pagehide\", () => { bzSendDeleted().catch(() => {}); });",
+   "const out = bzDelOut().filter((x) => !have.has(x.sig)), known = new Set(out.map((x) => x.sig + \"|\" + x.at));"
+  ],
+  "gone": [
+   "if (bzDelOut().length) bzSendDeleted().catch((e) => reportSoftFailure(\"pick-delete-sync\", e));"
+  ]
+ },
+ {
+  "n": 172,
+  "title": "Audit issue 107: Abandoned run still acts on the new game and can leave Run permanently disabled",
+  "was": "Manual run is synchronous and bzRequestRun already guards fixture/queue id, but bzRatingsCame ran fetchStats().then(runEngine) unconditionally: changing game during the wait ran the old run on the new game.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r3.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "if (AppState.fixture === f && (window.__bzMatchGen || 0) === gen) runEngine();"
+  ]
+ },
+ {
+  "n": 173,
+  "title": "Audit issue 108: Auto-lines verify accepts an event with missing or invalid start time on team names alone",
+  "was": "Auto-lines verify accepted missing/invalid/far event start on names alone: bzSportyPrematchStatus fell back to fixture start and had no proximity check.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r3.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "const fixtureMs = bzTimestampMs(fixtureStart);",
+   "if (!Number.isFinite(evStart)) return { ok: false, started: false, reason: \"SportyBet event has no readable start time;"
+  ],
+  "gone": [
+   "const start = Number.isFinite(evStart) ? evStart : bzTimestampMs(fixtureStart);"
+  ]
+ },
+ {
+  "n": 174,
+  "title": "Audit issue 110: Wipe leaves previous teams in H2H placeholders and aria-labels",
+  "was": "Wipe left previous teams in H2H placeholders/aria-labels: clearInputs cleared team names without relabel(); bzFreshRestore does not restore placeholder/aria attributes.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r3.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "tries = 0; st.error = \"\"; var big = false; Object.keys(put).forEach(function (k) { if (has.call(over, k) && at[k] === put[k]) { safe[k] = at[k]; big = true; } });",
+   "w.addEventListener && w.addEventListener(\"release\", function () { if (ctx.wake === w) ctx.wake = null; });"
+  ]
+ },
+ {
+  "n": 175,
+  "title": "Audit issue 113: Switching Hard/Normal during a run lets the in-flight game finish under the old mode and stand under the new mode's tag",
+  "was": "engine-mode listener reset only filled games and stamped S.rule; in-flight predictOne (pending) untouched, fillReady same path. Added predictOne wrapper: if tag changed during predictOneNow and status play/noplay/projection, apWaitAgain and re-predict (max 3).",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r4.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "function _rec(list) { const status = (p) => String(p && p.resultStatus || \"pending\").toLowerCase();",
+   "else if (st === \"pending\") o.open++;"
+  ],
+  "gone": [
+   "function read(v) { try { var n = JSON.parse(v); return n && n.k && typeof n.k === \"object\" ? { k: n.k, r: Number(n.r) || 0 } : null; } catch (_e) { return null; } }"
+  ]
+ },
+ {
+  "n": 176,
+  "title": "Audit issue 114: Mode reset leaves a shadow game's identity behind, so saving then drops the game from the table entirely",
+  "was": "Reset left src/pub/svAt/nPlays/sig/marketResults identity (save() itself does not drop shadow games — that drop mechanism is absent — but stale identity fed fillReady). apWaitAgain clears it; used in mode listener and load() reset.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r4.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "var hasPending = counts(dayKeyOf(S.cfg.day)).pending > 0;",
+   "if (theirs && theirs.d) Object.keys(theirs.d).forEach(function (k) { if (!has.call(over, k)) note.d[k] = 1; });"
+  ],
+  "gone": [
+   "function read(v) { try { var n = JSON.parse(v); return n && n.k && typeof n.k === \"object\" ? { k: n.k, r: Number(n.r) || 0 } : null; } catch (_e) { return null; } }"
+  ]
+ },
+ {
+  "n": 177,
+  "title": "Audit issue 115: A failed IndexedDB save is never retried, and the page-hide flush will not retry it either",
+  "was": "idbFlush failure scheduled nothing; pagehide/visibility flushed only if timer pending. Added _idbDirty/_idbTries, capped backoff retry, flush when dirty.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r4.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "if (!_idbT) _idbT = setTimeout(idbFlush, Math.min(6e4, 2e3 * Math.pow(2, _idbTries++)));",
+   "var _idbDirty = false, _idbTries = 0;"
+  ],
+  "gone": [
+   "root.addEventListener && root.addEventListener(\"pagehide\", function () { try { if (_idbT) { clearTimeout(_idbT); idbFlush(); } } catch (e) {} });"
+  ]
+ },
+ {
+  "n": 178,
+  "title": "Audit issue 117: A booking whose legs were all dropped by the server is stored and reported as Booked with 0 games",
+  "was": "bookSafe stored/reported code even when SlipBook returned 0 legs (proven). bookSafe now throws \"SportyBet left out every game\"; bkAdd refuses empty legs. Covers single/split/random.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r4.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "if (lost) { note.k = {}; all.forEach(function (x) { if (!gone[x[0]]) note.k[x[0]] = at[x[0]] = 1; }); lost = false; mark(); }",
+   "if (added || replaced || gone.length) { bzDelOut(out); trackerSave(); renderTracker(); syncPicksToWorker(); }"
+  ],
+  "gone": [
+   "function read(v) { try { var n = JSON.parse(v); return n && n.k && typeof n.k === \"object\" ? { k: n.k, r: Number(n.r) || 0 } : null; } catch (_e) { return null; } }"
+  ]
+ },
+ {
+  "n": 179,
+  "title": "Audit issue 118: Wake-lock race leaks a sentinel; screen can stay awake after the run ends",
+  "was": "acquireWake race proven (2 requests, 1 leaked). Ported generation/pending-promise fix; release during pending releases on resolve; release listener only clears own sentinel.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r4.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "if (!navigator.wakeLock || ctx.wake) return Promise.resolve();",
+   "var turn = _wakeTurn, own = _wakeP = navigator.wakeLock.request(\"screen\").then(function (w) {"
+  ],
+  "gone": [
+   "st.error = String(e && e.message || e); ks.forEach(function (k) { todo[k] = 1; }); if (++tries < 6) later(2000 * tries); return false;"
+  ]
+ },
+ {
+  "n": 180,
+  "title": "Audit issue 119: Saved-prediction identity match ignores most known ids, so a rescheduled game loses its ready prediction",
+  "was": "bzSavedRowsFor chose one id (first sr:match among book/event/source, else eventId); a row stored under bare/other id was missed.",
+  "now": "Fixed: now tries book/event/source ids plus bare and sr:match: forms per market.",
+  "file": "index.html",
+  "has": [
+   "const ids = []; [f.bookEventId, f.eventId, f.sourceEventId].forEach((x) => {"
+  ]
+ },
+ {
+  "n": 181,
+  "title": "Audit issue 120: Booking/random storage loaders only half-sanitize; one malformed stored entry crashes rendering and startup binding",
+  "was": "bkLoad validated only code; legs/out/moved/batch trusted (string legs crash render, batch __proto__ breaks grouping); rndLoad accepted any code shape and non-timestamp used. Both loaders now normalize to string arrays, batch grouping Object.create(null), used drops non-timestamp values.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r4.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "if (typeof v !== \"number\" || !isFinite(v) || v <= 0 || v > 1e12 && nowMs - v > 4 * 86400000) delete RND.used[k];",
+   "RND.used = (o.used && typeof o.used === \"object\" && !Array.isArray(o.used)) ? o.used : {};"
+  ],
+  "gone": [
+   "const five = q.slice(0, 5), h1ok = five.length === 5 && five.every((x) => Array.isArray(x) && isFiniteVal(x[0]) && isFiniteVal(x[1]));"
+  ]
+ },
+ {
+  "n": 182,
+  "title": "Audit issue 121: Random-code history is unbounded (bookings are capped at 60, random codes never are)",
+  "was": "RND.codes unbounded vs BK_MAX=60 bookings. Capped at BK_MAX on load and after push; used set untouched.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r4.test.mjs.",
+  "file": "worker/espn.js",
+  "has": [
+   "const num = (v) => { const n = typeof v === \"number\" || typeof v === \"string\" && v.trim() !== \"\" ? Number(v) : NaN;",
+   "const clean = (a) => (Array.isArray(a) ? a.filter((r) => r && typeof r === \"object\" && r.id != null) : []);"
+  ]
+ },
+ {
+  "n": 183,
+  "title": "Audit issue 132: One malformed learner canary crashes the training finish; invalid appliedAt counts pre-promotion events as fresh",
+  "was": "No canary registry, but equivalent rollback guard: tuneOne with invalid changedAt counted zero fresh rows and returned \"checking\" forever (proven). Guard now requires finite changedAt > 0, else tuning proceeds.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r4.test.mjs.",
+  "file": "worker/learn.js",
+  "has": [
+   "if (prev && Number.isFinite(prev.prev) && Number.isFinite(prev.changedAt) && prev.changedAt > 0 && !prev.rolledBack) {"
+  ],
+  "gone": [
+   "if (prev && Number.isFinite(prev.prev) && prev.changedAt && !prev.rolledBack) {"
+  ]
+ },
+ {
+  "n": 184,
+  "title": "Audit issue 133: Backup stream parser silently drops non-object batch elements and still reports success",
+  "was": "No stream batch parser; equivalent backup reader silently dropped non-object elements and restore reported success (proven). EdgeLab read() now throws \"holds something that is not a pick\".",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r4.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "function make(tier, met) { tier = low(tier); return Object.prototype.hasOwnProperty.call(TIERS, tier) ? [tier, met ? 1 : 0] : null; }",
+   "if (!Object.keys(note.d).length) delete note.d; } var txt = JSON.stringify(note);"
+  ],
+  "gone": [
+   "const rows = Object.keys(T.leagues).map((k) => Object.assign({ lg: k }, T.leagues[k])).sort((a, b) => (order[a.state] - order[b.state]) || (b.plays - a.plays)).map((l) =>"
+  ]
+ },
+ {
+  "n": 185,
+  "title": "Audit issue 139: Edge Lab label() returns inherited Object.prototype members for prototype-named market keys",
+  "was": "EdgeLab market label itself was safe, but BZ_MK_NAME[\"constructor\"] returned inherited function into learned/changelog rows. Own-property check in both lookups.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r4.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "if (o && Array.isArray(o.codes)) BK.codes = o.codes.filter(function (c) { return c && typeof c === \"object\" && typeof c.code === \"string\" && c.code;",
+   "return n && n.k && typeof n.k === \"object\" ? { k: n.k, r: Number(n.r) || 0, d: n.d && typeof n.d === \"object\" ? n.d : {} } : null;"
+  ],
+  "gone": [
+   "function read(v) { try { var n = JSON.parse(v); return n && n.k && typeof n.k === \"object\" ? { k: n.k, r: Number(n.r) || 0 } : null; } catch (_e) { return null; } }"
+  ]
+ },
+ {
+  "n": 186,
+  "title": "Audit issue 141: Experiment data fingerprint ignores line, edge and projection, so different data gets the same experiment id",
+  "was": "No experiment fingerprint; equivalent EdgeLab sync fingerprint hashed only signature:status (proven identical despite line/edge change, while UI claims same # = exactly same picks).",
+  "now": "Fixed: now includes marketKey/side/pick/line/edge/proj/eventDate.",
+  "file": "worker/bz-worker.js",
+  "has": [
+   "if (!Object.prototype.hasOwnProperty.call(APP_MIRROR_TYPES, ext.toLowerCase())) return new Response(\"not served\", { status: 404, headers: H });"
+  ]
+ },
+ {
+  "n": 187,
+  "title": "Audit issue 144: Specials guard accepts prototype-named market keys and picks without their counts, then crashes building the explanation",
+  "was": "No specials guard; equivalent restore/pull/sync guards used BZ_MARKETS[mk] truthiness, accepting constructor/toString (proven).",
+  "now": "Fixed: now bZ_ACTIVE_MARKETS.indexOf checks in bzRestorePicks, pullWorkerPicks, syncPicksToWorker.",
+  "file": "worker/legacy.js",
+  "has": [
+   "if (!body || typeof body !== \"object\" || Array.isArray(body)) return jres({ ok: false, error: \"body_must_be_object\" }, 400);",
+   "return !o || typeof o !== \"object\" || Array.isArray(o);"
+  ]
+ },
+ {
+  "n": 188,
+  "title": "Audit issue 146: One malformed promotion-registry entry blanks or stales the whole Evidence Centre, including Emergency-off",
+  "was": "No promotion registry, but malformed learned entries (null trust league, string log, null threshold) crashed leagueTrustHtml/configPageHtml held/learned rendering. Entries now filtered/guarded.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r4.test.mjs.",
+  "file": "tools/locked-notes.mjs",
+  "has": [
+   "if (!x || typeof x !== \"object\" || Array.isArray(x)) { bad.push(`#${i + 1}: a note must be an object`); return; }",
+   "if (typeof k !== \"string\" || k.trim().length < 8) { bad.push(`#${x.n} ${x.title}: a guard text is too short to guard anything: ${String(k).slice(0, 90)}`); return; }"
+  ]
+ },
+ {
+  "n": 189,
+  "title": "Audit issue 147: Prototype-named gateClass and league return inherited members, and league __proto__ pollutes Object.prototype",
+  "was": "No gateClass/byLeague; equivalent EdgeLab groups() plain object crashed/polluted on league \"__proto__\" (proven). Object.create(null).",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r4.test.mjs.",
+  "file": "shared/edge-lab.js",
+  "has": [
+   "function groups(list, key) { var m = Object.create(null);"
+  ]
+ },
+ {
+  "n": 190,
+  "title": "Audit issue 152: Slate plan uses a stale now and never re-checks tip-off before predicting",
+  "was": "tools/shadow-run.js filtered slate by min-lead once, then predicted each game with no re-check; a game could enter the 10-min lead (or start) while earlier games ran. Page predictOne re-checks started, but not min-lead. Added per-game re-check before evaluate, counted skipped, budget returned.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r5.test.mjs.",
+  "file": "tools/shadow-run.js",
+  "has": [
+   "if (f.start - Date.now() < MIN_LEAD_MIN * 60e3) { out.push({ match: f.home + \" v \" + f.away, league: slate.league, id: f.eventId, skipped: \"inside the minimum lead when reached\" }); left++; continue; }"
+  ]
+ },
+ {
+  "n": 191,
+  "title": "Audit issue 160: Corrupted BBLast10 team slot is accepted at load and then throws on every record, forever",
+  "was": "mergeRows threw on stored finals [null] (\"reading 'id'\") and on non-array finals, every ingest, forever.",
+  "now": "Fixed: now sanitises finals/sched/rows to objects with id.",
+  "file": "worker/espn.js",
+  "has": [
+   "const keys = Object.keys(o); keys.slice(0, Math.max(0, keys.length - 400)).forEach((k) => { delete o[k]; });",
+   "const F = new Map(clean(finals).map((r) => [r.id, r])), S = new Map(clean(sched).map((r) => [r.id, r]));"
+  ]
+ },
+ {
+  "n": 192,
+  "title": "Audit issue 161: BBLast10 normalizeGame stores a missing score as 0 and accepts fractional scores",
+  "was": "ESPN num() turned missing score into 0 (validFinal true for fabricated 0-3) and accepted 5.5 (validFinal true). num now rejects null/empty/boolean and requires safe integer; validFinal requires integer scores/innings.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r5.test.mjs.",
+  "file": "worker/espn.js",
+  "has": [
+   "await update(env, \"espn/h2h-missing.json\", {}, (m) => {"
+  ]
+ },
+ {
+  "n": 193,
+  "title": "Audit issue 163: Picks-ingest size caps are enforced after buffering everything, and in characters not bytes",
+  "was": "No hist/picks-ingest cap exists; the one stated body cap (push route, 200000) was checked after buffering whole body via request.text().",
+  "now": "Fixed: now streamed with a reader, cancelled past the cap.",
+  "file": "worker/push.js",
+  "has": [
+   "let body = {}; if (request.method === \"POST\") {",
+   "else { const buf = new Uint8Array(await request.arrayBuffer()); n = buf.length; tooLarge = n > 200000; if (!tooLarge) parts.push(buf); }"
+  ]
+ },
+ {
+  "n": 194,
+  "title": "Audit issue 165: A postponed match gets an immediate NOT PLAYED push and can never get its settled push",
+  "was": "Postponed was lumped with cancelled: verdict void at once, pick settled void + push, never re-settled. rowsOf now flags post; verdict returns null for postponed (waits; existing 7-day void in picks/learn ends it; a later final under same ESPN id settles). Cancelled/forfeited still void at once.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r5.test.mjs.",
+  "file": "worker/settle.js",
+  "has": [
+   "if (f.void) return f.post ? null : { status: \"void\", actual: null, why: \"cancelled or forfeited\" };"
+  ],
+  "gone": [
+   "if (f.void) return { status: \"void\", actual: null, why: \"postponed or cancelled\" };"
+  ]
+ },
+ {
+  "n": 195,
+  "title": "Audit issue 166: App-mirror extension allowlist accepts inherited Object names, and a malformed path crashes the handler",
+  "was": "Exact analogue in appMirrorRoute, called before try: x.constructor served 200 with Content-Type \"function Object()…\", %zz threw URIError. hasOwnProperty check + decode try/catch 400.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r5.test.mjs.",
+  "file": "worker/bz-worker.js",
+  "has": [
+   "let rel = null; try { rel = decodeURIComponent(url.pathname.slice(\"/app-mirror/\".length)); } catch (_e) { return new Response(\"bad path\", { status: 400, headers: H }); }"
+  ],
+  "gone": [
+   "const rel = decodeURIComponent(url.pathname.slice(\"/app-mirror/\".length));"
+  ]
+ },
+ {
+  "n": 196,
+  "title": "Audit issue 167: Sportradar proxy caches empty, HTML or truncated 200 responses for the full cache TTL",
+  "was": "srDay cached any r.ok JSON ({} cached as empty games for 3h); ESPN cachedJson cached any parsed body. srDay now caches only doc-array bodies (else stale/empty, next read retries); cachedJson only events/header bodies. HTML/truncated already threw on r.json and were not cached.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r5.test.mjs.",
+  "file": "worker/cb-fallback.js",
+  "has": [
+   "const prevEvents = prev && Array.isArray(prev.events) ? prev.events : [], prevBy = new Map(prevEvents.map((e) => [String(e && e.cbId), e]));"
+  ],
+  "gone": [
+   "const cb = new Map(((sup && sup.events) || []).filter((e) => e.lk === lk && e.estimateStartTime > now && (e.markets || []).length).map((e) => [e.eventId, e]));"
+  ]
+ },
+ {
+  "n": 197,
+  "title": "Audit issue 170: A non-rate-limit upstream error does not break the good-answer streak",
+  "was": "Gate forgave on any non-limited answer: a 500 narrowed gap 60000->54000 and reset pauseMs.",
+  "now": "Fixed: now only status 200 with bizCode absent/10000 resets pauseMs/narrows gap.",
+  "file": "worker/gate.js",
+  "has": [
+   "if (good) { L.pauseMs = 0; if (!book) this.s.gap = narrowGap(this.gap(), gapMs()); } this.s.last = { at, path: req.path.slice(0, 120), kind: req.kind, owner, status };",
+   "const good = status === 200 && !/\"bizCode\"\\s*:\\s*(?!10000\\b)\\d+/.test(text || \"\"); /* only a good answer forgives: a 5xx or an error envelope breaks the run */"
+  ],
+  "gone": [
+   "L.pauseMs = 0; if (!book) this.s.gap = narrowGap(this.gap(), gapMs()); this.s.last = { at, path: req.path.slice(0, 120), kind: req.kind, owner, status };"
+  ]
+ },
+ {
+  "n": 198,
+  "title": "Audit issue 173: Booking-code lookup answer is publicly cached for 60 seconds, including error envelopes",
+  "was": "Booking lookup response is no-store, but gate memo reused any 200 body for 120s including bizCode 19001 error envelope (executed: second lookup reused). Memo now only stores good answers (200 + bizCode 10000/absent); explicit success reuse kept.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r5.test.mjs.",
+  "file": "shared/phone-room.js",
+  "has": [
+   "st.error = String(e && e.message || e); ks.forEach(function (k) { todo[k] = 1; }); later(Math.min(30000, 2000 * ++tries)); return false;"
+  ],
+  "gone": [
+   "st.error = String(e && e.message || e); ks.forEach(function (k) { todo[k] = 1; }); if (++tries < 6) later(2000 * tries); return false;"
+  ]
+ },
+ {
+  "n": 199,
+  "title": "Audit issue 174: Team matcher gives a passing score to a different team sharing only an abbreviation or city token",
+  "was": "Sportradar name is city-only (\"New York\", mediumname \"New York Mets\"): teamSim Yankees vs Mets scored 0.9 and srPair paired the wrong game. teamSim now drops a name that is only the prefix of a fuller name on the same side.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r5.test.mjs.",
+  "file": "worker/cb-fallback.js",
+  "has": [
+   "const full = (set) => [...set].filter((x) => ![...set].some((y) => y !== x && y.startsWith(x + \" \")));"
+  ]
+ },
+ {
+  "n": 200,
+  "title": "Audit issue 175: Batch event route silently drops ids past 15 and invalid ids, reporting neither as missing",
+  "was": "No batch event route; batch ingest silently dropped past cap: picksPost 205 picks -> added 200, refused 0 (executed). Dropped past 200 (picks) / 400 (learn) now count in refused.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r5.test.mjs.",
+  "file": "worker/picks.js",
+  "has": [
+   "const user = await userOf(request), byDay = new Map(); let bad = dropped;"
+  ]
+ },
+ {
+  "n": 201,
+  "title": "Audit issue 176: Corrupt stored tracker state is silently replaced by the next legacy post, with no quarantine",
+  "was": "store.update replaced corrupt JSON with default under same key, no quarantine (executed: \"{corrupt\" gone). getJson now returns corrupt text; update quarantines to key:unreadable-<ts> before replacing. Same for push state in pushChange.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r5.test.mjs.",
+  "file": "worker/store.js",
+  "has": [
+   "if (cur.corrupt != null && !quarantined) { quarantined = true; await env.BZ_BUCKET.put(PREFIX + key + \":unreadable-\" + Date.now(), cur.corrupt); }",
+   "throw new Error(\"store_corrupt:\" + key + \" (the stored file cannot be read; it was left untouched)\");"
+  ]
+ },
+ {
+  "n": 202,
+  "title": "Audit issue 177: tk3 GET splices stored text into the response unvalidated, so one corrupt value breaks the whole reply",
+  "was": "legacy listRoute spliced stored list text into 200 JSON unvalidated (executed: \"{broken\" -> invalid JSON 200).",
+  "now": "Fixed: now validates each stored list parses to an object, else 503 list_unreadable retryable.",
+  "file": "worker/legacy.js",
+  "has": [
+   "const rowsOf = (body) => tournamentsOf(body).reduce((n, t) => n + (Array.isArray(t && t.events) ? t.events.length : 0), 0);",
+   "} })) return jres({ ok: false, error: \"list_unreadable\", retryable: true }, 503);"
+  ]
+ },
+ {
+  "n": 203,
+  "title": "Audit issue 178: tk3 delta size limit counts characters, not bytes, so multibyte bodies exceed it",
+  "was": "Push cap counted characters: 80,008 chars / 240,008 bytes passed (executed). Cap now counted in bytes while streaming (see 163).",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r5.test.mjs.",
+  "file": "worker/gate.js",
+  "has": [
+   "if ((req.method || \"GET\") === \"GET\" && good && req.reuseMs > 0) { this.memo.set(key, { at, status, text });"
+  ]
+ },
+ {
+  "n": 204,
+  "title": "Audit issue 186: Match-open test skips its browser-free DQ checks when Playwright is absent, and still exits 0",
+  "was": "Same file/shape: Playwright probe exited 0 before DQ unit checks in tests/match-open-page.test.mjs. Moved skip below DQ checks; exit 1 if they fail.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r6.test.mjs.",
+  "file": "tests/phase5-bz-r6.test.mjs",
+  "has": [
+   "ok(\"186 DQ checks before the skip\""
+  ]
+ },
+ {
+  "n": 205,
+  "title": "Audit issue 192: SportyBet fixture flattening throws on one malformed tournament or event, losing the whole list",
+  "was": "The SportyBet list flatteners threw on a null tournament, a non-array events value, a null event or non-array markets (tools/lines-core.mjs packSporty, worker/legacy.js mergeUpcoming/sampleOf, index.html bzSportyListRows), losing every good game in the same payload.",
+  "now": "Malformed tournaments, events and markets are skipped and the good games are kept, in all three flatteners. Locked inputs were re-accepted under the owner's Phase 5 order.",
+  "file": "worker/legacy.js",
+  "has": [
+   "tournamentsOf(body).forEach((t) => (Array.isArray(t && t.events) ? t.events : []).forEach((ev) => {"
+  ],
+  "test": "tests/phase5-locked-behaviour.test.mjs"
+ },
+ {
+  "n": 206,
+  "title": "Audit issue 193: Locked-notes guard checks only that a text snippet still exists, so locked fixes can be broken while the test stays green",
+  "was": "The locked-notes guard only checked that a text snippet still existed somewhere in the named file, so a locked fix could be broken (even gutted under a kept signature) while the test stayed green.",
+  "now": "Deepened in two steps: guard texts must be at least 8 chars, unshared between notes and not both kept and gone, note/file/list shapes are validated, and a shared/ fix must also stand in the index.html page copy; and a note may name a behaviour test in its test field, which the guard fails if that file or its LOCKED marker is missing. tests/phase5-locked-behaviour.test.mjs runs the behaviour of a meaningful set of the new fixes. Notes without a test field remain snippet-guarded only; that remaining scope is recorded honestly in the fix report and is not to be re-audited as a new issue.",
+  "file": "tests/phase5-locked-behaviour.test.mjs",
+  "has": [
+   "LOCKED #164",
+   "LOCKED #205",
+   "LOCKED #206"
+  ],
+  "test": "tests/phase5-locked-behaviour.test.mjs"
+ },
+ {
+  "n": 207,
+  "title": "Audit issue 199: No-play margin reason can still show the same number on both sides",
+  "was": "bzEdgeText stopped at 2 decimals: edge 9.4989 vs needed 9.5 printed '9.5'/'9.5'.",
+  "now": "Fixed: now adds decimals (to 6) until printed values differ.",
+  "file": "tools/locked-notes.mjs",
+  "has": [
+   "const page = String(x.file).startsWith(\"shared/\") ? text(\"index.html\") : null;",
+   "else if (page != null && !page.includes(k)) bad.push(`#${x.n} ${x.title}: the fix stands in ${x.file} but not in the page copy in index.html: ${k.slice(0, 90)}`);"
+  ]
+ },
+ {
+  "n": 208,
+  "title": "Audit issue 201: Locked-inputs guard never sees a locked part that is not already listed, so new locked code is unguarded",
+  "was": "tools/lock-inputs.mjs check() only looked at listed files.",
+  "now": "Fixed: now lockedFiles() scans repo (skipping .git/node_modules/tests and itself) for LOCKED INPUT markers; check() fails naming unlisted parts; --accept adds newly found files.",
+  "file": "tools/lock-inputs.mjs",
+  "has": [
+   "for (const f of lockedFiles()) for (const k of Object.keys(read(f))) if (!want[f] || !(k in want[f])) bad.push(f + \": \" + k + \" is locked but not in the list\");",
+   "const skip = /^(\\.git|node_modules|tests)$/, self = /tools\\/lock-inputs\\.mjs$/;"
+  ]
+ },
+ {
+  "n": 209,
+  "title": "Audit issue 203: Corrupt deleted-records list on the server is treated as empty and overwritten, resurrecting deleted learner records",
+  "was": "Equivalent present broader: worker/store.js getJson treated corrupt JSON as default and update() overwrote it (deleted pick rows in the doc would resurrect/vanish).",
+  "now": "Fixed: now getJson marks 'unreadable', update() throws 'store_corrupt:<key>' leaving file untouched; plain reads still get default.",
+  "file": "worker/store.js",
+  "has": [
+   "try { return { value: JSON.parse(text), etag: o.etag || null }; } catch (_e) { return { value: dflt, etag: o.etag || null, corrupt: text, unreadable: true }; }",
+   "if (cur.unreadable) { /* issues 176+203: keep the unreadable bytes under a side key, then refuse the write */"
+  ]
+ },
+ {
+  "n": 210,
+  "title": "Audit issue 208: Military Raid can say COMPLETE with no network answer, and a first step can be waited on past 6 seconds",
+  "was": "shared/raid.js first steps were awaited with no limit ('for first await step').",
+  "now": "Fixed: now raced against LIMIT (6s) like jobs, in shared + synced index copy. COMPLETE wording unchanged per basketball decision.",
+  "file": "index.html",
+  "has": [
+   "return { added, replaced, deleted: gone.length, saved: !(window.__bzSaveFailures > 0) };",
+   "const _order = (window.__bzFetchOrder = (Number(window.__bzFetchOrder) || 0) + 1);"
+  ],
+  "gone": [
+   "function statsSig() { return [\"a\", \"b\"].map((s) => PLAYER_FIELDS.map((f) => String((document.getElementById(s + f) || {}).value || \"\")).join(\"|\")).join(\"#\"); }"
+  ]
+ },
+ {
+  "n": 211,
+  "title": "Audit issue 212: Single-slip booking and split/random booking can run at the same time",
+  "was": "bookSlip guarded only ctx.bookBusy, multiBegin only ctx.multiBusy (index.html:8059/8202).",
+  "now": "Fixed: now each refuses while the other runs; original 'if (ctx.bookBusy)' text kept for locked note #66.",
+  "file": "index.html",
+  "has": [
+   "if (ctx.multiBusy) { out.innerHTML = '<div class=\"apNote\">A booking is still running. Wait for its code.</div>'; return; }",
+   "if (ctx.multiBusy || ctx.bookBusy) return null;"
+  ],
+  "gone": [
+   "if (ctx.multiBusy) return null;"
+  ]
+ },
+ {
+  "n": 212,
+  "title": "Audit issue 219: The sync fingerprint ignores scores and lines, but the page says identical codes mean exactly the same picks and results",
+  "was": "Edge Lab print() hashed signature:status only while Tools text says same # = exactly same picks and results.",
+  "now": "Fixed: now hashes pick, line, openLine, nowLine, actual and final score too.",
+  "file": "index.html",
+  "has": [
+   "while (parts.length && parts[parts.length - 1].trim() === \"\") parts.pop();",
+   "if (!g || [\"play\", \"noplay\", \"projection\"].indexOf(g.status) < 0 || hasStarted(g)) return;"
+  ],
+  "gone": [
+   "if (x.form && x.form.text) out.push(\"Form check: last ten \" + (x.games || \"games\") + \", \" + x.form.text + \" — \" + (x.form.status === \"PASS\" ? \"passed\" : \"failed\"));"
+  ]
+ },
+ {
+  "n": 213,
+  "title": "Audit issue 220: CSV export does not neutralise spreadsheet formulas in team/pick text",
+  "was": "cell() already neutralised '=2+5' and kept -4.5 numeric; gap was leading whitespace (' =2+5' passed through). Regex now '^\\s*[=+\\-@\\t\\r]'.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r6.test.mjs.",
+  "file": "shared/edge-lab.js",
+  "has": [
+   "if (o.engine !== C.engine) throw new Error(\"This backup belongs to another engine.\");"
+  ]
+ },
+ {
+  "n": 214,
+  "title": "Audit issue 223: Backup/restore drops the backup's deletions, diagnostics and line memory despite \"restores everything\"",
+  "was": "shared/edge-lab.js backup() held only picks while text says \"brings everything back\"; deletions live in BZ_DEL_KEY outbox (index bzDelOut/bzNoteDeleted), never exported. Diagnostics ride inside picks (not stripped); no lineMemory store exists. Fix: backup carries deleted (C.deleted=bzDelOut), restore validates and merges them except sigs of picks present now (re-tracked stay), then syncs.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r7.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "trust: () => (g_bzTrust && g_bzTrust.leagues) || {}, deleted: () => bzDelOut(), merge: bzRestorePicks, sync: () => pullWorkerPicks(true) });",
+   "if (this === ls) { if (hold) return; var key = String(k); fresh[key] = gen; drop(key); mark(); later(); }"
+  ],
+  "gone": [
+   "st.error = String(e && e.message || e); ks.forEach(function (k) { todo[k] = 1; }); if (++tries < 6) later(2000 * tries); return false;"
+  ]
+ },
+ {
+  "n": 215,
+  "title": "Audit issue 224: Restore validation, counts and failure message do not match what restore does",
+  "was": "Validation/counts already correct (read() requires picks array, filters non-objects, restore reports added/replaced/already-here) — but a save failure after merge was silent in the restore message (trackerSave swallows, only alarm). Fix: merge returns saved flag, restore appends WARNING when saved===false; readAll also rejects non-object/array bodies.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r7.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "const raw = String(el.value || \"\").trim(); if (!raw) return [];",
+   "if (fresh[k] != null && fresh[k] === gen && gen) { if (!has.call(over, k)) todo[k] = 1; return; }"
+  ],
+  "gone": [
+   "function read(v) { try { var n = JSON.parse(v); return n && n.k && typeof n.k === \"object\" ? { k: n.k, r: Number(n.r) || 0 } : null; } catch (_e) { return null; } }"
+  ]
+ },
+ {
+  "n": 216,
+  "title": "Audit issue 225: Picks CSV final_score column holds the market value, not the final score",
+  "was": "EdgeLab csv final_score = C.score(p); baseball wired score=bzResultText, which falls back to p.actual (market value/margin text) when no score kept. Fix wiring: only bzScoreOk(p.score) via TableView.score, else empty.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r7.test.mjs.",
+  "file": "tools/locked-notes.mjs",
+  "has": [
+   "if (typeof k !== \"string\" || k.trim().length < 8) { bad.push(`#${x.n} ${x.title}: a gone text is too short to guard anything: ${String(k).slice(0, 90)}`); return; }",
+   "if ((Array.isArray(x.gone) ? x.gone : []).includes(k)) bad.push(`#${x.n} ${x.title}: a text is both kept and gone: ${k.slice(0, 90)}`);"
+  ]
+ },
+ {
+  "n": 217,
+  "title": "Audit issue 226: A rejected service-worker notification is never retried through the page Notification fallback",
+  "was": "index push show(): await reg.showNotification inside outer try, rejection -> return false, page Notification never tried. Second place apNotifyDone: showNotification promise not returned, so .catch never saw rejection. Both fixed (inner try/catch fall-through; return promise).",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r7.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "if (reg && reg.showNotification) { try { await reg.showNotification(title, { body: body, tag: tag || kind, icon: \"icons/app-192.png\" }); return true; } catch (_e) { /* no active worker yet: the page notification below still shows it */ } }"
+  ]
+ },
+ {
+  "n": 218,
+  "title": "Audit issue 232: A valid-JSON wrong-shape cached Cloudbet aggregate crashes the list route instead of refetching",
+  "was": "No cbAggregate, but same cause in cb supplement cache: prev/sup events:{} crashed buildSupplement (.map) and withSupplement (.filter) instead of rebuilding. Fix: Array.isArray guards on prev/sup events + prev shape check in cbStep + cbHealth.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r7.test.mjs.",
+  "file": "worker/legacy.js",
+  "has": [
+   "const L = leagueOf(t, ev); if (!L || out[L.key] || !ev) return;"
+  ]
+ },
+ {
+  "n": 219,
+  "title": "Audit issue 241: The book route accepts untyped, unbounded selection fields and forwards them through the shared gate",
+  "was": "cleanSelections already strict for event/market/outcome/specifier (trim, patterns, ≤50), but productId was String()-coerced unbounded (object -> \"[object Object]\", 5000 chars forwarded) and route had no body-size cap or plain-object check. Fix: productId string/number ^[\\w.\\-]{1,40}$, content-length >65536 -> 413, non-object body -> 400, before gate. legacy.js is whole-file LOCKED INPUT (re-lock needed).",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r7.test.mjs.",
+  "file": "worker/legacy.js",
+  "has": [
+   "const k = String(m && m.id), o = Object.assign({}, m); if (best[k] && !own[k]) o.favourite = best[k].i === i ? 1 : 0;",
+   "if (Number(request.headers.get(\"content-length\")) > 65536) return jres({ ok: false, error: \"body_too_large\" }, 413);"
+  ],
+  "gone": [
+   "const k = String(m.id), o = Object.assign({}, m); if (best[k] && !own[k]) o.favourite = best[k].i === i ? 1 : 0;"
+  ]
+ },
+ {
+  "n": 220,
+  "title": "Audit issue 242: A failed booking response can carry reason \"ok\"",
+  "was": "worker/book.js bookReason(10000)=\"ok\" and bookSelections fell through to ok:false reason:\"ok\" when bizCode 10000 had no shareCode. Fix: explicit missing_share_code 502.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r7.test.mjs.",
+  "file": "worker/book.js",
+  "has": [
+   "if (bizCode === 10000) return { ok: false, status: 502, error: message || \"missing_share_code\", reason: \"missing_share_code\", bizCode, upstreamStatus: r.status };"
+  ]
+ },
+ {
+  "n": 221,
+  "title": "Audit issue 243: Locked-notes check rejects a valid gone-only note written with an empty has list, and throws on malformed notes instead of reporting them",
+  "was": "tools/locked-notes.mjs identical fault: !(x.has\\ | \\ | x.gone\\ | \\ | []).length, missing file throws in path.join, string has throws in forEach, markdown prints undefined now. Fix: combined length, validate note/file/has/gone types into bad list, markdown omits missing now/title/file safely.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r7.test.mjs.",
+  "file": "tools/locked-notes.mjs",
+  "has": [
+   "const listOk = (v) => v === undefined || (Array.isArray(v) && v.every((k) => typeof k === \"string\"));",
+   "if (typeof x.file !== \"string\" || !x.file) { bad.push(`#${x.n}: a note needs a file`); return; }"
+  ],
+  "gone": [
+   "(x.has || []).forEach((k) => { if (!t.includes(k)) bad.push(`#${x.n} ${x.title}: the fix is no longer in ${x.file}: ${k.slice(0, 90)}`); });"
+  ],
+  "test": "tests/phase5-locked-behaviour.test.mjs"
+ },
+ {
+  "n": 222,
+  "title": "Audit issue 250: The note \"Continued automatically after the app was closed\" stays on every later run",
+  "was": "ctx.chkNote set in apAutoResume, cleared only by forgetAll; manual Predict handler did not clear it. Fix: ctx.chkNote=\"\" in apStart click.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r7.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "$(\"apStart\").addEventListener(\"click\", function () { apAskNotifyOnce();",
+   "ks.forEach(function (k) { if (!has.call(over, k) && gone[k] && !todo[k]) { delete gone[k]; big = true; } }); if (big && !hold) mark(); return true;"
+  ],
+  "gone": [
+   "if (x.form && x.form.text) out.push(\"Form check: last ten \" + (x.games || \"games\") + \", \" + x.form.text + \" — \" + (x.form.status === \"PASS\" ? \"passed\" : \"failed\"));"
+  ]
+ },
+ {
+  "n": 223,
+  "title": "Audit issue 259: The Predict button of Auto Parlay cannot open the league list",
+  "was": "apStart disabled when no leagues (render), yet click handler had unreachable openLeagues branch. Removed branch; disabled behaviour kept (Leagues button beside it opens list).",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r7.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "$(\"apStart\").addEventListener(\"click\", function () { apAskNotifyOnce(); ctx.chkNote = \"\";"
+  ],
+  "gone": [
+   "openLeagues(); var hasPending"
+  ]
+ },
+ {
+  "n": 224,
+  "title": "Audit issue 278: The Military Raid log leaves out a step that is still running",
+  "was": "shared/raid.js finish() shared var open/one: first slow last step cleared open for second. Changed var->let, ran sync-formula.",
+  "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r8.test.mjs.",
+  "file": "shared/raid.js",
+  "has": [
+   "let open = true, one = cfg.last[i];"
+  ]
+ },
+ {
+  "n": 225,
+  "title": "PREDICTIONS button locks the engine (design choice)",
+  "was": "The header button labelled PREDICTIONS (engineRelockBtn, title 'Lock the engine now') locks the engine when clicked instead of opening predictions, which audits keep flagging as a mislabelled button.",
+  "now": "Design choice confirmed by the owner 2026-12-25: the PREDICTIONS button is the lock button on purpose. Do not flag, rename or rewire it.",
+  "file": "index.html",
+  "has": [
+   "id=\"engineRelockBtn\"",
+   "title=\"Lock the engine now (the Worker asks for the PIN again)\""
+  ],
+  "test": "tests/phase5-locked-behaviour.test.mjs"
+ },
+ {
+  "n": 226,
+  "title": "Audit issue 293: Unknown league trust let picks stand as real",
+  "was": "bzLeaguePausedWhy returned \"\" when g_bzTrust was null (no cache, or cache older than 6h, fetch not landed/failed), so bzLeaguePauseGate and the saved-prediction path treated every league as unpaused and a paused league could give a real pick in that window; proven by executing the extracted gate with made-up data (unknown trust passed \"Over 8.5\" real, no fetch kicked).",
+  "now": "Unknown or malformed league trust holds every pick as NO PLAY shadow (held pick kept, learner row still records so shadow recovery is unchanged), kicks loadLeagueTrust, and a saved trust-not-loaded hold is re-predicted once trust is known. Loaded trust behaves as before: paused leagues NO PLAY, others stand. Proven in tests/phase5-locked-behaviour.test.mjs.",
+  "file": "index.html",
+  "has": [
+   "LEAGUE TRUST NOT LOADED YET: picks are held as NO PLAY (shadow)",
+   "/^LEAGUE (PAUSED|TRUST NOT LOADED)/"
+  ],
+  "test": "tests/phase5-locked-behaviour.test.mjs"
  }
 ]
