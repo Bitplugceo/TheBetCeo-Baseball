@@ -73,7 +73,7 @@ ok("52 immediate retry excludes HTTP 429", /attempt === 0 && !\/HTTP 429\\b\/\.t
     bzVerifiedEventFromFixtureSnapshot: () => null,
     bzFetchVerifiedPrematchEvent: () => new Promise((res) => { const n = ++calls; resolvers.push(() => res({ ev: { markets: [] }, bookEventId: "ev" + n, id: "ev" + n })); }),
     bzLinesFromMarkets: () => ({ ft: { line: 8.5, fair: 0.5, overBook: {}, underBook: {} } }),
-    BZ_ACTIVE_MARKETS: ["ft"], AUTO_MARKET_ID: { ft: 258 }, bzAvail: () => ({}), bzMarketLines: () => ({}), pruneAutoMarketCache: () => {},
+    BZ_ACTIVE_MARKETS: ["ft"], BZ_KNOWN_MARKETS: ["ft", "ml"], AUTO_MARKET_ID: { ft: 258 }, bzAvail: () => ({}), bzMarketLines: () => ({}), pruneAutoMarketCache: () => {},
   };
   const autoTotalMarketStatus = await new AsyncFunction(...Object.keys(deps), "async " + grab("autoTotalMarketStatus") + ";return autoTotalMarketStatus;")(...Object.values(deps));
   const slow = autoTotalMarketStatus({ markets: [] }, true);

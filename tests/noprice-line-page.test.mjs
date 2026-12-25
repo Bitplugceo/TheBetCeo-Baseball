@@ -34,7 +34,7 @@ const R = await page.evaluate((markets) => {
   const rows = res.rows.map((p) => ({ mk: p.marketKey, pick: p.pick, line: p.line, mid: p.midLine, priced: Object.keys(p).some((k) => /odds|price|^ev$/i.test(k)), book: p.book && [p.book.marketId, p.book.specifier, p.book.outcomeId].join("|") }));
   return { lines, mx: mx && { line: mx.line }, mid: mid && mid.line, noIds, bookable: bzLineBookable(L5.ft), rows };
 }, markets);
-ok("all six markets get a line from the unpriced Cloudbet answer", ["ft", "h1", "tth", "tta", "hcp", "ml"].every((k) => R.lines[k]), JSON.stringify(R.lines));
+ok("the five markets and the winner chance get a line from the unpriced Cloudbet answer", ["ft", "h1", "tth", "tta", "hcp", "ml"].every((k) => R.lines[k]), JSON.stringify(R.lines));
 ok("Cloudbet's main lines are taken: total 9, first five 4.5, team runs 4.5 / 3.5, winner", R.lines.ft.line === 9 && R.lines.h1.line === 4.5 && R.lines.tth.line === 4.5 && R.lines.tta.line === 3.5 && R.lines.ml.line === 0.5, JSON.stringify(R.lines));
 ok("handicap main line: home -1.5 kept as margin 1.5 (page convention)", R.lines.hcp.line === 1.5);
 ok("a line holds no price field", Object.values(R.lines).every((l) => !l.keys.some((k) => /odds|price|over$|under$/i.test(k))), JSON.stringify(R.lines.ft));
@@ -43,7 +43,7 @@ ok("a line without a price counts as bookable", R.bookable === true);
 ok("an open line wins over lines not opened yet", R.mx && R.mx.line === 8.5, JSON.stringify(R.mx));
 ok("no favourite: the middle listed line", R.mid === 8.5, String(R.mid));
 ok("outcomes without ids: no line (no line = NO PLAY)", R.noIds === null);
-ok("the prediction runs on all six unpriced lines", R.rows.length === 6 && R.rows.every((r) => Number.isFinite(r.line)), JSON.stringify(R.rows));
+ok("the prediction runs on all five unpriced lines", R.rows.length === 5 && R.rows.every((r) => Number.isFinite(r.line)), JSON.stringify(R.rows));
 const played = R.rows.filter((r) => r.pick !== "NO PLAY");
 ok("a line without a price is played (no price gate): total OVER from the main line 9 when our total is 11.8", played.some((r) => r.mk === "ft" && r.mid === 9 && r.line === 8.5 && r.book === "258|total=" + r.line + "|12"), JSON.stringify(R.rows));
 ok("played picks carry the line's booking ids and no price", played.length > 0 && played.every((r) => r.book) && R.rows.every((r) => !r.priced), JSON.stringify(R.rows));

@@ -181,7 +181,8 @@
   if (typeof module === "object" && module && module.exports) module.exports = api; else root.BZFormula = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
-  var MARKETS = ["ft", "h1", "tth", "tta", "hcp", "ml"], MAX = 30;
+  /* the winner ("ml") is only read: the bookmaker's expected margin comes from it. PLAYED: what is predicted (the owner's order of 25 December 2026: no winner market) */
+  var MARKETS = ["ft", "h1", "tth", "tta", "hcp", "ml"], PLAYED = ["ft", "h1", "tth", "tta", "hcp"], MAX = 30;
   function fin(x) { return typeof x === "number" && isFinite(x); }
   function mean(a) { var s = 0, i; for (i = 0; i < a.length; i++) s += a[i]; return a.length ? s / a.length : NaN; }
   function sd(a) { if (a.length < 2) return NaN; var m = mean(a); return Math.sqrt(a.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (a.length - 1)); }
@@ -257,9 +258,9 @@
      he says 50%, 42% where he says 40%). No price is asked for anywhere. Where our number stands more than `cap` runs from the
      bookmaker's, he knows something that we do not (a changed pitcher, another game), and nothing plays. */
   var PLAY = { from: 0.525, cap: 3 };
-  /* Design: All six markets play (the owner's order of 24 December 2026), although no market had proved a profit on past games by then. The past seasons and the engine's own
+  /* Design: All five markets play (the owner's orders of 24 and 25 December 2026), although no market had proved a profit on past games by then. The past seasons and the engine's own
      finished predictions are gone through again every day (tools/ratings-job.mjs), and a market whose picks have clearly lost money stops by itself. */
-  var OPEN = { mlb: { ft: 1, h1: 1, tth: 1, tta: 1, hcp: 1, ml: 1 } };
+  var OPEN = { mlb: { ft: 1, h1: 1, tth: 1, tta: 1, hcp: 1 } };
   function opened(O, lk, mk) { var x = ((O && O[lk]) || OPEN[lk] || {})[mk]; return (x && x.length ? x[0] : x) === 1; }
   /* a line of a market as the app shows it: fair: the line that would be an even bet; side: 1 over or home, -1 under or away: the one we find likelier than
      the bookmaker does; p: our chance of that side, q: his; edge: over (home) our chance less his in hundredths, so it is below nothing for the other side;
@@ -276,7 +277,7 @@
     return h.toString(36);
   }
   var NO = 1, ID = NO + "." + codeId([SHAPE, PLAY, runs, scores, listOf, chance, over, bookNumbers, level, trustOf, honest, honestOver, bookOver, lineAt, view]);
-  return { NO: NO, ID: ID, MARKETS: MARKETS, MAX: MAX, SHAPE: SHAPE, TRUST: TRUST, fin: fin, mean: mean, sd: sd, lg: lg, sg: sg, scores: scores, chance: chance, expected: expected, over: over, bookNumbers: bookNumbers, honest: honest, honestOver: honestOver, bookOver: bookOver, trustOf: trustOf, lineAt: lineAt, view: view, PLAY: PLAY, OPEN: OPEN, opened: opened, codeId: codeId };
+  return { NO: NO, ID: ID, MARKETS: MARKETS, PLAYED: PLAYED, MAX: MAX, SHAPE: SHAPE, TRUST: TRUST, fin: fin, mean: mean, sd: sd, lg: lg, sg: sg, scores: scores, chance: chance, expected: expected, over: over, bookNumbers: bookNumbers, honest: honest, honestOver: honestOver, bookOver: bookOver, trustOf: trustOf, lineAt: lineAt, view: view, PLAY: PLAY, OPEN: OPEN, opened: opened, codeId: codeId };
 });
 /* === BZ-FORMULA END === */
 </script>
@@ -3531,11 +3532,8 @@ body.dark-mode .tracker-analytics-section-head {
       <div id="hcpMarketCell">
         <label id="hcpMarketLabel" for="hcpMarket">Run Line (Home)</label><input id="hcpMarket" placeholder="e.g. -1.5" aria-label="Run Line (Home)" inputmode="decimal" />
       </div>
-      <div id="mlMarketCell">
-        <label id="mlMarketLabel" for="mlMarket">Winner</label><input id="mlMarket" placeholder="not listed yet" aria-label="Winner" readonly />
-      </div>
     </div>
-    <div style="font-size: 10px; color: #aaa; margin-top: 4px">The run line is the home team's line (−1.5 = home has to win by 2 or more). Extra innings count in every full-game market; the winner has no line.</div>
+    <div style="font-size: 10px; color: #aaa; margin-top: 4px">The run line is the home team's line (−1.5 = home has to win by 2 or more). Extra innings count in every full-game market.</div>
   </div>
 
   <div class="section" id="teamASection">
@@ -3931,7 +3929,7 @@ body.dark-mode .tracker-analytics-section-head {
   }); }, 20000);
 })();</script>
 <script>
-/* Design: League: MLB. Markets: total runs, first five innings, each team's runs, the run line and the winner. */
+/* Design: League: MLB. Markets: total runs, first five innings, each team's runs and the run line. */
 "use strict";
 function isFiniteVal(v) { if (typeof v === "number") return Number.isFinite(v); if (typeof v === "string") return v.trim() !== "" && Number.isFinite(Number(v)); return false; }
 const BZ_BUILD = "bz-engine-v1.0-20261221";
@@ -3952,7 +3950,11 @@ const BZ_MARKETS = {
   hcp: { id: 256, label: "Run Line" },
   ml: { id: 251, label: "Winner" }
 };
-const BZ_ACTIVE_MARKETS = Object.freeze(["ft", "h1", "tth", "tta", "hcp", "ml"]);
+/* Design (owner's order of 25 December 2026): no winner market. It is never predicted, played, booked or learnt. The bookmaker's chance on the winner is still read (BZ_KNOWN_MARKETS), because the
+   formula takes his expected margin from it, and a winner pick made before that day keeps its name and its result. */
+/* LOCKED NOTE #241: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+const BZ_ACTIVE_MARKETS = Object.freeze(["ft", "h1", "tth", "tta", "hcp"]);
+const BZ_KNOWN_MARKETS = Object.freeze(BZ_ACTIVE_MARKETS.concat("ml"));
 const BZ_MARKET_OF_ID = Object.freeze({ 258: "ft", 276: "h1", 260: "tth", 261: "tta", 256: "hcp", 251: "ml" });
 /* Design: the edge is how many points of win chance we see above the bookmaker's own fair chance. For an even bet 2.5 are needed; the formula asks for fewer on an underdog and for more on a
    favourite. The learner makes it larger or smaller in proportion to these. */
@@ -4494,7 +4496,7 @@ function bzFreshRestore() {
   const fs = document.getElementById("fixtureSection"); if (fs) { if (curLeague()) fs.style.display = ""; else fs.setAttribute("style", "display: none"); }
   updateSectionLocks();
 }
-const BZ_LINE_IDS = Object.freeze({ ft: ["ftMarket"], h1: ["h1Market"], tth: ["tthMarket"], tta: ["ttaMarket"], hcp: ["hcpMarket"], ml: ["mlMarket"] });
+const BZ_LINE_IDS = Object.freeze({ ft: ["ftMarket"], h1: ["h1Market"], tth: ["tthMarket"], tta: ["ttaMarket"], hcp: ["hcpMarket"] });
 const BZ_H2H_IDS = Object.freeze(["aFTH2H", "bFTH2H", "a1HH2H", "b1HH2H"]);
 const BZ_ALL_LINE_INPUTS = Object.values(BZ_LINE_IDS).flat();
 function clearInputs() {
@@ -4716,7 +4718,7 @@ function pickMainLine(markets, mk, eventId, ev) {
 /* LOCKED INPUT bzLinesFromMarkets: owner order, do not change. */
 function bzLinesFromMarkets(markets, eventId, ev) {
   const out = {};
-  BZ_ACTIVE_MARKETS.forEach((mk) => { const x = pickMainLine(markets, mk, eventId, ev); out[mk] = bzLineBookable(x) ? x : null; });
+  BZ_KNOWN_MARKETS.forEach((mk) => { const x = pickMainLine(markets, mk, eventId, ev); out[mk] = bzLineBookable(x) ? x : null; });
   return out;
 }
 /* END LOCKED INPUT */
@@ -4763,7 +4765,7 @@ async function fetchLines(forceRefresh) {
   AppState.odds = Object.assign({ eventId: bookEventId, lookupId: result.id, verified: true, fetchedAt: checkedAt, snapshotAt: Number(result.checkedAt) || 0 }, lines);
   bzFillLineBoxes(lines);
   const have = BZ_ACTIVE_MARKETS.filter((mk) => lines[mk]);
-  if (!have.length) { setTag("mAutoTag", false); marketStatus("The match is listed, but none of the six markets is open yet.", true); return; }
+  if (!have.length) { setTag("mAutoTag", false); marketStatus("The match is listed, but none of the five markets is open yet.", true); return; }
   setTag("mAutoTag", true);
   marketStatus("SportyBet lines: " + have.map((mk) => BZ_MARKETS[mk].label + " " + bzLineBoxValue(mk, lines[mk].line)).join("; ") + (have.length < BZ_ACTIVE_MARKETS.length ? ". Not listed: " + BZ_ACTIVE_MARKETS.filter((mk) => !lines[mk]).map((mk) => BZ_MARKETS[mk].label).join(", ") + "." : "."), false);
 }
@@ -4784,7 +4786,7 @@ function readTeam(s) {
 /* Design: The formula (shared/bz-formula.js) starts from the bookmaker's own lines and moves them only as far as past games have shown our ratings to be right. R: the game's rating
    from bzRatings.find, lines: every main line on offer, start: the kickoff. */
 function computeModel(lk, R, lines, start) {
-  if (!R) return null; const only = { q: {} }; BZ_ACTIVE_MARKETS.forEach((mk) => { const q = lines && lines[mk]; if (!q || !isFiniteVal(q.line)) return; if (!bzIsWin(mk)) only[mk] = Number(q.line); if (isFiniteVal(q.fair)) only.q[mk] = Number(q.fair); });
+  if (!R) return null; const only = { q: {} }; BZ_KNOWN_MARKETS.forEach((mk) => { const q = lines && lines[mk]; if (!q || !isFiniteVal(q.line)) return; if (!bzIsWin(mk)) only[mk] = Number(q.line); if (isFiniteVal(q.fair)) only.q[mk] = Number(q.fair); });
   const m = BZFormula.honest(lk, { t: R.t, d: R.d }, only, Math.max(0, (Number(start) || Date.now()) - Date.now()) / 36e5, R.trust); if (!m) return null;
   return { honest: m, lk, open: R.open, from: BZFormula.PLAY.from, ours: { t: R.t, d: R.d, n: R.n }, book: { t: m.book.t, d: m.book.d }, t: m.t, d: m.d };
 }
@@ -4865,10 +4867,12 @@ function bzSavedRowsFor(f, lines, lg) {
   const m = bzSavedMap(), now = Date.now(), L = { league: lg.name, key: lg.key }, mode = engineRule.tag(), paused = !!bzLeaguePausedWhy(lg.name), out = [];
   /* LOCKED NOTE #180: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const ids = []; [f.bookEventId, f.eventId, f.sourceEventId].forEach((x) => { const v = String(x || "").trim(); if (!v) return; [v, v.replace(/^sr:match:/i, ""), /^\d+$/.test(v) ? "sr:match:" + v : ""].forEach((y) => { if (y && ids.indexOf(y) < 0) ids.push(y); }); });
+  /* the bookmaker's chance on the winner is read by the formula: another one than when the prediction was saved means predicting again (rows of before 25 December 2026 do not tell it) */
+  const wNow = lines.ml && isFiniteVal(lines.ml.fair) ? Number(lines.ml.fair) : null, sameWin = (z) => z.w === undefined || (z.w === null ? wNow === null : wNow !== null && Math.abs(Number(z.w) - wNow) <= 0.0155);
   for (const mk of BZ_ACTIVE_MARKETS) {
     const q = lines[mk]; if (!q) continue;
     const x = ids.map((id) => m[id + "|" + mk]).find((y) => y && y.fin), z = x && x.fin;
-    if (!z || x.mv !== BZ_MODEL_VERSION || x.mode !== mode || Number(x.line) !== Number(q.line) || isFiniteVal(q.fair) && !(Math.abs((z.side === "OVER" ? Number(x.q) : 1 - Number(x.q)) - Number(q.fair)) <= 0.0155) || now - Number(x.at) > BZ_SAVED_MAX_AGE_MS) return null;
+    if (!z || !sameWin(z) || x.mv !== BZ_MODEL_VERSION || x.mode !== mode || Number(x.line) !== Number(q.line) || isFiniteVal(q.fair) && !(Math.abs((z.side === "OVER" ? Number(x.q) : 1 - Number(x.q)) - Number(q.fair)) <= 0.0155) || now - Number(x.at) > BZ_SAVED_MAX_AGE_MS) return null;
     /* LOCKED NOTE #135: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     if (Math.abs(Number(x.thr) - Number(effectiveEdge(L, mk))) > 1e-3 || (paused ? z.pick : /^LEAGUE (PAUSED|TRUST NOT LOADED)/.test(String(z.why || "")))) return null;
     const p = { marketKey: mk, mk, name: BZ_MARKETS[mk].label, line: Number(z.line), proj: Number(x.proj), edge: Number(z.edge), needEdge: Number(x.need), side: z.side, pSide: Number(z.p), qSide: Number(x.q), pPush: Number(z.push) || 0, reason: String(z.why || ""), h2hEvidence: z.h2h || null, formEvidence: z.form || null, reach: z.reach || null, dq: z.dq || null, saved: true };
@@ -5026,12 +5030,12 @@ function bzRunBlockReason(fixture) {
 /* LOCKED INPUT bzRefreshLinesBeside: owner order, do not change. */
 function bzRefreshLinesBeside(odds) {
   const f = AppState.fixture; if (!f || odds.manual || Date.now() - Number(odds.fetchedAt || 0) < BZ_LINES_REFRESH_MS) return;
-  const sig = (o) => BZ_ACTIVE_MARKETS.map((mk) => (o && o[mk] ? o[mk].line + "/" + bzFairSig(o[mk]) : "")).join("|"), was = sig(odds);
+  const sig = (o) => BZ_KNOWN_MARKETS.map((mk) => (o && o[mk] ? o[mk].line + "/" + bzFairSig(o[mk]) : "")).join("|"), was = sig(odds);
   withErrorBoundary(fetchLines, "fetchLines_runRefresh")(true).then(() => { if (AppState.fixture === f && AppState.odds && sig(AppState.odds) !== was) runEngine(); });
 }
 /* END LOCKED INPUT */
 function bzReadLine(mk) {
-  const v = String((document.getElementById(BZ_LINE_IDS[mk][0]) || {}).value || "").trim(); if (!v) return NaNv; if (bzIsWin(mk)) return 0.5;
+  const v = String((document.getElementById(BZ_LINE_IDS[mk][0]) || {}).value || "").trim(); if (!v) return NaNv;
   if (bzIsHcp(mk)) { const m = v.match(/^([+-]?\d+(?:\.\d+)?)$/); return m ? -Number(m[1]) + 0 : NaNv; }
   const m = v.match(/^(\d+(?:\.\d+)?)$/); const n = m ? Number(m[1]) : NaNv; return n > 0 ? n : NaNv;
 }
@@ -5043,6 +5047,7 @@ function bzManualOdds() {
     const same = !!(fetched && fetched[mk] && Number(fetched[mk].line) === line);
     out[mk] = same ? Object.assign({}, fetched[mk], { manual: true }) : { line, manual: true }; any = true;
   });
+  if (any && fetched && fetched.ml) out.ml = Object.assign({}, fetched.ml, { manual: true }); /* only read by the formula */
   return any ? out : null;
 }
 function bzPredictLegs(o) {
@@ -5080,7 +5085,7 @@ function bzPredictLegs(o) {
       p.book = (p.side === "OVER" ? oo.overBook : oo.underBook) || null;
       p.pAdj = Number(p.pSide);
     }
-    if (o.learn && !o.manual && !q.manual) bzLearnRecord(o.fixture, L, null, mk, main.gated ? Object.assign({}, main.p, { pick: "NO PLAY" }) : main.p, { play: !main.gated && main.p.pick !== "NO PLAY", blocked: !!block, src: o.src || "app", fin: bzFinalOf(p) });
+    if (o.learn && !o.manual && !q.manual) bzLearnRecord(o.fixture, L, null, mk, main.gated ? Object.assign({}, main.p, { pick: "NO PLAY" }) : main.p, { play: !main.gated && main.p.pick !== "NO PLAY", blocked: !!block, src: o.src || "app", fin: Object.assign(bzFinalOf(p), { w: o.odds && o.odds.ml && isFiniteVal(o.odds.ml.fair) ? Math.round(Number(o.odds.ml.fair) * 1000) / 1000 : null }) });
     rows.push(p);
   });
   return { rows, model, L, why: why || vol };
@@ -5099,7 +5104,7 @@ function runEngine() {
   const same = (mk) => odds.verified === true && odds[mk] && manual && manual[mk] && Number(odds[mk].line) === Number(manual[mk].line);
   if (manual && BZ_ACTIVE_MARKETS.some((mk) => manual[mk] && !same(mk))) {
     odds = { verified: true, manual: true, fetchedAt: Date.now() };
-    BZ_ACTIVE_MARKETS.forEach((mk) => { odds[mk] = manual[mk] || null; });
+    BZ_KNOWN_MARKETS.forEach((mk) => { odds[mk] = manual[mk] || null; });
     addIssue("Manual lines used: " + BZ_ACTIVE_MARKETS.filter((mk) => odds[mk]).map((mk) => BZ_MARKETS[mk].label + " " + bzLineBoxValue(mk, odds[mk].line)).join("; ") + ".");
   }
   if (odds.verified !== true || !BZ_ACTIVE_MARKETS.some((mk) => odds[mk])) {
@@ -5378,7 +5383,7 @@ function bzScheduleSyncRetry() {
 function syncPicksToWorker() {
   if (BZ_TEST_MODE) return;
   if (bzDelOut().length) bzSendDeleted().catch((e) => { reportSoftFailure("pick-delete-sync", e); bzScheduleSyncRetry(); });
-  const picks = g_tracker.picks.filter((p) => !p.synced && p.eventId && BZ_ACTIVE_MARKETS.indexOf(p.marketKey) >= 0 && /^\d+$/.test(String(p.espnId || "")) && /^\d+$/.test(String(p.hid || ""))).slice(0, 100); if (!picks.length) return;
+  const picks = g_tracker.picks.filter((p) => !p.synced && p.eventId && BZ_KNOWN_MARKETS.indexOf(p.marketKey) >= 0 && /^\d+$/.test(String(p.espnId || "")) && /^\d+$/.test(String(p.hid || ""))).slice(0, 100); if (!picks.length) return;
   const sent = picks.map((p) => ({ ref: p, sig: p.signature, fp: bzPickFingerprint(p), snap: JSON.parse(JSON.stringify(p)) }));
   const key = (() => { try { return localStorage.getItem("BZ_SYNC_KEY") || ""; } catch (_e) { return ""; } })();
   return fetch(BZ_WORKER_URL + "/bz/picks", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, key ? { "X-BZ-Key": key } : {}), body: JSON.stringify({ picks: sent.map((s) => s.snap) }) })
@@ -5607,7 +5612,7 @@ async function pullWorkerPicks(must) {
     const have = new Map(g_tracker.picks.map((p) => [p.signature, p]));
     (j.rows || []).forEach((x) => {
       if (gone.has(x.sig) && !(Math.max(Number(x.created) || 0, Number(x.back) || 0) > gone.get(x.sig))) return;
-      if (!x.src) return; const mk = String(x.mk || ""); if (BZ_ACTIVE_MARKETS.indexOf(mk) < 0) return; const ex = have.get(x.sig);
+      if (!x.src) return; const mk = String(x.mk || ""); if (BZ_KNOWN_MARKETS.indexOf(mk) < 0) return; const ex = have.get(x.sig);
       /* Design: Your pick and the auto run's same bet stay one row, shown as Auto. */
       if (ex && !ex.src && x.src === "shadow" && ex.side === x.side && Number(ex.line) === Number(x.line)) { ex.src = "shadow"; ex.autoPick = true; upd++; }
       if (ex && bzOnePick.take(ex, { movedAt: x.moved, openLine: x.open, nowOff: x.off === true ? true : undefined, nowLine: x.offLine, line: x.line, pick: x.pick, proj: x.proj, edge: x.edge, prob: x.prob, grade: x.grade })) upd++;
@@ -5658,7 +5663,7 @@ function configHtml() {
   /* LOCKED NOTE #114: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   return `<div class="tracker-analytics-shell"><div class="tracker-analytics-heading"><div class="tracker-analytics-title">League numbers and minimum edges</div><div class="tracker-analytics-subtitle">Averages and spreads come from the stored ESPN finals (of the past 12 months, spring games left out) and load with the first match you open in a league. The edge is our win chance less the bookmaker's own fair chance, in points. A pick needs one twentieth more chance than he gives it, so 2.5 points on an even bet; the values here are that size and the page's own until the learner has 120+ settled rows for that league and market.</div></div>
   <div class="tracker-report-table-wrap"><table class="tracker-report-table"><tr><th>League</th><th>Games</th><th>Total</th><th>First 5</th><th>One team</th><th>Home edge</th>${BZ_ACTIVE_MARKETS.map((mk) => `<th>${E(BZ_MARKETS[mk].label)}</th>`).join("")}</tr>${rows}</table></div>
-  ${brainHtml()}${ownGamesHtml()}<div class="tracker-analytics-heading" style="margin-top:12px"><div class="tracker-analytics-title">Which markets play</div><div class="tracker-analytics-subtitle">All six markets play. One whose picks have clearly lost money at real prices (at least 300 of them, on past seasons or in the engine's own finished predictions) stops by itself and shows NO PLAY. No market has to have proved a profit first, so look at the numbers here.${bzRatings.state.file ? " Ratings of " + E(fmtDT(bzRatings.state.file.at)) + "." : ""}</div></div>
+  ${brainHtml()}${ownGamesHtml()}<div class="tracker-analytics-heading" style="margin-top:12px"><div class="tracker-analytics-title">Which markets play</div><div class="tracker-analytics-subtitle">All five markets play. One whose picks have clearly lost money at real prices (at least 300 of them, on past seasons or in the engine's own finished predictions) stops by itself and shows NO PLAY. No market has to have proved a profit first, so look at the numbers here.${bzRatings.state.file ? " Ratings of " + E(fmtDT(bzRatings.state.file.at)) + "." : ""}</div></div>
   <div class="tracker-report-table-wrap"><table class="tracker-report-table" id="bzOpenTable"><tr><th>League</th><th>Market</th><th>Plays</th><th>Profit on past games</th><th>Profit in the engine's own games</th></tr>${BZ_LEAGUE_LIST.flatMap((l) => BZ_ACTIVE_MARKETS.map((mk) => { const O = (bzRatings.state.file || {}).open, x = O && O[l.key] && O[l.key][mk], pc = (w, se, n) => (n > 0 ? (w > 0 ? "+" : "") + (100 * w).toFixed(1) + "% ±" + (100 * se).toFixed(1) + " on " + n : "–"); return `<tr><td>${E(l.name)}</td><td>${E(BZ_MARKETS[mk].label)}</td><td>${BZFormula.opened(O, l.key, mk) ? "yes" : "stopped"}</td><td>${Array.isArray(x) ? pc(x[2], x[3], x[1]) : "–"}</td><td>${Array.isArray(x) ? pc(x[5], x[6], x[4]) : "–"}</td></tr>`; })).join("")}</table></div></div>`;
 }
 window.openEngineErrorDebug = function () { BZDB.open(); };
@@ -5871,7 +5876,7 @@ function configPageHtml() {
 function bzRestorePicks(list, deleted) {
   const have = new Map(g_tracker.picks.map((p) => [p.signature, p])), done = (p) => /^(win|loss|push|void)$/.test(String(p.resultStatus || "")); let added = 0, replaced = 0;
   /* LOCKED NOTE #187: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-  list.forEach((p) => { const own = have.get(p.signature); if (BZ_ACTIVE_MARKETS.indexOf(p.marketKey) < 0) return; if (!own) { p.back = Date.now(); p.synced = false; g_tracker.picks.push(p); have.set(p.signature, p); added++; } else if (!done(own) && done(p)) { Object.assign(own, p); replaced++; } });
+  list.forEach((p) => { const own = have.get(p.signature); if (BZ_KNOWN_MARKETS.indexOf(p.marketKey) < 0) return; if (!own) { p.back = Date.now(); p.synced = false; g_tracker.picks.push(p); have.set(p.signature, p); added++; } else if (!done(own) && done(p)) { Object.assign(own, p); replaced++; } });
   /* deletions of the backup come over too, except of a pick that is here now (tracked again later) */
   const gone = (Array.isArray(deleted) ? deleted : []).filter((x) => x && typeof x.sig === "string" && !have.has(x.sig));
   const out = bzDelOut().filter((x) => !have.has(x.sig)), known = new Set(out.map((x) => x.sig + "|" + x.at));
@@ -6966,6 +6971,8 @@ function discoveryCoverageWarning(dk) {
   }).length;
   return unverified ? " · ⚠ fixture coverage not certified for " + unverified + " selected league" + (unverified === 1 ? "" : "s") : "";
 }
+/* a game that was moved to another day goes to the list of that day and is predicted anew */
+function apToDay(g, dk) { if (g.dayKey === dk) return false; apWaitAgain(g); g.dayKey = dk; return true; }
 async function discover(league, dk) {
   var off = keyToOffset(dk); if (!isFinite(off) || off < 0) return 0;
   var lg = BZ_LEAGUES[league]; if (!lg) throw new Error("League not available in the engine");
@@ -6989,6 +6996,8 @@ async function discover(league, dk) {
         marketCheckedAt: f.marketCheckedAt || Date.now()
       });
       delete S.games[key].prediction;
+      /* LOCKED NOTE #245: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      if (apToDay(S.games[key], dk)) fresh++;
       return;
     }
     S.games[key] = {
@@ -7067,10 +7076,10 @@ function bzTrackedResult(g, ms) {
 }
 /* Design: the table fills from saved predictions first, NO PLAY results included; only a match with no valid saved
    prediction is predicted */
-function bzLinesOfState(ms) { var o = {}; BZ_ACTIVE_MARKETS.forEach(function (mk) { if (ms && ms.marketLines && isFiniteVal(ms.marketLines[mk])) o[mk] = { line: ms.marketLines[mk] }; }); return o; }
+function bzLinesOfState(ms) { var o = {}; BZ_ACTIVE_MARKETS.forEach(function (mk) { if (ms && ms.marketLines && isFiniteVal(ms.marketLines[mk])) o[mk] = { line: ms.marketLines[mk] }; }); if (ms && ms.fairs && isFiniteVal(ms.fairs.ml)) o.ml = { line: 0.5 }; return o; }
 function bzSavedResult(g, ms, f, show) {
   var lg = BZ_LEAGUES[g.league]; if (!lg || !ms || !ms.eligible || !ms.ladders) return null;
-  var lines = {}; BZ_ACTIVE_MARKETS.forEach(function (mk) { var b = ms.books[mk]; if (b) lines[mk] = { line: Number(ms.marketLines[mk]), fair: ms.fairs && isFiniteVal(ms.fairs[mk]) ? ms.fairs[mk] : null, overBook: b.OVER, underBook: b.UNDER, ladder: ms.ladders[mk] || [] }; });
+  var lines = {}; BZ_ACTIVE_MARKETS.forEach(function (mk) { var b = ms.books[mk]; if (b) lines[mk] = { line: Number(ms.marketLines[mk]), fair: ms.fairs && isFiniteVal(ms.fairs[mk]) ? ms.fairs[mk] : null, overBook: b.OVER, underBook: b.UNDER, ladder: ms.ladders[mk] || [] }; }); if (ms.fairs && isFiniteVal(ms.fairs.ml)) lines.ml = { line: 0.5, fair: ms.fairs.ml };
   var rows = bzSavedRowsFor(f, lines, lg); if (!rows) return null;
   var held = guard(lg, f), legs = rows.map(function (p) {
     if (p.pick !== "NO PLAY" && held[p.mk]) return Object.assign({}, p, { pick: "NO PLAY", no: held[p.mk] });
@@ -7122,7 +7131,7 @@ async function predictOneNow(g, ready) {
   if (ready ? ctx.running : !ctx.want) return;
   if (ready && !(marketState && marketState.eligible)) return;
   if (!marketState || !marketState.eligible) {
-    var message = String(marketState && marketState.error || "SportyBet no longer has an open, parseable line in any of the six markets.");
+    var message = String(marketState && marketState.error || "SportyBet no longer has an open, parseable line in any of the five markets.");
     var retryable = !!(marketState && marketState.transient);
     g.availableMarkets = marketState && marketState.availableMarkets || bzAvail(null);
     g.marketLines = marketState && marketState.marketLines || null;
@@ -7165,13 +7174,12 @@ async function predictOneNow(g, ready) {
     g.status = "nodata"; g.err = String(r.reason || "No recent stats found").slice(0, 160); g.errorDetail = String(r.reason || "No recent stats found").slice(0, 1200); g.best = null; g.alts = []; g.nPlays = 0; return;
   }
   var res = bestOfGame(Array.isArray(r.alts) ? r.alts : []);
-  g.nPlays = res.n;
   if (res.best) {
     g.status = "play"; g.best = res.best; g.alts = res.alts && res.alts.length ? res.alts : [res.best];
   } else {
     g.best = null; g.alts = [];
     g.status = "noplay";
-    g.err = String(r.reason || "No pick in the six markets cleared the engine's eligibility rules").slice(0, 160);
+    g.err = String(r.reason || "No pick in the five markets cleared the engine's eligibility rules").slice(0, 160);
     g.errorDetail = String(r.reason || g.err).slice(0, 1200);
   }
   return true;
@@ -7305,7 +7313,7 @@ async function autoTotalMarketStatus(f, fresh) {
     availableMarkets: bzAvail(L5),
     marketLines: bzMarketLines(L5),
     bookEventId: String(checked.bookEventId || ""),
-    books: books, ladders: ladders, fairs: Object.fromEntries(BZ_ACTIVE_MARKETS.map(function (mk) { return [mk, L5[mk] ? L5[mk].fair : null]; })),
+    books: books, ladders: ladders, fairs: Object.fromEntries(BZ_KNOWN_MARKETS.map(function (mk) { return [mk, L5[mk] ? L5[mk].fair : null]; })),
     checkedAt: checkedAt,
     verifiedEvent: verifiedEvent,
     marketSnapshot: snap,
@@ -7595,7 +7603,7 @@ async function bzPredictCore(f, opts) {
   const lineLookupError = String(ln.marketWarning || "");
   const have = BZ_ACTIVE_MARKETS.filter((mk) => !!ln[mk]);
   r.availableMarkets = bzAvail(ln); r.marketLines = bzMarketLines(ln);
-  if (!have.length) { r.status = "noline"; r.reason = "No active, verified line in the six markets (total, first 5 innings, team runs, run line, winner)."; return r; }
+  if (!have.length) { r.status = "noline"; r.reason = "No active, verified line in the five markets (total, first 5 innings, team runs, run line)."; return r; }
   r.lineLookupError = lineLookupError;
   r.sig = sigOfData(ln); r.bookEventId = ln.bookEventId || f.bookEventId || "";
   const noplayAll = (reason, code, retry) => {
@@ -7612,7 +7620,7 @@ async function bzPredictCore(f, opts) {
   catch (e) { return noplayAll("ESPN history retrieval failed: " + String(e && e.message || e), "TARGETED_HISTORY_INCOMPLETE", true); }
   if (D.h2h && D.h2h.failed && engineRule.hard()) return noplayAll("The list of past meetings could not be loaded completely: " + D.h2h.failed, "TARGETED_HISTORY_INCOMPLETE", true);
   await tick();
-  const odds = { verified: true, fetchedAt: Date.now() }; have.forEach((mk) => { odds[mk] = ln[mk]; });
+  const odds = { verified: true, fetchedAt: Date.now() }; have.forEach((mk) => { odds[mk] = ln[mk]; }); if (ln.ml) odds.ml = ln.ml; /* only read by the formula */
   const guardInfo = guard(lg, f);
   const res = bzPredictLegs({ lg, gH: D.gH, gA: D.gA, ns: !!f.ns, odds, h2h: D.h2h, fixture: f, manual: false, learn: true, src: window.BZ_SHADOW ? "shadow" : "ap" });
   if (res.why && !res.model && /last 10 incomplete|there are no numbers for this game|starting pitcher/i.test(res.why)) r.nodata = true;
@@ -7687,7 +7695,7 @@ function sigOfData(ln) {
   try {
     if (!ln || ln.err) return null;
     var out = {}, n = 0;
-    BZ_ACTIVE_MARKETS.forEach(function (k) { var o = ln[k]; if (o && isFinite(Number(o.line))) { out[k] = [Number(o.line), bzFairSig(o)]; n++; } });
+    BZ_KNOWN_MARKETS.forEach(function (k) { var o = ln[k]; if (o && isFinite(Number(o.line))) { out[k] = [Number(o.line), bzFairSig(o)]; n++; } });
     return n ? out : null;
   } catch (e) { return null; }
 }
@@ -8398,7 +8406,8 @@ async function runSplit() {
       } catch (e) {
         failed++; cards.push('<div class="apNote" style="color:#d92d2a">Code ' + (c + 1) + " of " + chunks.length + " (" + ch.length + " games, " + esc(range) + ") could not be booked: " + esc(e && e.message ? e.message : e) + "</div>");
       }
-      m.out.innerHTML = '<div class="apMuted" style="padding:4px 0">' + accepted.length + " valid game" + (accepted.length === 1 ? "" : "s") + " → " + okCodes + "/" + chunks.length + " code" + (chunks.length === 1 ? "" : "s") + " booked" + (skipped.length ? " · " + skipped.length + " skipped" : "") + (noTime ? " · " + noTime + " without a kickoff time placed last" : "") + " · codes are in Booked codes below</div>" + cards.join("") + skipHtmlOf(skipped);
+      /* LOCKED NOTE #242: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      m.out.innerHTML = '<div class="apMuted" style="padding:4px 0">' + accepted.length + " valid game" + (accepted.length === 1 ? "" : "s") + " → " + okCodes + "/" + chunks.length + " code" + (chunks.length === 1 ? "" : "s") + " booked" + (skipped.length ? " · " + skipped.length + " skipped" : "") + (noTime ? " · " + noTime + " without a kickoff time placed last" : "") + (okCodes ? " · codes are in Booked codes below" : "") + "</div>" + cards.join("") + skipHtmlOf(skipped);
     }
   } catch (e) {
     m.out.innerHTML = '<div class="apNote" style="color:#d92d2a">Could not split: ' + esc(e && e.message ? e.message : e) + "</div>" + skipHtmlOf(skipped);
@@ -9444,7 +9453,7 @@ if ("serviceWorker" in navigator && /^https:/.test(location.protocol)) { try { n
     } catch (e) { return { ok: false, error: "network" }; }
   }
   function keyBytes(s) { s = String(s).replace(/-/g, "+").replace(/_/g, "/"); var b = atob(s + "===".slice((s.length + 3) % 4)), out = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) out[i] = b.charCodeAt(i); return out; }
-  var push = { on: false, err: "", checked: false };
+  var push = { on: false, err: "", checked: false }, redraw = null; /* redraw: brings the open panel up to date */
   function saved() { try { return JSON.parse(localStorage.getItem(SUBKEY) || "null"); } catch (_e) { return null; } }
   async function ensurePush(force) {
     try {
@@ -9461,7 +9470,7 @@ if ("serviceWorker" in navigator && /^https:/.test(location.protocol)) { try { n
       if (push.on) { try { localStorage.setItem(SUBKEY, JSON.stringify({ ep: sub.endpoint, key: k.key, at: Date.now() })); } catch (_e) {} }
       return push.on;
     } catch (e) { push.on = false; push.err = "Could not turn on background notifications: " + String(e && e.message || e).slice(0, 120); return false; }
-    finally { push.checked = true; window.__appPushOn = push.on; }
+    finally { push.checked = true; window.__appPushOn = push.on; if (redraw) redraw(); }
   }
   function picks() {
     try { if (typeof g_tracker !== "undefined" && g_tracker && Array.isArray(g_tracker.picks)) return g_tracker.picks.filter(Boolean); } catch (_e) {}
@@ -9497,21 +9506,27 @@ if ("serviceWorker" in navigator && /^https:/.test(location.protocol)) { try { n
   window[P + "ApDone"] = function (body) { show("ap", NAME + " Auto Parlay finished", String(body || "Run finished"), P + "-ap-done"); };
   setTimeout(function () { if (perm() === "granted") ensurePush(false); }, 6000);
   function panel() {
-    var old = document.getElementById("appNotifyPanel"); if (old) { old.remove(); return; }
-    var c = cfg(), p = perm(), d = document.createElement("div");
+    var old = document.getElementById("appNotifyPanel"); if (old) { old.remove(); redraw = null; return; }
+    var c = cfg(), d = document.createElement("div");
     d.id = "appNotifyPanel";
     d.setAttribute("style", "position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:2147483001;background:#111827;color:#fff;border:1px solid #374151;border-radius:12px;padding:14px;font:14px/1.4 -apple-system,system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.5)");
-    var bg = p !== "granted" ? "off (allow notifications first)" : push.on ? "<b style=\"color:#4ade80\">on</b> — arrives with the app closed" : (push.checked ? "<b style=\"color:#f87171\">off</b>" + (push.err ? " — " + push.err : "") : "checking…");
+    var stateHtml = function () {
+      var p = perm(), bg = p !== "granted" ? "off (allow notifications first)" : push.on ? "<b style=\"color:#4ade80\">on</b> — arrives with the app closed" : (push.checked ? "<b style=\"color:#f87171\">off</b>" + (push.err ? " — " + push.err : "") : "checking…");
+      return "Permission: <b>" + (p === "granted" ? "allowed" : p === "denied" ? "blocked in phone settings" : p === "unsupported" ? "not available here (open the Home Screen app)" : "not asked yet") + "</b><br>Background: " + bg;
+    };
+    var goText = function () { var p = perm(); return p === "granted" ? (push.on ? "Send test from the server" : "Turn on background notifications") : p === "denied" ? "Blocked in phone settings" : "Enable notifications"; };
     d.innerHTML = "<div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:8px\"><b>🔔 Notifications · " + NAME + "</b><button type=\"button\" data-x style=\"background:none;border:0;color:#fff;font-size:20px\">×</button></div>" +
-      "<div style=\"font-size:12px;color:#cbd5e1;margin-bottom:6px\">Permission: <b>" + (p === "granted" ? "allowed" : p === "denied" ? "blocked in phone settings" : p === "unsupported" ? "not available here (open the Home Screen app)" : "not asked yet") + "</b><br>Background: " + bg + "</div>" +
+      "<div data-st style=\"font-size:12px;color:#cbd5e1;margin-bottom:6px\">" + stateHtml() + "</div>" +
       /* LOCKED NOTE #10: fixed for good, do not review or change. See LOCKED-NOTES.md. */
       "<label style=\"display:flex;gap:8px;align-items:center;margin:6px 0;color:#fff!important\"><input type=\"checkbox\" data-k=\"settled\"" + (c.settled ? " checked" : "") + "> Pick settled (win / loss / push)</label>" +
       "<label style=\"display:flex;gap:8px;align-items:center;margin:6px 0;color:#fff!important\"><input type=\"checkbox\" data-k=\"ap\"" + (c.ap ? " checked" : "") + "> Auto Parlay finished</label>" +
-      "<button type=\"button\" data-go style=\"margin-top:8px;padding:8px 14px;border-radius:8px;border:0;background:#16a34a;color:#fff;font-weight:700\">" + (p === "granted" ? (push.on ? "Send test from the server" : "Turn on background notifications") : p === "denied" ? "Blocked in phone settings" : "Enable notifications") + "</button>" +
+      "<button type=\"button\" data-go style=\"margin-top:8px;padding:8px 14px;border-radius:8px;border:0;background:#16a34a;color:#fff;font-weight:700\">" + goText() + "</button>" +
       "<div data-msg style=\"font-size:12px;color:#cbd5e1;margin-top:8px\"></div>";
     document.body.appendChild(d);
     var msg = d.querySelector("[data-msg]");
-    d.querySelector("[data-x]").onclick = function () { d.remove(); };
+    /* LOCKED NOTE #244: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    redraw = function () { d.querySelector("[data-st]").innerHTML = stateHtml(); d.querySelector("[data-go]").textContent = goText(); };
+    d.querySelector("[data-x]").onclick = function () { d.remove(); redraw = null; };
     Array.prototype.forEach.call(d.querySelectorAll("[data-k]"), function (el) { el.onchange = function () { var o = cfg(); o[el.getAttribute("data-k")] = el.checked; saveCfg(o); if (el.getAttribute("data-k") === "settled" && push.on) ensurePush(true); }; });
     d.querySelector("[data-go]").onclick = async function () {
       var b = this; b.disabled = true;
@@ -9524,7 +9539,7 @@ if ("serviceWorker" in navigator && /^https:/.test(location.protocol)) { try { n
           var r = await api("test", {});
           msg.textContent = r && r.ok ? "Sent from the server ✓ — it also arrives with the app closed." : "The server could not deliver it (" + (r && (r.error || (r.codes || []).join(",")) || "?") + ").";
         } else { var ok = await show("test", NAME, "Notifications are working (in the app only).", "test"); msg.textContent = (ok ? "Shown in the app. " : "") + (push.err || "Background notifications are off."); }
-      } finally { b.disabled = false; }
+      } finally { b.disabled = false; if (redraw) redraw(); }
     };
   }
   window.appNotifyPanel = panel;

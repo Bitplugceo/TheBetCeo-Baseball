@@ -14,7 +14,7 @@ export const ID = F.ID + "/" + RATING_ID, DAY = 864e5, AHEAD = 10; const day = (
 /* Design: Every market plays (the owner's order of 24 December 2026). One whose picks have clearly lost money (300 of them, a loss of more than twice its uncertainty) stops by
    itself, in the replay of the past seasons at the bookmaker's real prices or in the engine's own finished predictions, and comes back when that is no longer so. */
 export function openOf(past, own) {
-  const out = {}; for (const mk of F.MARKETS) { const looks = (past && past.money && past.money[mk]) || [], a = looks.find(loses) || looks.find(passes) || looks.slice().sort((x, y) => y.n - x.n)[0] || { n: 0, back: 0, se: 0 }, o = (own && own.markets && own.markets[mk]) || { n: 0, back: 0, se: 0 }; out[mk] = [loses(a) || loses(o) ? 0 : 1, a.n, r4(a.back), r4(a.se), o.n, r4(o.back), r4(o.se)]; }
+  const out = {}; for (const mk of F.PLAYED) { const looks = (past && past.money && past.money[mk]) || [], a = looks.find(loses) || looks.find(passes) || looks.slice().sort((x, y) => y.n - x.n)[0] || { n: 0, back: 0, se: 0 }, o = (own && own.markets && own.markets[mk]) || { n: 0, back: 0, se: 0 }; out[mk] = [loses(a) || loses(o) ? 0 : 1, a.n, r4(a.back), r4(a.se), o.n, r4(o.back), r4(o.se)]; }
   return out;
 }
 const five = (g) => h1Of({ q: g.ia.map((x, i) => [g.ih[i] == null && i === g.ia.length - 1 && i >= 4 ? 0 : g.ih[i], x]), hb: g.ih.filter((x) => x != null).length }) || [null, null];

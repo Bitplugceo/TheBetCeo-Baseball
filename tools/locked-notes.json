@@ -2003,10 +2003,10 @@
   "n": 187,
   "title": "Audit issue 144: Specials guard accepts prototype-named market keys and picks without their counts, then crashes building the explanation",
   "was": "No specials guard; equivalent restore/pull/sync guards used BZ_MARKETS[mk] truthiness, accepting constructor/toString (proven).",
-  "now": "Fixed: now bZ_ACTIVE_MARKETS.indexOf checks in bzRestorePicks, pullWorkerPicks, syncPicksToWorker.",
+  "now": "Fixed: BZ_KNOWN_MARKETS.indexOf (the played markets and the old winner picks) checks in bzRestorePicks, pullWorkerPicks, syncPicksToWorker.",
   "file": "index.html",
   "has": [
-   "if (BZ_ACTIVE_MARKETS.indexOf(p.marketKey) < 0) return;"
+   "if (BZ_KNOWN_MARKETS.indexOf(p.marketKey) < 0) return;"
   ]
  },
  {
@@ -2589,6 +2589,68 @@
   "file": "index.html",
   "has": [
    "function fin(x) { return (typeof x === \"number\" && isFinite(x)) || (typeof x === \"string\" && x.trim() !== \"\" && isFinite(Number(x))); }"
+  ],
+  "test": "tests/verified-fixes.test.mjs"
+ },
+ {
+  "n": 241,
+  "title": "No winner market",
+  "was": "The owner said on 25 December 2026: no winner market in any of the five engines. Baseball still predicted the winner of the game; ice hockey only named it in its list of allowed markets; the other three had none.",
+  "now": "No engine predicts, plays or books a market that is only on the winner. The handicap and Winner & Total stay. Winner picks of before that day keep their name and their result. Baseball still reads the bookmaker's chance on the winner, because its formula takes the expected margin from it.",
+  "file": "index.html",
+  "has": [
+   "const BZ_ACTIVE_MARKETS = Object.freeze([\"ft\", \"h1\", \"tth\", \"tta\", \"hcp\"]);",
+   "const BZ_KNOWN_MARKETS = Object.freeze(BZ_ACTIVE_MARKETS.concat(\"ml\"));",
+   "if (!z || !sameWin(z) ||"
+  ],
+  "gone": [
+   "id=\"mlMarket\"",
+   "six markets"
+  ],
+  "test": "tests/verified-fixes.test.mjs"
+ },
+ {
+  "n": 242,
+  "title": "\"Codes are in Booked codes below\" only when there is a code",
+  "was": "After a split where every booking failed, the line still sent you to codes that did not exist.",
+  "now": "The words stand there only when at least one code was made. The same in all five engines.",
+  "file": "index.html",
+  "has": [
+   "(okCodes ? \" · codes are in Booked codes below\" : \"\")"
+  ],
+  "test": "tests/verified-fixes.test.mjs"
+ },
+ {
+  "n": 243,
+  "title": "Values that nobody reads are gone",
+  "was": "Some values were written and never read (the number of plays of a game; in basketball also a reset command, a counter and a margin).",
+  "now": "They are gone. The same in all five engines.",
+  "file": "index.html",
+  "gone": [
+   "g.nPlays = res.n"
+  ],
+  "test": "tests/verified-fixes.test.mjs"
+ },
+ {
+  "n": 244,
+  "title": "The notification panel shows the real state",
+  "was": "After turning notifications on, the panel still said \"off\" and the button still offered to turn them on, until it was closed and opened again.",
+  "now": "The two texts are written anew after every change. The same in all five engines.",
+  "file": "index.html",
+  "has": [
+   "redraw = function () { d.querySelector(\"[data-st]\").innerHTML = stateHtml();",
+   "if (redraw) redraw(); }"
+  ],
+  "test": "tests/verified-fixes.test.mjs"
+ },
+ {
+  "n": 245,
+  "title": "A game moved to another day moves on the list too",
+  "was": "A game that was moved to the next day stayed on the list of the old day with its old prediction and was missing on the new day.",
+  "now": "It goes to the list of its new day and is predicted anew. A new hour on the same day changes nothing else. The same in all five engines.",
+  "file": "index.html",
+  "has": [
+   "if (apToDay(S.games[key], dk)) fresh++;"
   ],
   "test": "tests/verified-fixes.test.mjs"
  }

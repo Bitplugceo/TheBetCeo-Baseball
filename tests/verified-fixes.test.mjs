@@ -58,4 +58,24 @@ const quiet = (name) => { const i = page.search(new RegExp("(?:async )?function 
   const fn = new Function("__any", "with (__any) { return " + src + " }")(any); await fn(); const once = soon; tag = "b"; await fn(); ok("filled again after a change of mode, once", once === 1 && soon === 1, [once, soon]); }
 /* LOCKED NOTE #240 (LOCKED #240): a yes/no value or a blank is not a number */
 { const f = new Function("return " + (page.match(/function fin\(x\) \{ return \(typeof[^\n]*/) || ["null"])[0].replace(/^\s*/, ""))(); ok("only numbers are numbers", f(3) && f("3.5") && !f(true) && !f(" ") && !f([4]) && !f(null)); }
+/* what was put right on 25 December 2026: the winner market, two deleted pairs of leagues and the open faults of the audit */
+/* LOCKED NOTE #241 (LOCKED #241) */
+{ const F = (await import("../shared/bz-formula.js")).default, a = JSON.parse(page.match(/const BZ_ACTIVE_MARKETS = Object\.freeze\((\[[^\]]*\])\)/)[1]); ok("the winner is not played", !a.includes("ml") && a.includes("hcp") && F.PLAYED.join() === a.join() && F.opened(null, "mlb", "ml", false) !== true, [a, F.PLAYED]);
+  ok("the winner has no box on the page", !/mlMarket/.test(page)); const S = await import("../worker/settle.js"); ok("an old winner pick still gets its result", S.BZ_MARKETS.includes("ml") && S.MARKET_IDS.ml === "251");
+  const src = quiet("bzSavedRowsFor"), line = src.match(/const wNow = [^\n]*/)[0], same = (now, z) => new Function("lines", "z", "isFiniteVal", line + " return sameWin(z);")(now === null ? {} : { ml: { fair: now } }, z, (v) => v !== null && v !== undefined && Number.isFinite(Number(v)));
+  ok("a saved prediction counts only with the winner chance it was made with", same(0.6, { w: 0.61 }) && !same(0.6, { w: 0.5 }) && !same(null, { w: 0.5 }) && !same(0.6, { w: null }) && same(null, { w: null }) && same(0.6, {}));
+  const LN = await import("../worker/learn.js"); ok("the server keeps that chance", LN.cleanFinal({ line: 8.5, w: 0.6123 }).w === 0.612 && LN.cleanFinal({ line: 8.5 }).w === null); }
+/* LOCKED NOTE #242 (LOCKED #242) */
+{ const line = page.split("\n").find((l) => l.includes("codes are in Booked codes below")); ok("a split without a code does not point to codes", /\(okCodes \? " · codes are in Booked codes below" : ""\) \+ "<\/div>"/.test(line)); }
+/* LOCKED NOTE #243 (LOCKED #243) */
+{ ok("a number that nobody reads is not written", !/g\.nPlays = res\.n/.test(page)); }
+/* LOCKED NOTE #244 (LOCKED #244) */
+{ const a = page.indexOf('  var push = { on: false, err: "", checked: false }'), z = page.indexOf("window.appNotifyPanel = panel;", a), body = page.slice(page.indexOf("  function panel() {", a), z), els = {}, made = [];
+  const el = (k) => els[k] || (els[k] = { onclick: null, innerHTML: "", textContent: "", disabled: false }), doc = { getElementById: () => null, createElement: () => ({ setAttribute() {}, querySelector: el, querySelectorAll: () => [], remove() {}, set innerHTML(v) { made.push(v); }, get innerHTML() { return made[made.length - 1]; } }), body: { appendChild() {} } };
+  const box = new Function("document", "Notification", "let allowed = 'default'; " + page.slice(a, page.indexOf("\n", a)) + " const NAME = 'X', cfg = () => ({ settled: true, ap: true }), saveCfg = () => {}, perm = () => allowed, sendWatch = () => {}, show = async () => true, api = async () => ({ ok: true }); Notification.requestPermission = async () => { allowed = 'granted'; }; const ensurePush = async () => { push.on = true; push.checked = true; if (redraw) redraw(); return true; }; " + body + "; return panel;")(doc, {});
+  box(); const before = made[0]; await els["[data-go]"].onclick.call(els["[data-go]"]);
+  ok("the panel first offers to turn notifications on", /not asked yet/.test(before) && />Enable notifications</.test(before)); ok("after turning on it says so at once", /allowed/.test(els["[data-st]"].innerHTML) && /arrives with the app closed/.test(els["[data-st]"].innerHTML) && els["[data-go]"].textContent === "Send test from the server", els); }
+/* LOCKED NOTE #245 (LOCKED #245) */
+{ const move = new Function(quiet("apWaitAgain") + "; " + quiet("apToDay") + "; return apToDay;")(), g = { dayKey: "2026-12-25", status: "play", at: 5, best: { x: 1 }, alts: [1], err: "" }, same = Object.assign({}, g, { best: g.best });
+  ok("a game on the same day stays as it is", move(same, "2026-12-25") === false && same.status === "play" && same.best === g.best); ok("a game moved to another day waits there for a new prediction", move(g, "2026-12-26") === true && g.dayKey === "2026-12-26" && g.status === "pending" && g.best === null && g.alts.length === 0 && g.at === 0, g); }
 console.log("verified fixes: " + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);

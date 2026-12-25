@@ -11,7 +11,8 @@
   if (typeof module === "object" && module && module.exports) module.exports = api; else root.BZFormula = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
-  var MARKETS = ["ft", "h1", "tth", "tta", "hcp", "ml"], MAX = 30;
+  /* the winner ("ml") is only read: the bookmaker's expected margin comes from it. PLAYED: what is predicted (the owner's order of 25 December 2026: no winner market) */
+  var MARKETS = ["ft", "h1", "tth", "tta", "hcp", "ml"], PLAYED = ["ft", "h1", "tth", "tta", "hcp"], MAX = 30;
   function fin(x) { return typeof x === "number" && isFinite(x); }
   function mean(a) { var s = 0, i; for (i = 0; i < a.length; i++) s += a[i]; return a.length ? s / a.length : NaN; }
   function sd(a) { if (a.length < 2) return NaN; var m = mean(a); return Math.sqrt(a.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (a.length - 1)); }
@@ -87,9 +88,9 @@
      he says 50%, 42% where he says 40%). No price is asked for anywhere. Where our number stands more than `cap` runs from the
      bookmaker's, he knows something that we do not (a changed pitcher, another game), and nothing plays. */
   var PLAY = { from: 0.525, cap: 3 };
-  /* Design: All six markets play (the owner's order of 24 December 2026), although no market had proved a profit on past games by then. The past seasons and the engine's own
+  /* Design: All five markets play (the owner's orders of 24 and 25 December 2026), although no market had proved a profit on past games by then. The past seasons and the engine's own
      finished predictions are gone through again every day (tools/ratings-job.mjs), and a market whose picks have clearly lost money stops by itself. */
-  var OPEN = { mlb: { ft: 1, h1: 1, tth: 1, tta: 1, hcp: 1, ml: 1 } };
+  var OPEN = { mlb: { ft: 1, h1: 1, tth: 1, tta: 1, hcp: 1 } };
   function opened(O, lk, mk) { var x = ((O && O[lk]) || OPEN[lk] || {})[mk]; return (x && x.length ? x[0] : x) === 1; }
   /* a line of a market as the app shows it: fair: the line that would be an even bet; side: 1 over or home, -1 under or away: the one we find likelier than
      the bookmaker does; p: our chance of that side, q: his; edge: over (home) our chance less his in hundredths, so it is below nothing for the other side;
@@ -106,6 +107,6 @@
     return h.toString(36);
   }
   var NO = 1, ID = NO + "." + codeId([SHAPE, PLAY, runs, scores, listOf, chance, over, bookNumbers, level, trustOf, honest, honestOver, bookOver, lineAt, view]);
-  return { NO: NO, ID: ID, MARKETS: MARKETS, MAX: MAX, SHAPE: SHAPE, TRUST: TRUST, fin: fin, mean: mean, sd: sd, lg: lg, sg: sg, scores: scores, chance: chance, expected: expected, over: over, bookNumbers: bookNumbers, honest: honest, honestOver: honestOver, bookOver: bookOver, trustOf: trustOf, lineAt: lineAt, view: view, PLAY: PLAY, OPEN: OPEN, opened: opened, codeId: codeId };
+  return { NO: NO, ID: ID, MARKETS: MARKETS, PLAYED: PLAYED, MAX: MAX, SHAPE: SHAPE, TRUST: TRUST, fin: fin, mean: mean, sd: sd, lg: lg, sg: sg, scores: scores, chance: chance, expected: expected, over: over, bookNumbers: bookNumbers, honest: honest, honestOver: honestOver, bookOver: bookOver, trustOf: trustOf, lineAt: lineAt, view: view, PLAY: PLAY, OPEN: OPEN, opened: opened, codeId: codeId };
 });
 /* === BZ-FORMULA END === */

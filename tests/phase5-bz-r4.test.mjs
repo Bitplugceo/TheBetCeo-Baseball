@@ -78,7 +78,7 @@ ok(/typeof v !== "number" \|\| !isFinite\(v\)/.test(html), "120 non-timestamp ra
 
 /* 139/144/146: prototype market names and malformed learned entries */
 ok(/hasOwnProperty\.call\(BZ_MK_NAME/.test(html), "139 market-name lookup checks own property");
-ok(/BZ_ACTIVE_MARKETS\.indexOf\(p\.marketKey\) < 0/.test(html), "144 restore guard rejects prototype-named markets");
+ok(/BZ_KNOWN_MARKETS\.indexOf\(p\.marketKey\) < 0/.test(html), "144 restore guard rejects prototype-named markets");
 ok(/T\.leagues\[k\] && typeof T\.leagues\[k\] === "object"/.test(html) && /g_bzTrust\.leagues\[l\] && g_bzTrust\.leagues\[l\]\.state/.test(html), "146 malformed trust entries are skipped");
 
 console.log("phase5-bz-r4: " + pass + " passed, " + fail + " failed");

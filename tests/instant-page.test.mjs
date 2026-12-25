@@ -64,7 +64,7 @@ const one = (prep) => page.evaluate(async ({ G, prep }) => {
 const reads = () => calls.filter((p) => p === "/bz/history" || p === "/bz/h2h" || /event$/.test(p)).length;
 const wipe = "g_tracker.picks.length = 0; ";
 const first = await one(wipe + "bzSavedMap(); g_bzSaved = {}; localStorage.removeItem(BZ_SAVED_KEY)");
-ok("without a saved prediction the match is predicted", first.status === "play" && first.src === "" && first.legs.length === 6, first);
+ok("without a saved prediction the match is predicted", first.status === "play" && first.src === "" && first.legs.length === 5, first);
 ok("no price in any leg", first.legs.every((l) => !l.odds), first.legs);
 calls = [];
 const again = await one(wipe);

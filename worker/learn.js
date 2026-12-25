@@ -14,9 +14,9 @@ const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : typeof v =
 /* the amount of data behind a prediction: [tier, meetings] of shared/data-quality.js */
 export function cleanDq(d) { return Array.isArray(d) && ["full", "thin", "insufficient"].includes(d[0]) ? [d[0], d[1] ? 1 : 0] : null; }
 export function cleanFinal(f) {
-  if (!f || typeof f !== "object" || !Number.isFinite(num(f.line))) return null;
+  if (!f || typeof f !== "object" || !Number.isFinite(num(f.line))) return null; /* w: the bookmaker's chance on a home win that the formula read */
   const n3 = (v) => (Number.isFinite(num(v)) ? Math.round(num(v) * 1000) / 1000 : null), h = f.h2h && typeof f.h2h === "object" ? f.h2h : null;
-  return { pick: f.pick === true, grade: ["A", "B", "C"].includes(f.grade) ? f.grade : "", side: f.side === "OVER" || f.side === "UNDER" ? f.side : "", line: num(f.line), edge: n3(f.edge), p: n3(f.p), push: n3(f.push), reach: Array.isArray(f.reach) && f.reach.length === 2 && f.reach.every(Number.isFinite) ? f.reach : null, dq: cleanDq(f.dq),
+  return { pick: f.pick === true, grade: ["A", "B", "C"].includes(f.grade) ? f.grade : "", side: f.side === "OVER" || f.side === "UNDER" ? f.side : "", line: num(f.line), edge: n3(f.edge), p: n3(f.p), push: n3(f.push), w: n3(f.w), reach: Array.isArray(f.reach) && f.reach.length === 2 && f.reach.every(Number.isFinite) ? f.reach : null, dq: cleanDq(f.dq),
     why: String(f.why || "").slice(0, 240), h2h: h ? { status: String(h.status || "").slice(0, 16), support: n3(h.support), against: n3(h.against), n: n3(h.n), required: n3(h.required) } : null, form: f.form && typeof f.form === "object" ? { status: String(f.form.status || "").slice(0, 16), text: String(f.form.text || "").slice(0, 120) } : null };
 }
 export function cleanLearnRow(x, now) {

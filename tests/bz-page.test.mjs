@@ -1,4 +1,4 @@
-/* BZ-PREDICT-V1 page side: the six markets (258 total, 276 first five innings, 260 / 261 team runs, 256 run line, 251 winner) parsed from
+/* BZ-PREDICT-V1 page side: the five markets and the winner chance the formula reads (258 total, 276 first five innings, 260 / 261 team runs, 256 run line, 251 winner) parsed from
    SportyBet market shapes, predicted through the one shared path (bzPredictLegs) and shown in the results table.
    Synthetic numbers only; nothing leaves the page. */
 import { createRequire } from "module"; const require = createRequire(import.meta.url); const { chromium } = require("playwright");
@@ -28,22 +28,24 @@ const R = await page.evaluate(() => {
   const lines = Object.fromEntries(Object.entries(L5).map(([k, v]) => [k, v && v.line]));
   const hh = window.__bzEngineBridge.h2hEvidence(h2h, "hcp", "OVER", 1.5);
   const hhT = window.__bzEngineBridge.h2hEvidence(h2h, "ft", "UNDER", 8.5);
-  /* the home Run renders the six rows */
+  /* the home Run renders the five rows */
   const table = document.getElementById("results"); table.style.display = "table"; table.innerHTML = "";
   renderRows(table, res.rows.map((p) => Object.assign({}, p)), BZ_LEAGUES.mlb, "Home FC", "Away FC", leagueStats(BZ_LEAGUES.mlb));
-  return { lines, short, why: res.why, hh: hh.status + " " + hh.support + "/" + hh.n, hhT: hhT.status + " " + hhT.support + "/" + hhT.n, tableRows: table.querySelectorAll("tr").length, tableText: table.textContent };
+  const cut = Object.assign({}, odds); delete cut.ml; const margin = (o) => computeModel("mlb", { t: 8.9, d: 3.7, n: 9, lk: "mlb", trust: { mlb: { t: [0.3, 0.3], d: [0.6, 0.6] }, part: 0 } }, o, now + 36e5);
+  const num = (m) => (m && Number.isFinite(m.d) ? m.d : NaN);
+  return { withWin: num(margin(odds)), noWin: num(margin(cut)), lines, short, why: res.why, hh: hh.status + " " + hh.support + "/" + hh.n, hhT: hhT.status + " " + hhT.support + "/" + hhT.n, tableRows: table.querySelectorAll("tr").length, tableText: table.textContent };
 });
 console.log(JSON.stringify(R.short));
 ok("all six SportyBet lines parsed (hcp as home margin, the winner as margin 0.5)", R.lines.ft === 8.5 && R.lines.h1 === 4.5 && R.lines.tth === 4.5 && R.lines.tta === 3.5 && R.lines.hcp === 1.5 && R.lines.ml === 0.5, JSON.stringify(R.lines));
-ok("one row per market", R.short.length === 6 && ["ft", "h1", "tth", "tta", "hcp", "ml"].every((k) => R.short.some((x) => x.mk === k)));
+ok("one row per market, none for the winner", R.short.length === 5 && ["ft", "h1", "tth", "tta", "hcp"].every((k) => R.short.some((x) => x.mk === k)));
 const by = Object.fromEntries(R.short.map((x) => [x.mk, x]));
 ok("strong home attack: home team total is OVER", by.tth.pick.startsWith("OVER"), JSON.stringify(by.tth));
 ok("weak away attack: away team total is UNDER", by.tta.pick.startsWith("UNDER"), JSON.stringify(by.tta));
 ok("home far better: handicap picks HOME", /^HOME [+-]\d/.test(by.hcp.pick) && by.hcp.side === "OVER" && /^256\|hcp=-?\d+(\.\d+)?\|1714$/.test(by.hcp.book || ""), JSON.stringify(by.hcp));
-ok("the winner is picked by name, at a chance above the bookmaker's own 60%", by.ml.pick !== "NO PLAY" && by.ml.side === "OVER" && by.ml.book === "251||4" && by.ml.edge > 0, JSON.stringify(by.ml));
+ok("the winner is read as a line, never predicted; without it the expected margin is another one", !by.ml && Math.abs(R.withWin - R.noWin) > 0.05, [R.withWin, R.noWin]);
 ok("played picks carry an exact SportyBet selection, and no row holds a price", R.short.filter((x) => x.pick !== "NO PLAY").every((x) => x.book) && R.short.every((x) => !x.priced.length));
 ok("same-market H2H on the home margin", R.hh === "PASS 3/3" && R.hhT === "FAIL 1/3", R.hh + " / " + R.hhT);
-ok("results table shows the six markets", R.tableRows >= 5 && /Home Team Runs/.test(R.tableText) && /Run Line/.test(R.tableText) && /Winner/.test(R.tableText), R.tableText);
+ok("results table shows the five markets and no winner", R.tableRows >= 5 && /Home Team Runs/.test(R.tableText) && /Run Line/.test(R.tableText) && !/Winner/.test(R.tableText), R.tableText);
 ok("no page errors", errors.length === 0, errors.slice(0, 3).join(" | "));
 await browser.close();
 console.log((fail ? "FAIL" : "PASS") + " bz-page: " + pass + " passed, " + fail + " failed");
