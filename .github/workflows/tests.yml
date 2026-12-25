@@ -36,6 +36,7 @@ jobs:
       - name: Formula, ratings, past seasons and the backtest
         run: |
           node tests/seasons.test.mjs
+          node tests/settings.test.mjs
           node tests/reach.test.mjs
           node tests/owner-rules.test.mjs
           node tests/honest.test.mjs
@@ -87,6 +88,8 @@ jobs:
           node tests/lock-ended-page.test.mjs
           node tests/twin-checks-page.test.mjs
           node tests/run-end.test.mjs
+          node tests/slate-report.test.mjs
+          node tests/config-lab.test.mjs
           node tests/server-down.test.mjs
           node tests/meetings-gap-page.test.mjs
           node tests/twin-health-page.test.mjs

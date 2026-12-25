@@ -7,7 +7,7 @@ on:
     inputs:
       what:
         # LOCKED NOTE #30: fixed for good, do not review or change. See LOCKED-NOTES.md.
-        description: "fill (read the past seasons), replay (play the past seasons again), rate (the numbers of the coming games), own (the saved predictions at the real prices), seen (what the line recorder has waiting, only reads), room (requests and storage used, only reads) or daily (fill, replay, own, rate and room)"
+        description: "fill (read the past seasons), replay (play the past seasons again), rate (the numbers of the coming games), own (the saved predictions at the real prices), seen (what the line recorder has waiting, only reads), settings (every setting of a formula, only reads), room (requests and storage used, only reads) or daily (fill, replay, own, rate and room)"
         required: false
         default: "daily"
       mode:
@@ -20,7 +20,7 @@ permissions:
 
 concurrency:
   # runs that only read may stand beside each other, runs that store wait for each other
-  group: backtest-${{ contains(fromJSON('["room","seen"]'), github.event.inputs.what) && github.run_id || 'store' }}
+  group: backtest-${{ contains(fromJSON('["settings","room","seen"]'), github.event.inputs.what) && github.run_id || 'store' }}
   cancel-in-progress: false
 
 jobs:
@@ -50,6 +50,9 @@ jobs:
       - name: The numbers of the coming games, for the app (ESPN and storage only)
         if: ${{ !cancelled() && contains(fromJSON('["rate","daily"]'), env.WHAT) }}
         run: node --max-old-space-size=6000 tools/ratings-job.mjs $W
+      - name: Every setting of a formula, for each market (only reads)
+        if: ${{ env.WHAT == 'settings' }}
+        run: node --max-old-space-size=6000 tools/settings-job.mjs
       - name: What the line recorder has waiting (only reads)
         if: ${{ env.WHAT == 'seen' }}
         run: node tools/lines-job.mjs
