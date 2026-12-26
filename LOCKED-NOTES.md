@@ -286,7 +286,7 @@ Where: `index.html`
 
 **#57 The debug log keeps its place and its button keeps its name**  
 Before: The open log jumped to the top with every new line, and a second tap on Copy left the button on COPIED!.  
-Now: The log stays where you scrolled to, and the button always goes back to Copy Log.  
+Now: The log stays where you scrolled to, and the button always goes back to Copy Log. (Since 26 Dec 2026 the line that is being read stays in its place too, issue 1320.)  
 Where: `index.html`
 
 **#58 Every test runs by itself**  
@@ -789,7 +789,7 @@ Where: `tools/engine-lock.client.js`
 
 **#157 Audit issue 35: Void pushes become settled pushes in lifetime totals**  
 Before: No lifetime ledger, but the same miscount in totals: _rec counted resultStatus push + actualScore VOID as a settled push, and the header voids count only counted resultStatus void. _rec now excludes TableView.isVoid(p) from pushes/settled and the voids count uses TableView.isVoid.  
-Now: Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r1.test.mjs.  
+Now: Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r1.test.mjs. (Since 26 Dec 2026 the same count is made of the picks in a file, issue 1349.)  
 Where: `index.html`
 
 **#158 Audit issue 38: H2H evidence can pair meetings from different games**  
@@ -2981,7 +2981,7 @@ Behaviour test: `tests/list-fixes.test.mjs`
 
 **#533 Audit issue 1186: the head of the table when there is no pick**  
 Before: An empty list still shows the head of the table.  
-Now: It is not shown. Football hides its table itself.  
+Now: It is not shown. Football hides its table itself. (Since 26 Dec 2026 the same rule as in basketball and ice hockey, whose table has two bodies.)  
 Where: `index.html`  
 Behaviour test: `tests/list-fixes.test.mjs`
 
@@ -3079,4 +3079,166 @@ Behaviour test: `tests/list-fixes.test.mjs`
 Before: True for this copy: the list in tests/brain-watch.test.mjs of tennis has no baseball, while the remark says it is the same file in all engines. Baseball has its own copy that does know baseball, and it has a private part since 26 December.  
 Now: It knows the routes of all five engines and says so when one is missing. Football has no brain of its own.  
 Where: `tests/brain-watch.test.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#550 Audit issue 1320: the log that is open while new lines come in**  
+Before: When you read back in the log, it moves a little with each new line.  
+Now: The line that is being read stays in its place.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#551 Audit issue 1325: an answer of SportyBet that is only a code**  
+Before: Some refusals of SportyBet are shown as a code word.  
+Now: The message says it in plain words; a bare code never reaches the page.  
+Where: `shared/slip-book.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#552 Audit issue 1326: a page whose lock did not load, in the background run**  
+Before: A background run with a wrong key can end as "good" though it did nothing.  
+Now: It counts as shut and the run ends red. Basketball has another background run; football has no page in its runs.  
+Where: `tools/shadow-run.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#553 Audit issue 1346: more than 200 times at which the page must look again**  
+Before: With more than 200 waiting matches, the second look comes later.  
+Now: The first ones stay, the furthest one goes. Football shows nothing that is decided while it plays.  
+Where: `shared/decided.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#554 Audit issue 1349: a file of picks that was changed by hand or made by a newer page**  
+Before: A backup does not check its own code when you bring it back.  
+Now: The question before restoring says so. Ice hockey, basketball and football have no such file.  
+Where: `shared/edge-lab.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#555 Audit issue 1371: the remark about whole lines in the slip part**  
+Before: When no half line is open, a whole line is taken, though the remark says never.  
+Now: It says what the code does: a whole line only when no .5 line is offered.  
+Where: `shared/slip-book.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#556 Audit issue 1391: the tries that are left before a wait**  
+Before: "0 tries left" is shown when there is still one.  
+Now: The number is the true one.  
+Where: `worker/engine-lock.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#557 Audit issue 1507: a page that cannot start because of a broken line**  
+Before: A broken app file shows the crash screen after 15 seconds instead of at once.  
+Now: It says so instead of staying white; once it runs, a fault in one part does not cover it. A clean-up that nothing used is gone (issue 1508). Football has no such screen.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#558 Audit issue 1519: stored keys for the notifications that do not belong together**  
+Before: A damaged key for messages is never made new.  
+Now: They are made anew.  
+Where: `worker/push.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#559 Audit issue 1528: the question before deleting on a very small screen**  
+Before: On a very low screen the buttons of the delete question can fall off.  
+Now: The card can be scrolled, so its buttons are always in reach.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#560 Audit issue 1531: the buttons that are only a sign**  
+Before: Five buttons with a picture have no name for a screen reader.  
+Now: They have a name for a screen reader.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#561 Audit issue 1532: the crash screen**  
+Before: Two crashes at once show two crash screens.  
+Now: It comes once, also when the page has no body yet. Football has no such screen.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#562 Audit issue 1533: a fault that ends like another one**  
+Before: A message can be left out when it is the end of the one before.  
+Now: It gets a line of its own. Basketball and ice hockey compare the whole text already.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#563 Audit issue 1534: a fault with something in it that cannot be written as text**  
+Before: A log line can be lost for a rare kind of data.  
+Now: It is still written down. Basketball and ice hockey did so already.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#564 Audit issue 1553: the PIN typed from another website**  
+Before: Another website could send wrong PINs in your browser and make you wait. It can not find your PIN that way.  
+Now: It works on the engine's own page and in its own jobs only; another page gets no try and no answer.  
+Where: `worker/engine-lock.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#565 Audit issue 1569: a bet dated tomorrow, or a result that is neither won nor lost**  
+Before: A bet in the future counts a little in the honest chance.  
+Now: It teaches the honest chances nothing. Basketball and football have no such job.  
+Where: `tools/honest-core.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#566 Audit issue 1571: a typed PIN when the server has no lock**  
+Before: The PIN can stay in the hidden box when there is no lock.  
+Now: It does not stay in the page. Basketball empties the box already.  
+Where: `tools/engine-lock.client.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#567 Audit issue 1573: an option that the page builder does not know**  
+Before: A typing mistake in the build command writes the page.  
+Now: It stops and writes nothing.  
+Where: `tools/sync-formula.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#568 Audit issue 1574: a wrongly written option for the private brain**  
+Before: A typing mistake in a command is not told.  
+Now: It stops the job instead of making a must into a may. Football has no brain of its own.  
+Where: `tools/brain-open.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#569 Audit issue 1576: more than 20 leagues or 8 versions in the honest report**  
+Before: A report stops after 20 leagues without saying so.  
+Now: It says how many more there are. Basketball and football have no such report.  
+Where: `tools/honest-core.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#570 Audit issue 1580: the even line that comes or goes**  
+Before: A small change in the line history is not written down.  
+Now: It is written down as a move. Football's file is locked; basketball keeps its lines elsewhere.  
+Where: `tools/lines-core.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#571 Audit issue 1582: a game that was moved over midnight**  
+Before: A match moved past midnight has no price in the test sum.  
+Now: Its recorded prices are found on the day beside. Football has no such report.  
+Where: `tools/money-core.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#572 Audit issue 1592: the number of requests that could not be read**  
+Before: If the usage can not be read, the run stays green without a warning.  
+Now: The report shows it as a warning. Basketball and football have no such report.  
+Where: `tools/room.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#573 Audit issue 1600: a sending of picks that breaks off**  
+Before: If the last saving step crashes, the rest of the run is skipped. The run shows red.  
+Now: What was read is still stored, the summary still told, and the run ends red. Ice hockey and basketball send in another way.  
+Where: `tools/shadow-run.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#574 Audit issue 1601: a secret that could not be saved after the server went up**  
+Before: If going live stops halfway, the new server can run with the old settings. The run shows red.  
+Now: The new server is still looked at. Basketball saves its secrets before; football has no such look.  
+Where: `.github/workflows/deploy-bz-worker.yml`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#575 Audit issue 1605: an old fault that comes back with other blanks**  
+Before: A guard can be passed with an extra space.  
+Now: The guard finds it.  
+Where: `tools/locked-notes.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#576 Audit issue 1610: the order by kick-off**  
+Before: "By time" and "Strongest" in Auto Parlay both put the matches with a lock first.  
+Now: It goes by the start alone; the LOCK games lead only in the order by strength. Basketball did so already.  
+Where: `index.html`  
 Behaviour test: `tests/list-fixes.test.mjs`
