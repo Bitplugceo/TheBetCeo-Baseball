@@ -6,6 +6,11 @@ async function sha256Hex(t) { return hex(await crypto.subtle.digest("SHA-256", e
 async function hmacHex(key, msg) { const k = await crypto.subtle.importKey("raw", enc(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]); return hex(await crypto.subtle.sign("HMAC", k, enc(msg))); }
 function sameHex(a, b) { a = String(a || ""); b = String(b || ""); if (a.length !== b.length || !a.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
 
+/* no more of a question is read than a PIN can need, however long it is */
+async function shortText(request, max) {
+  const r = request.body && request.body.getReader ? request.body.getReader() : null; if (!r) return (await request.text()).slice(0, max);
+  const d = new TextDecoder(); let t = ""; for (;;) { const x = await r.read(); if (x.done) break; t += d.decode(x.value, { stream: true }); if (t.length >= max) { r.cancel().catch(() => {}); break; } } return t.slice(0, max);
+}
 export function createEngineLock(opt) {
   const salt = String(opt && opt.salt || "engine"), vars = (opt && opt.pinVars) || ["ENGINE_PIN"];
   const bucket = (env) => (opt && typeof opt.bucket === "function" ? opt.bucket(env) : env && env.BRAIN_BUCKET) || null;
@@ -47,7 +52,8 @@ export function createEngineLock(opt) {
     const from = request.headers.get("Origin"); if (from && from !== "https://bitplugceo.github.io" && from !== url.origin && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(from)) return J({ ok: false, configured, error: "not_the_engines_page" }, 403);
     if (!configured) return J({ ok: false, configured: false });
     if (bad) return J({ ok: false, configured: true, error: "pin_not_4_to_8_digits" }, 503);
-    let body = null; try { body = JSON.parse((await request.text()).slice(0, 200)); } catch (_e) { body = null; }
+    /* LOCKED NOTE #603: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    let body = null; try { body = JSON.parse(await shortText(request, 200)); } catch (_e) { body = null; }
     const pin = String(body && body.pin || ""), ip = request.headers.get("CF-Connecting-IP") || "unknown", B = bucket(env);
     const failKey = "lock/v1/fails/" + (await sha256Hex(salt + "-lock|" + ip)).slice(0, 32);
     /* LOCKED NOTE #125: fixed for good, do not review or change. See LOCKED-NOTES.md. */

@@ -136,7 +136,7 @@ Where: `index.html`
 
 **#27 Texts of the log panel**  
 Before: The log panel says things that are not true.  
-Now: An empty log says whether there are no entries at all or none at the chosen level.  
+Now: An empty log says whether there are no entries at all or none at the chosen level. (Since 26 Dec 2026 an empty log is called empty at every level, issue 1931.)  
 Where: `index.html`
 
 **#28 Title of the log window**  
@@ -516,7 +516,7 @@ Where: `index.html`
 
 **#103 Usage badge**  
 Before: The badge named two engines, but its number is the whole account.  
-Now: It says that all five engines share the number. Fixed in all five engines.  
+Now: It says that all five engines share the number. Fixed in all five engines. (Since 26 Dec 2026 it names the account it counts, issue 1933.)  
 Where: `index.html`
 
 **#104 A game typed in by hand**  
@@ -3367,4 +3367,112 @@ Behaviour test: `tests/list-fixes.test.mjs`
 Before: An address for notifications is not checked for a strange port or a password; only you can save one.  
 Now: No other door, name or mark in it.  
 Where: `worker/push.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#598 Audit issue 1891: the word at the end of a background run**  
+Before: True: a line break in the error text gives a second line in the job log, and a line that begins with :: is read by GitHub as a sign of its own. The text comes from our own store, so nothing bad happens today. The same file stands in the other engines: change it there too.  
+Now: It stays on one line and always names what could not be saved. Football has no such run.  
+Where: `tools/run-end.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#599 Audit issue 1931: an empty debug log with a level chosen**  
+Before: True: with the filter on WARN the debug log can say "no entries yet" although there are entries of another kind. Only the words.  
+Now: It is called empty.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#600 Audit issue 1933: what the small number of requests counts**  
+Before: True: the badge says "all five engines" but the tennis engine counts its own Cloudflare account.  
+Now: The whole account this engine runs on; not every engine stands on the same one. Football shows no such number.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#601 Audit issue 1935: a slip that changes while its codes are booked**  
+Before: True: if you change the slip while the codes are being booked, it goes on with the slip you tapped. Nothing wrong is booked: those are the games you asked for.  
+Now: The slip that was tapped is finished, and one line says that the page shows another one by now. Football books nothing.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#602 Audit issue 1939: a list where the leagues of a day belong**  
+Before: True, but the stored list only gets that wrong shape when the storage was damaged. A cheap safety net.  
+Now: It is made anew. The other engines do not keep it like this.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#603 Audit issue 1940: a very long question at the lock**  
+Before: True: the whole message is read before it is cut to 200 signs. Cloudflare itself stops very big messages, so it can cost work but it opens nothing.  
+Now: No more of it is read than a PIN can need.  
+Where: `worker/engine-lock.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#604 Audit issue 1946: the button on the Learning page that copies it all**  
+Before: True: one of the two copy buttons asks "are you sure" and the other does not. It only fills the clipboard.  
+Now: It asks first, like the one in the header.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#605 Audit issue 1948: codes booked in two tabs**  
+Before: True only with the engine open in two windows: the second one overwrites the saved codes of the first. In the home-screen app there is one window.  
+Now: Both tabs keep and show all of them. Football books nothing.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#606 Audit issue 1949: a match that stands twice in the slip**  
+Before: True in the code, but the same match would have to stand in the slip under two leagues. In tennis a match belongs to one tournament.  
+Now: It is booked once, and the second one is named. Football books nothing.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#607 Audit issue 1951: the switch to all picks**  
+Before: True: the "all predictions" button shows although there is nothing more to show. Only the look.  
+Now: It stands only where there are picks. Football has no such switch.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#608 Audit issue 1952: a random code without games**  
+Before: True: a code without saved games shows an empty "Show games". Our own codes always have their games.  
+Now: It shows no empty list. Football books nothing.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#609 Audit issue 1953: a match without a day in the test of the lock**  
+Before: True for picks without any date. Every tracked pick has a date.  
+Now: It is left out: it has no place in the order. Football has no lock.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#610 Audit issue 1955: two taps on the refresh button**  
+Before: True only when a key and a finger are used at the same moment.  
+Now: One refresh at a time.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#611 Audit issue 1970: a settled pick that could not be told**  
+Before: True: a result that came in before you allowed notifications is not told later. The result itself stands in Tracked Picks.  
+Now: It is tried again for an hour, so it comes when you allow the notifications.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#612 Audit issue 1972: the panel of the notifications**  
+Before: True: only for people who use a screen reader or a keyboard.  
+Now: Its button has a name, the Escape key closes it, and the place you came from gets the focus back.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#613 Audit issue 1973: a result that is none**  
+Before: True for a pick with an empty or unknown result. Our picks do not carry such values.  
+Now: It is not called 0, and a market without a name is not called total games. Basketball and ice hockey read the final score, football too.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#614 Audit issue 1974: one pick with a date that can not be**  
+Before: True: one pick with an impossible date and no match number would empty the Results view. Our picks have both.  
+Now: The results show the others. Football names no day there.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#615 Audit issue 1975: a status of the brain dated in the future**  
+Before: True only if the server's clock ran in the future.  
+Now: It is not believed. Football has no private brain.  
+Where: `shared/brain-watch.js`  
 Behaviour test: `tests/list-fixes.test.mjs`
