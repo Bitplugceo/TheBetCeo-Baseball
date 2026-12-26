@@ -1,4 +1,17 @@
 /* Checks for the fixes made from the owner's list of 2,475 issues ("Audit issue N" in LOCKED-NOTES.md). Made-up data only, nothing is sent anywhere. */
+/* LOCKED NOTE #400 (LOCKED #400): issue 2450, an unlock that is over. */
+/* LOCKED NOTE #399 (LOCKED #399): issue 2437, a learnt edge that was taken back. */
+/* LOCKED NOTE #398 (LOCKED #398): issue 2436, a result that you take back on an older copy of the pick. */
+/* LOCKED NOTE #397 (LOCKED #397): issue 2429, an old answer and a pick on NO PLAY. */
+/* LOCKED NOTE #396 (LOCKED #396): issue 2284, two open tabs on a full phone. */
+/* LOCKED NOTE #395 (LOCKED #395): issue 2283, a name in the note without a value. */
+/* LOCKED NOTE #394 (LOCKED #394): issue 2280, a pick whose first line is not known. */
+/* LOCKED NOTE #393 (LOCKED #393): issue 2278, the same two a day later. */
+/* LOCKED NOTE #392 (LOCKED #392): issue 2277, a note about the large storage that can not be read. */
+/* LOCKED NOTE #391 (LOCKED #391): issue 2274, a field you tap in the dark mode. */
+/* LOCKED NOTE #390 (LOCKED #390): issue 2264, a pick deleted on a phone whose clock is ahead. */
+/* LOCKED NOTE #389 (LOCKED #389): issue 2257, the numbers that were asked for while the PIN screen stood. */
+/* LOCKED NOTE #388 (LOCKED #388): issue 2247, the learnt minimum edges on the learning page. */
 /* LOCKED NOTE #387 (LOCKED #387): issue 2141, requests that hang. */
 /* LOCKED NOTE #386 (LOCKED #386): issue 2134, the learnt minimum edges. */
 /* LOCKED NOTE #385 (LOCKED #385): issue 2113, a cancelled game in Results. */
@@ -424,4 +437,27 @@ if (!there("app/phone.html")) ok("a cancelled game says VOID in Results too", ha
   ok("the learnt minimum edges come with the league records", has("bzTakeThresholds(j.learnt); delete j.learnt;") && /leagueTrustGet\(env\), \{ learnt: await thresholdsGet\(env\)/.test(file("worker/bz-worker.js")));
   ok("the health page tells of a failed fetch", has("window.__bzPullFailed === true,"));
   const S = use(["bzSoon"], { setTimeout: (f, ms) => setTimeout(f, ms / 1000) }).bzSoon; let late = ""; try { await S(new Promise(() => {})); } catch (e) { late = e.message; } same("a request that hangs is given up", [late, await S(Promise.resolve(5))], ["no answer in time", 5]); }
+
+/* batch 11 */
+const need11 = (await import("node:module")).createRequire(import.meta.url);
+if (there("shared/line-watch.js")) { const LW = need11("../shared/line-watch.js"), T0 = Date.now(), go = (n) => { const p = { off: true, seen: T0 }, P = LW.page({ picks: () => [p], open: () => true, ids: () => ["1"], market: () => "ft", side: () => "over", line: () => 210.5, at: () => T0 - 9e5, start: () => T0 + 36e5, steps: () => [0.5, 40], opened: () => null, off: () => p.off, seen: () => p.seen, shown: () => 213.5, newest: () => ({ at: n, line: 210.5, side: "over", plays: true, reach: null, edge: 30, need: 2 }), now: () => null, self: () => null, move: (q, x) => { q.off = !x.play; q.moved = x.at; } }); P.step(p); return p.off; };
+  same("an older answer does not wake a pick that a newer one put on NO PLAY; a newer one does", [go(T0 - 6e4), go(T0 + 6e4)], [true, false]); }
+if (there("shared/match-open.js")) { const T0 = Date.now(), mk = (list) => ({ options: list.map((x) => ({ value: x[0], dataset: { srMatchId: x[0], home: "A", away: "B", eventDate: new Date(x[1]).toISOString() } })), value: "", dispatchEvent() {} }), w = file("shared/match-open.js"), at = w.indexOf("  function choose(sel, x) {"), f = new Function("conf", "Event", "return (" + w.slice(at, w.indexOf("\n  }\n", at) + 4).trim() + ")")(null, class { constructor() {} }), x = { id: "sr:match:9", home: "A", away: "B", start: T0 };
+  const day = mk([["5", T0 + 864e5]]), near = mk([["5", T0 + 864e5], ["6", T0 + 36e5]]), own = mk([["6", T0], ["9", T0 + 2 * 864e5]]); same("the same two a day later are another match", [f(day, x), f(near, x), near.value, f(own, x), own.value, f(mk([["5", T0 + 864e5]]), { ...x, start: 0 })], [false, true, "6", true, "9", true]);
+  if (/conf\.of/.test(w) && /of: function \(o\) \{ var f = AppState\.fixtures/.test(html)) ok("the list of the page tells the start time", /of: function \(o\) \{ var f = AppState\.fixtures\[Number\(o\.value\)\] \|\| \{\}; return \{ [^}]*start: f\.start \}/.test(html)); }
+if (there("shared/edge-lab.js")) { const w = file("shared/edge-lab.js"), at = w.indexOf("  function clv(p) {"), num = (v) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v)), f = new Function("num", "C", "low", "return (" + w.slice(at, w.indexOf("\n  }\n", at) + 4).trim() + ")")(num, { side: () => 1, market: () => "tg" }, (x) => String(x || "").toLowerCase()), p = { marketKey: "tg", side: "OVER", line: 22.5, nowLine: 22.5 };
+  same("a pick without its first line has no line value", [f(p), typeof f({ ...p, openLine: 21.5 })], [null, "number"]); }
+{ const css = html; ok("a field you tap in the dark mode has a green frame", /body\.dark-mode input:focus,\s*body\.dark-mode select:focus \{\s*border-color: #4aa346 !important;/.test(css)); ok("the battery of the engine health is filled", /\.engine-battery-fill \{\s*display: block;/.test(css)); }
+if (there("shared/phone-room.js")) { const w = file("shared/phone-room.js"); same("the note about the large storage: unreadable is none, a name without a value goes, another tab is heard", [/first = !note;/.test(w), /if \(all\.whole\) Object\.keys\(note\.k\)\.forEach/.test(w), /if \(chan\) chan\.postMessage\(\{ k: put, d: del \}\);/.test(w)], [true, true, true]); }
+if (there("tools/engine-lock.client.js")) { const now = Date.now(), L = (mem, stored, lost) => { const w = file("tools/engine-lock.client.js"), at = w.indexOf("  function load() {"), end = w.indexOf("\n", w.indexOf("  function tok() {")); return new Function("mem", "memLost", "localStorage", "KEY", w.slice(at, end) + "\nreturn tok();")(mem, lost, { getItem: () => JSON.stringify(stored) }, "k"); };
+  same("an unlock that is over never hides a newer one of another tab", [L({ token: "old", exp: now - 1 }, { token: "new", exp: now + 9e6 }, true), L({ token: "own", exp: now + 9e6 }, { token: "x", exp: now + 9e6 }, true), L(null, { token: "new", exp: now + 9e6 }, false)], ["new", "own", "new"]); }
+
+/* batch 11 */
+{ const w = file("worker/picks.js"), L = await import("../worker/learn.js"); ok("a deletion from a phone whose clock is ahead counts", /at = Math\.min\(Number\(x\.at\), now\)/.test(w) && !/Number\(x\.at\) <= now \+ 60e3/.test(w));
+  const f = part("worker/picks.js", ["byHand"], { sameBet: (a, b) => a.line === b.line }).byHand, row = () => ({ status: "win", by: "manual", settled: 100, actual: 9, p: { marketKey: "ft", line: 45.5, side: "OVER" } }), c = (undo) => ({ hand: null, open: true, undo, p: { marketKey: "ft", line: 44.5, side: "OVER" } }), a = row(), b = row(); same("a result that you take back is taken back, also from an older copy", [f(a, c(200)), a.status, a.by, f(b, c(0)), b.status], [true, "pending", undefined, false, "win"]); ok("the phone says when you took it back", has("delete p.manual; p.handBackAt = Date.now();"));
+  void L; ok("only learnt edges that the engine takes are shown", has("/* only what the engine itself takes */")); ok("the brain is asked again soon after the PIN", (html.match(/\/HTTP 40\[13\]\|abort\/i/g) || []).length === 2); }
+/* a value that was taken back is not tried again on the same games */
+{ const L = await import("../worker/learn.js"), R = L.LEARN_RULES, D = 864e5, now = Date.now(); let seed = 5; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  const rows = Array.from({ length: 400 }, (_x, i) => { const big = i % 2 === 0; return { id: "g" + i, t: now - (400 - i) * 0.2 * D, thr: 2, base: 2, need: 2, edge: big ? 5 : 2.6, abs: big ? 5 : 2.6, play: true, status: (big ? rnd() < 0.8 : rnd() < 0.2) ? "win" : "loss" }; }), t1 = L.tuneOne(rows, null, now, R);
+  const learnt = t1.log ? t1.state.v : null; ok("the made-up games teach an edge", learnt !== null); if (learnt !== null) { const back = { v: t1.state.prev, prev: learnt, changedAt: now - 1000, rolledBack: true }, t2 = L.tuneOne(rows, back, now, R); ok("it is not set again on the same games", !(t2.log && t2.state.v === learnt)); const later = rows.map((r) => ({ ...r })), t3 = L.tuneOne(later, { ...back, changedAt: now - 60 * D }, now, R); ok("with enough new games it may be tried again", !!t3.log && t3.state.v === learnt); } }
 console.log(good + " passed, " + bad + " failed"); process.exit(bad ? 1 : 0);

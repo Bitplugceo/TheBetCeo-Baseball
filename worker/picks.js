@@ -29,7 +29,7 @@ export function cleanPick(p) {
   const sig = String(p.signature || id + "|" + mk); if (sig.length > 140) return null;
   /* Design: a result typed in by the owner is kept here too, and taken back when it is taken back */
   const st = String(p.resultStatus || ""), hand = p.manual === true && /^(win|loss|push|void)$/.test(st) ? { status: st, actual: p.actual !== null && p.actual !== "" && Number.isFinite(Number(p.actual)) && st !== "void" ? Number(p.actual) : null, at: Number(p.settledAt) || Date.now() } : null;
-  return { sig, hand, back: Number(p.back) > 0 && Number(p.back) <= Date.now() + 60e3 ? Number(p.back) : 0, open: st === "pending", p: { eventId: id, eventDate: t, marketKey: mk, side, line, lk, espnId, hid, league: String(p.league || "").slice(0, 80), home: String(p.homeTeam || "").slice(0, 60), away: String(p.awayTeam || "").slice(0, 60),
+  return { sig, hand, back: Number(p.back) > 0 && Number(p.back) <= Date.now() + 60e3 ? Number(p.back) : 0, open: st === "pending", undo: st === "pending" && Number(p.handBackAt) || 0, p: { eventId: id, eventDate: t, marketKey: mk, side, line, lk, espnId, hid, league: String(p.league || "").slice(0, 80), home: String(p.homeTeam || "").slice(0, 60), away: String(p.awayTeam || "").slice(0, 60),
     src: p.src === "shadow" ? "shadow" : "", pick: String(p.pick || "").slice(0, 60), grade: String(p.grade || "").slice(0, 8),
     proj: Number.isFinite(Number(p.proj)) && p.proj !== null ? Number(p.proj) : null, edge: Number.isFinite(Number(p.edge)) && p.edge !== null ? Number(p.edge) : null,
     prob: Number(p.prob) > 0 && Number(p.prob) < 1 ? Number(p.prob) : null, mid: p.midLine != null && Number.isFinite(Number(p.midLine)) ? Number(p.midLine) : null,
@@ -47,9 +47,10 @@ const sameBet = (a, b) => a && b && a.eventId === b.eventId && a.marketKey === b
    later by hand opens it again */
 async function picksDelete(request, env, list) {
   const user = await userOf(request), byDay = new Map(), now = Date.now(); let n = 0;
-  list.slice(0, 200).forEach((x) => { if (!x || typeof x.sig !== "string" || !x.sig || x.sig.length > 140 || !(Number(x.at) > 0 && Number(x.at) <= now + 60e3) || !(Number(x.eventDate) > 0 && Number(x.eventDate) < now + 60 * DAY)) return; const d = dayOf(Number(x.eventDate)); if (!byDay.has(d)) byDay.set(d, []); byDay.get(d).push(x); });
+  list.slice(0, 200).forEach((x) => { if (!x || typeof x.sig !== "string" || !x.sig || x.sig.length > 140 || !(Number(x.at) > 0) || !(Number(x.eventDate) > 0 && Number(x.eventDate) < now + 60 * DAY)) return; const d = dayOf(Number(x.eventDate)); if (!byDay.has(d)) byDay.set(d, []); byDay.get(d).push(x); });
   for (const [d, rows] of byDay) { const was = n; await update(env, key(user, d), { rows: {} }, (doc) => { doc.rows = doc.rows || {}; n = was;
-    rows.forEach((x) => { const ex = doc.rows[x.sig], at = Number(x.at); if (ex && (Number(ex.del) >= at || !ex.del && Number(ex.p && ex.p.created) > at)) return; doc.rows[x.sig] = { sig: x.sig, status: "deleted", del: at, actual: null, settled: 0, at: now, p: { eventDate: Number(x.eventDate) } }; n++; });
+    /* LOCKED NOTE #390: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    rows.forEach((x) => { const ex = doc.rows[x.sig], at = Math.min(Number(x.at), now); /* a phone whose clock is ahead */ if (ex && (Number(ex.del) >= at || !ex.del && Number(ex.p && ex.p.created) > at)) return; doc.rows[x.sig] = { sig: x.sig, status: "deleted", del: at, actual: null, settled: 0, at: now, p: { eventDate: Number(x.eventDate) } }; n++; });
     return n > was ? doc : false; }); }
   const gone = [...byDay.values()].flat(); if (gone.length) await update(env, goneKey(user), { rows: {} }, (doc) => { doc.rows = keepGone(doc.rows || {}, gone, now); return doc; });
   return { status: 200, body: { ok: true, deleted: n, refused: Math.max(0, list.length - 200) } };
@@ -60,7 +61,8 @@ function byHand(row, c) {
   if (!sameBet(row.p, c.p)) {
     /* LOCKED NOTE #350: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     /* the stored pick has moved to another line since: the score that was typed decides it again */
-    const h = c.hand; if (!h || row.p.marketKey !== c.p.marketKey || row.by === "manual" && !(h.at > Number(row.settled)) || h.status !== "void" && h.actual === null) return false; const line = Number(row.p.line);
+    /* LOCKED NOTE #398: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    const h = c.hand; if (!h && row.by === "manual" && c.undo > Number(row.settled) && row.p.marketKey === c.p.marketKey) { Object.assign(row, { status: "pending", actual: null, settled: 0, at: Date.now() }); delete row.by; delete row.score; return true; } /* taken back by hand */ if (!h || row.p.marketKey !== c.p.marketKey || row.by === "manual" && !(h.at > Number(row.settled)) || h.status !== "void" && h.actual === null) return false; const line = Number(row.p.line);
     Object.assign(row, { status: h.status === "void" ? "void" : h.actual === line ? "push" : (h.actual > line) === (row.p.side === "OVER") ? "win" : "loss", actual: h.actual, settled: h.at, at: Date.now(), by: "manual" }); delete row.score; return true;
   }
   if (c.hand) { if (row.by === "manual" && row.status === c.hand.status && row.actual === c.hand.actual) return false; Object.assign(row, { status: c.hand.status, actual: c.hand.actual, settled: c.hand.at, at: Date.now(), by: "manual" }); delete row.score; return true; }

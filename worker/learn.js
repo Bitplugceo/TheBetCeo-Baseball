@@ -110,6 +110,9 @@ export function pairedGain(rows, b, a) {
 }
 function erfc(x) { const t = 1 / (1 + 0.5 * Math.abs(x)), y = t * Math.exp(-x * x - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277))))))))); return x >= 0 ? y : 2 - y; }
 const median = (a) => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : NaN; };
+/* the value that was taken back: it is not tried again on the same games, only after as many new plays as it took to take it back */
+/* LOCKED NOTE #399: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+const backed = (set, prev, R) => (prev && prev.rolledBack === true && Number.isFinite(prev.prev) && scoreAt(set.filter((r) => r.t > Number(prev.changedAt)), prev.prev).k < R.rollbackAfter ? prev.prev : null);
 export function tuneOne(rows, prev, now, R) {
   R = R || LEARN_RULES;
   const set = rows.filter((r) => r.use !== false && (r.status === "win" || r.status === "loss")).sort((a, b) => a.t - b.t);
@@ -134,7 +137,8 @@ export function tuneOne(rows, prev, now, R) {
   }
   const cut = Math.floor(n * R.trainShare), train = set.slice(0, cut), test = set.slice(cut);
   const cands = [];
-  for (let c = Math.ceil(lo / R.grid) * R.grid; c <= hi + 1e-9; c += R.grid) cands.push(Math.round(c * 100) / 100);
+  const bad = backed(set, prev, R);
+  for (let c = Math.ceil(lo / R.grid) * R.grid; c <= hi + 1e-9; c += R.grid) { const v = Math.round(c * 100) / 100; if (bad === null || Math.abs(v - bad) > 1e-9) cands.push(v); }
   let best = cur, bestU = scoreAt(train, cur);
   cands.forEach((c) => { if (Math.abs(c - cur) < 1e-9) return; const u = scoreAt(train, c); if (u.k < R.minTrainPlays) return;
     if (u.u > bestU.u + 1e-9 || (best !== cur && Math.abs(u.u - bestU.u) <= 1e-9 && Math.abs(c - cur) < Math.abs(best - cur))) { best = c; bestU = u; } });

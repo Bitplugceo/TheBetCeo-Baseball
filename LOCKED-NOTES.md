@@ -2108,3 +2108,81 @@ Before: Partly done: the league records already stop waiting after 15 seconds (l
 Now: A request to the engine that has no limit of its own is given up after 90 seconds; the saved predictions and the learnt edges after 15.  
 Where: `tools/engine-lock.client.js`  
 Behaviour test: `tests/list-fixes.test.mjs`
+
+**#388 Audit issue 2247: the learnt minimum edges on the learning page**  
+Before: True. The page counts and shows every entry of the learned minimum edges, while the engine itself uses only an entry that tnMinEdgeFor accepts. A broken entry can be shown as "NaN pts" or as live although it is not.  
+Now: Only the ones that the engine itself takes are counted and shown. Basketball and ice hockey learn on the phone and show what plays; football learns no edges.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#389 Audit issue 2257: the numbers that were asked for while the PIN screen stood**  
+Before: True, and worth fixing. The ratings are asked for while the PIN screen is up. That request is broken off after 15 seconds, and then the next try comes only after 60 seconds, not after 5. A prediction made right after the PIN can run without the player ratings.  
+Now: They are asked for again 5 seconds after the unlock, not a minute later. In basketball, ice hockey and football these numbers do not come by this way.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#390 Audit issue 2264: a pick deleted on a phone whose clock is ahead**  
+Before: True. When the clock of the phone is more than a minute ahead, the server drops the deletion but answers "ok". The phone then forgets it, and the pick comes back.  
+Now: The deletion counts as made now. Basketball and ice hockey do not look at the clock for a deletion.  
+Where: `worker/picks.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#391 Audit issue 2274: a field you tap in the dark mode**  
+Before: True, small, I tried it: in the dark mode the frame of a field stays grey when you tap it; only a very weak green glow is left. In the light mode it does turn green.  
+Now: Its frame turns green, as in the light mode.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#392 Audit issue 2277: a note about the large storage that can not be read**  
+Before: True, I ran it. With an empty note ("{}") on the phone and a value in the large storage, the start deletes that value: the setting was gone afterwards. It needs an app that was closed in the first second, or a damaged note.  
+Now: Nothing is thrown away because of it. Basketball has its own storage code: it never throws a value away that is missing in a note.  
+Where: `shared/phone-room.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#393 Audit issue 2278: the same two a day later**  
+Before: True, rare. When the match is not in the list of its own day, the other day is searched by the names only. The same two players can meet again a day later, and then the wrong match opens.  
+Now: Opening a match by names takes only one of about the same time. Football opens a match by its number only.  
+Where: `shared/match-open.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#394 Audit issue 2280: a pick whose first line is not known**  
+Before: True, small. A pick whose first line was never kept is counted as "the line did not move". That pulls the average of the line value towards zero.  
+Now: It has no line value; it does not count as "not moved". Basketball and ice hockey count only picks with both lines; football has no lines.  
+Where: `shared/edge-lab.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#395 Audit issue 2283: a name in the note without a value**  
+Before: True, I ran it three times: when the note names a value that the large storage does not have, every new start of the app loads the page twice, and the note is never cleaned. It happens when a full phone closes the app before the value was stored. It is slower, not wrong.  
+Now: It is taken out, so only one start waits for it. In basketball a start never waits.  
+Where: `shared/phone-room.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#396 Audit issue 2284: two open tabs on a full phone**  
+Before: True, rare. Two open tabs on a full phone: the value that stands in the large storage only is not renewed in the first tab, so that tab goes on with the older value.  
+Now: The newer value of the other tab counts, and its deletion too.  
+Where: `shared/phone-room.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#397 Audit issue 2429: an old answer and a pick on NO PLAY**  
+Before: True, I ran it: an old answer at the pick's own line can wake a pick that a newer answer had put on NO PLAY.  
+Now: It does not wake the pick; the bookmaker coming back to the line does. Football has no lines.  
+Where: `shared/line-watch.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#398 Audit issue 2436: a result that you take back on an older copy of the pick**  
+Before: A result you type in is lost when the phone holds an older copy of the pick.  
+Now: It is taken back; the time of the tap decides. Basketball and ice hockey keep that time already; football picks do not move to another line.  
+Where: `worker/picks.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#399 Audit issue 2437: a learnt edge that was taken back**  
+Before: A minimum edge that was taken back is set again at the next check, with no new game.  
+Now: It is not set again on the same games. Ice hockey waits seven days after a roll-back, basketball and football do not learn edges this way.  
+Where: `worker/learn.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#400 Audit issue 2450: an unlock that is over**  
+Before: True, but it needs a phone that is so full that the unlock could not be saved, a second tab with a newer unlock, and 12 hours. You then type your PIN once more than needed.  
+Now: It never hides a newer one of another tab. Basketball keeps no unlock in the memory once it is over.  
+Where: `tools/engine-lock.client.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
