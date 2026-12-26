@@ -26,7 +26,8 @@ export function cleanPick(p) {
   const lk = String(p.lk || p.leagueKey || ""), espnId = String(p.espnId || ""), hid = String(p.hid || "");
   if (!BZ_MARKETS.includes(mk) || !SIDES.includes(side) || !Number.isFinite(line) || !(t > 0) || !/^sr:match:[\w|+=-]{1,80}$/.test(id)) return null;
   if (!/^mlb$/.test(lk) || !/^\d{1,12}$/.test(espnId) || !/^\d{1,8}$/.test(hid)) return null;
-  const sig = String(p.signature || id + "|" + mk); if (sig.length > 140) return null;
+  /* LOCKED NOTE #596: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const sig = String(p.signature || id + "|" + mk); if (sig.length > 140 || sig in {} /* a word of the language is no signature */) return null;
   /* Design: a result typed in by the owner is kept here too, and taken back when it is taken back */
   const st = String(p.resultStatus || ""), hand = p.manual === true && /^(win|loss|push|void)$/.test(st) ? { status: st, actual: p.actual !== null && p.actual !== "" && Number.isFinite(Number(p.actual)) && st !== "void" ? Number(p.actual) : null, at: Number(p.settledAt) || Date.now() } : null;
   return { sig, hand, back: Number(p.back) > 0 && Number(p.back) <= Date.now() + 60e3 ? Number(p.back) : 0, open: st === "pending", undo: st === "pending" && Number(p.handBackAt) || 0, p: { eventId: id, eventDate: t, marketKey: mk, side, line, lk, espnId, hid, league: String(p.league || "").slice(0, 80), home: String(p.homeTeam || "").slice(0, 60), away: String(p.awayTeam || "").slice(0, 60),

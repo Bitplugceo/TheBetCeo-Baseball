@@ -366,7 +366,7 @@ Where: `tests/owner-rules.test.mjs`
 
 **#73 The hourly backup run comes when it is needed**  
 Before: When GitHub answered its question with an error, the backup run stayed away.  
-Now: No answer counts as nobody running, and it works.  
+Now: No answer counts as nobody running, and it works. (Since 26 Dec 2026 the question is asked three times first, issue 1675.)  
 Where: `.github/workflows/clock.yml`
 
 **#74 The log and the red button tell crashes from small failures**  
@@ -1068,7 +1068,7 @@ Where: `index.html`
 
 **#212 Audit issue 219: The sync fingerprint ignores scores and lines, but the page says identical codes mean exactly the same picks and results**  
 Before: Edge Lab print() hashed signature:status only while Tools text says same # = exactly same picks and results.  
-Now: Fixed: now hashes pick, line, openLine, nowLine, actual and final score too.  
+Now: Fixed: now hashes pick, line, openLine, nowLine, actual and final score too. (Since 26 Dec 2026 league and teams are in it too, issue 1636.)  
 Where: `shared/edge-lab.js`
 
 **#213 Audit issue 220: CSV export does not neutralise spreadsheet formulas in team/pick text**  
@@ -2105,7 +2105,7 @@ Behaviour test: `tests/list-fixes.test.mjs`
 
 **#387 Audit issue 2141: requests that hang**  
 Before: Partly done: the league records already stop waiting after 15 seconds (locked note 219). The saved predictions and the minimum edges still wait without an end on a bad connection.  
-Now: A request to the engine that has no limit of its own is given up after 90 seconds; the saved predictions and the learnt edges after 15.  
+Now: A request to the engine that has no limit of its own is given up after 90 seconds; the saved predictions and the learnt edges after 15. (Since 26 Dec 2026 a request without a PIN goes the same way, issue 1646.)  
 Where: `tools/engine-lock.client.js`  
 Behaviour test: `tests/list-fixes.test.mjs`
 
@@ -3241,4 +3241,130 @@ Behaviour test: `tests/list-fixes.test.mjs`
 Before: "By time" and "Strongest" in Auto Parlay both put the matches with a lock first.  
 Now: It goes by the start alone; the LOCK games lead only in the order by strength. Basketball did so already.  
 Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#577 Audit issue 1621: a stored game of a later day, or with a state nobody knows**  
+Before: A damaged saved list of leagues would be kept.  
+Now: The first goes, the second waits for its turn again. Football has another list of games.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#578 Audit issue 1622: a phone held sideways**  
+Before: With the phone on its side, Auto Parlay can go under the notch.  
+Now: Nothing of Auto Parlay lies under the edge of the screen.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#579 Audit issue 1624: what went out or was brought up to date while the table was filled**  
+Before: Matches that were taken away come back for a moment after a restart.  
+Now: It is kept. Basketball and football do not fill the table like this.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#580 Audit issue 1631: a win chance that is no number in the copied slip**  
+Before: The copied slip could show "NaN%". The table shows a dash.  
+Now: It shows a line, never NaN%. Football copies its slip in another way.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#581 Audit issue 1632: a pick without a day**  
+Before: A pick without a date would disturb a sort.  
+Now: It does not stand among the newest 200 picks. The other engines do not cut that list.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#582 Audit issue 1635: the same market in another spelling at the bookmaker**  
+Before: Another way of writing a line would not be found when booking. SportyBet always writes it one way.  
+Now: Order, blanks and a leading 0 do not matter.  
+Where: `shared/slip-book.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#583 Audit issue 1636: the code that says whether two copies of the picks are the same**  
+Before: The code "same number = same picks" does not look at league, players or date.  
+Now: League and teams are in it; a file with the old code is not held against it. A pick that is NO PLAY now does not count as open (issue 1642). Only these three have this file.  
+Where: `shared/edge-lab.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#584 Audit issue 1646: a PIN that is set while the app stands open**  
+Before: If you switch the PIN on for the first time while the app is open, the open page does not ask for it.  
+Now: The app asks for it at the next request.  
+Where: `tools/engine-lock.client.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#585 Audit issue 1648: a stored key without its secret half**  
+Before: A damaged key gives a crash instead of a clear message.  
+Now: The run ends with plain words. Football has no private brain.  
+Where: `tools/brain-open.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#586 Audit issue 1650: a called chance of exactly 50%**  
+Before: A report leaves out chances of exactly 50%.  
+Now: It belongs to its step. Basketball and football learn this chance in another way.  
+Where: `tools/honest-core.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#587 Audit issue 1653: a table beside the ratings that can not be read**  
+Before: A damaged extra file stops the whole ratings job. The old ratings stay.  
+Now: It is left out and told; the ratings of the day still come. Basketball and football write no such tables into their ratings.  
+Where: `tools/ratings-job.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#588 Audit issue 1654: a bucket that is not there**  
+Before: A wrong name of the storage looks like "empty".  
+Now: It is told, never read as an empty storage.  
+Where: `tools/r2-store.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#589 Audit issue 1660: the list of the storage**  
+Before: A report shows 40 folders and does not say that there are more.  
+Now: The folders that are not shown are counted, and names of folders with players are not told (issue 1659). Basketball and football have no such report.  
+Where: `tools/room.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#590 Audit issue 1676: how the background run is told only to read**  
+Before: The background run does not know "dry" on the command line.  
+Now: 1, true or --dry; anything unknown ends it before a question. Basketball and football have another run.  
+Where: `tools/shadow-run.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#591 Audit issue 1677: a step of the background run that hangs**  
+Before: If one page hangs, the background run stands still until it is stopped after 90 minutes. The clock starts the next one.  
+Now: It counts as failed after ten minutes. Basketball and football have another run.  
+Where: `tools/shadow-run.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#592 Audit issue 1674: the address of the server after a deploy**  
+Before: The check after going live takes the first address it finds.  
+Now: It is the engine's own one, never another address in the text. Basketball reads its address from the page.  
+Where: `.github/workflows/deploy-bz-worker.yml`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#593 Audit issue 1675: one bad answer of GitHub to the clock**  
+Before: If GitHub does not answer, a second clock run can start.  
+Now: It asks three times, so it never starts a second clock because of it.  
+Where: `.github/workflows/clock.yml`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#594 Audit issue 1678: a test that fails**  
+Before: When one test fails, the later ones are not shown.  
+Now: The other tests still run, so one look shows all that is red. Basketball did so already.  
+Where: `.github/workflows/tests.yml`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#595 Audit issue 1706: a pause that begins in the future**  
+Before: A pause with a date in the future would last until that date; the server writes the date itself.  
+Now: It begins now, so the league can earn its way back. Ice hockey and basketball count the shadow games in another way.  
+Where: `worker/league-trust.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#596 Audit issue 1709: a number of a match that is a word of the language**  
+Before: A row with a name like "__proto__" is lost; no match is called that.  
+Now: It spoils nothing. Ice hockey and basketball keep their picks in lists; football allows only numbers.  
+Where: `worker/picks.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#597 Audit issue 1710: the address of a phone for notifications**  
+Before: An address for notifications is not checked for a strange port or a password; only you can save one.  
+Now: No other door, name or mark in it.  
+Where: `worker/push.js`  
 Behaviour test: `tests/list-fixes.test.mjs`
