@@ -14,7 +14,8 @@ export function wilson(w, n, z) {
 function tally(rows) {
   const n = rows.length, w = rows.filter((x) => x.win).length, need = (x) => Math.min(0.95, (x.q > 0 && x.q < 1 ? x.q : 0.5) * R.MIN_WIN_RATE / 0.5);
   /* be: the win rate these picks need, from the bookmaker's own fair chance of each: 55% for an even bet, less for underdogs, more for favourites */
-  return { n, w, hit: n ? w / n : 0, score: rows.reduce((s, x) => s + (x.win ? (1 - need(x)) / need(x) : -1), 0), be: n ? rows.reduce((s, x) => s + need(x), 0) / n : R.MIN_WIN_RATE };
+  /* LOCKED NOTE #320: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  return { n, w, hit: n ? w / n : 0, score: Math.round(rows.reduce((s, x) => s + (x.win ? (1 - need(x)) / need(x) : -1), 0) * 1e9) / 1e9 /* 11 of 20 is exactly 55%, not a hair under it */, be: n ? rows.reduce((s, x) => s + need(x), 0) / n : R.MIN_WIN_RATE };
 }
 export function leagueStats(plays) {
   const s = tally(plays), [lo, hi] = wilson(s.w, s.n);

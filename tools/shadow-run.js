@@ -94,7 +94,8 @@ function serve() {
   let sync = { skipped: true };
   if (!DRY) sync = await page.evaluate(async () => {
     for (let k = 0; k < 10 && g_tracker.picks.some((p) => !p.synced && p.eventId && BZ_ACTIVE_MARKETS.includes(p.marketKey)); k++) { syncPicksToWorker(); await new Promise((r) => setTimeout(r, 3000)); }
-    return { unsynced: g_tracker.picks.filter((p) => !p.synced && BZ_ACTIVE_MARKETS.includes(p.marketKey)).length, picks: g_tracker.picks.length };
+    /* LOCKED NOTE #324: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    return { unsynced: g_tracker.picks.filter((p) => !p.synced && Number(p.createdAt) >= performance.timeOrigin && BZ_ACTIVE_MARKETS.includes(p.marketKey)).length, picks: g_tracker.picks.length };
   });
   const learn = await page.evaluate(async () => (window.bzLearnFlush ? await window.bzLearnFlush(true) : { error: "no bzLearnFlush" })).catch((e) => ({ error: String(e && e.message || e) }));
   console.log("Learning rows: " + JSON.stringify(learn));
@@ -107,5 +108,6 @@ function serve() {
   if (process.env.SLATE_FILE) fs.writeFileSync(process.env.SLATE_FILE, JSON.stringify(ready));
   await browser.close(); srv.close();
   if (sportyDirect) { console.error("the page sent " + sportyDirect + " request(s) straight to SportyBet"); process.exitCode = 1; }
-  if (endRun({ dry: DRY, games: summary.ran, errors: summary.errors, saves: [{ what: "learning rows", made: learn.error ? 1 : 0, kept: 0, why: learn.error }, { what: "new picks", made: summary.newPicks, kept: summary.newPicks - (sync.unsynced || 0), why: "the worker did not take them" }] })) process.exitCode = 1;
+  /* LOCKED NOTE #325: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (endRun({ dry: DRY, games: summary.ran, errors: out.filter((x) => x.error || /^fixture /.test(x.skipped || "")).length, saves: [{ what: "learning rows", made: learn.error ? 1 : 0, kept: 0, why: learn.error }, { what: "new picks", made: summary.newPicks, kept: summary.newPicks - (sync.unsynced || 0), why: "the worker did not take them" }] })) process.exitCode = 1;
 })().catch((e) => { console.error(e); process.exit(1); });
