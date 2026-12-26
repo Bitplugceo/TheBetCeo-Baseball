@@ -1286,3 +1286,9 @@ Before: Auto-unlock only fired when the typed length matched a PIN length saved 
 Now: Owner order 26 Dec 2026: a complete PIN unlocks by itself every time. Known length sends the moment it is complete; unknown length sends once typing pauses (or at once at 8 digits), one send per entry, wrong PIN clears for retype, button and Enter still work. TheBetCeo-Football is only a price recorder with no PIN, so it gets nothing.  
 Where: `tools/engine-lock.client.js`  
 Behaviour test: `tests/pin-own-page.test.mjs`
+
+**#251 The brain has its own box on the Learning page**  
+Before: The brain status was buried inside the closed League numbers box, so opening the Learning page showed no brain/TESTING section.  
+Now: The brain on the server is its own box near the top of the Learning page, and opening the page re-reads its status and redraws when it arrives, so TESTING with its game count shows without reopening. It changes no pick.  
+Where: `index.html`  
+Behaviour test: `tests/brain-watch.test.mjs`

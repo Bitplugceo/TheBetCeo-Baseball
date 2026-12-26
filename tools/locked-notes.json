@@ -145,7 +145,7 @@
   "file": "tools/engine-lock.client.js",
   "has": [
    "function newer(used) { if (mem && String(mem.token) === used) mem = null; var t = tok(); return t && t !== used ? t : \"\"; }",
-   "mode = \"worker\"; if (newer(used)) return run(); show(\"Your unlock expired — enter your PIN\"); return waitOpen(init).then(run);"
+   "mode = \"worker\"; if (newer(used)) return run(); show(\"Your unlock expired \u2014 enter your PIN\"); return waitOpen(init).then(run);"
   ]
  },
  {
@@ -190,7 +190,7 @@
   "now": "The screen says that the server cannot check the PIN, or that it cannot be reached.",
   "file": "tools/engine-lock.client.js",
   "has": [
-   "if (j && j.error) { if (er) er.textContent = \"The lock server can't check your PIN right now — try again in a minute\"; return; }"
+   "if (j && j.error) { if (er) er.textContent = \"The lock server can't check your PIN right now \u2014 try again in a minute\"; return; }"
   ]
  },
  {
@@ -553,7 +553,7 @@
   "now": "Slip, booked codes and tables show the line once, from the side that was picked. Basketball already did.",
   "file": "index.html",
   "has": [
-   "function legLine(g) { return fmtTime(g) + \" · \" + legName(g) + \" — \" + marketLabel(g.best, g) + \" \" + pickLabel(g.best, g); }"
+   "function legLine(g) { return fmtTime(g) + \" \u00b7 \" + legName(g) + \" \u2014 \" + marketLabel(g.best, g) + \" \" + pickLabel(g.best, g); }"
   ]
  },
  {
@@ -584,7 +584,7 @@
   "now": "The label of every meeting box counts to ten, as in basketball.",
   "file": "index.html",
   "has": [
-   "<label id=\"useFTH2HLabel\" for=\"aFTH2H\">H2H Home Runs <span class=\"last5-label-note\" data-count-for=\"aFTH2H\" data-required=\"10\">—</span></label>"
+   "<label id=\"useFTH2HLabel\" for=\"aFTH2H\">H2H Home Runs <span class=\"last5-label-note\" data-count-for=\"aFTH2H\" data-required=\"10\">\u2014</span></label>"
   ],
   "gone": [
    "data-required=\"5\""
@@ -655,7 +655,7 @@
   "now": "The log stays where you scrolled to, and the button always goes back to Copy Log.",
   "file": "index.html",
   "has": [
-   "const say = (w) => { if (btnEl) { btnEl.textContent = w; setTimeout(() => { btnEl.textContent = \"📋 Copy Log\"; }, 1500); } };",
+   "const say = (w) => { if (btnEl) { btnEl.textContent = w; setTimeout(() => { btnEl.textContent = \"\ud83d\udccb Copy Log\"; }, 1500); } };",
    "const wasAt = panel.children[1] ? panel.children[1].scrollTop : 0;"
   ]
  },
@@ -955,7 +955,7 @@
   "now": "Both show the same win chance.",
   "file": "index.html",
   "has": [
-   "+ '<td class=\"apWin\">' + (fin(b.win) ? Math.round(Number(b.win) * 100) + '%' : '—') + '</td></tr>';"
+   "+ '<td class=\"apWin\">' + (fin(b.win) ? Math.round(Number(b.win) * 100) + '%' : '\u2014') + '</td></tr>';"
   ]
  },
  {
@@ -1040,7 +1040,7 @@
    "function why(x) {",
    "function toggle(el, box) {",
    "/* the side a handicap or a winner is played on, HOME or AWAY; in brackets the side it leans to while it is no play. By how much stands in the \"why\" box. */",
-   "var out = [], r = String(x.noPlay || \"\").split(/(?<=[.])\\s+(?=[A-Z])/)[0].trim().replace(/\\.$/, \"\").replace(/^NO PLAY\\s*—\\s*/, \"\"), h = x.h2h;",
+   "var out = [], r = String(x.noPlay || \"\").split(/(?<=[.])\\s+(?=[A-Z])/)[0].trim().replace(/\\.$/, \"\").replace(/^NO PLAY\\s*\u2014\\s*/, \"\"), h = x.h2h;",
    "el.style.cursor = \"pointer\"; el.tabIndex = 0; el.setAttribute(\"role\", \"button\"); el.setAttribute(\"aria-expanded\", \"false\");"
   ]
  },
@@ -1063,7 +1063,7 @@
   "has": [
    "function isVoid(p) {",
    "(c.voids ? n(c.voids, \"void\", \"voids\") : \"\")",
-   "var n = function (v, one, more) { return \" • \" + v + \" \" + (v === 1 ? one : more); };"
+   "var n = function (v, one, more) { return \" \u2022 \" + v + \" \" + (v === 1 ? one : more); };"
   ]
  },
  {
@@ -1877,7 +1877,7 @@
  {
   "n": 176,
   "title": "Audit issue 114: Mode reset leaves a shadow game's identity behind, so saving then drops the game from the table entirely",
-  "was": "Reset left src/pub/svAt/nPlays/sig/marketResults identity (save() itself does not drop shadow games — that drop mechanism is absent — but stale identity fed fillReady). apWaitAgain clears it; used in mode listener and load() reset.",
+  "was": "Reset left src/pub/svAt/nPlays/sig/marketResults identity (save() itself does not drop shadow games \u2014 that drop mechanism is absent \u2014 but stale identity fed fillReady). apWaitAgain clears it; used in mode listener and load() reset.",
   "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r4.test.mjs.",
   "file": "index.html",
   "has": [
@@ -1986,7 +1986,7 @@
   "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r4.test.mjs.",
   "file": "index.html",
   "has": [
-   "const mkName = (m) => Object.prototype.hasOwnProperty.call(BZ_MK_NAME, String(m)) ? BZ_MK_NAME[String(m)] : \"—\";"
+   "const mkName = (m) => Object.prototype.hasOwnProperty.call(BZ_MK_NAME, String(m)) ? BZ_MK_NAME[String(m)] : \"\u2014\";"
   ]
  },
  {
@@ -2085,7 +2085,7 @@
  {
   "n": 195,
   "title": "Audit issue 166: App-mirror extension allowlist accepts inherited Object names, and a malformed path crashes the handler",
-  "was": "Exact analogue in appMirrorRoute, called before try: x.constructor served 200 with Content-Type \"function Object()…\", %zz threw URIError. hasOwnProperty check + decode try/catch 400.",
+  "was": "Exact analogue in appMirrorRoute, called before try: x.constructor served 200 with Content-Type \"function Object()\u2026\", %zz threw URIError. hasOwnProperty check + decode try/catch 400.",
   "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r5.test.mjs.",
   "file": "worker/bz-worker.js",
   "has": [
@@ -2303,7 +2303,7 @@
  {
   "n": 215,
   "title": "Audit issue 224: Restore validation, counts and failure message do not match what restore does",
-  "was": "Validation/counts already correct (read() requires picks array, filters non-objects, restore reports added/replaced/already-here) — but a save failure after merge was silent in the restore message (trackerSave swallows, only alarm). Fix: merge returns saved flag, restore appends WARNING when saved===false; readAll also rejects non-object/array bodies.",
+  "was": "Validation/counts already correct (read() requires picks array, filters non-objects, restore reports added/replaced/already-here) \u2014 but a save failure after merge was silent in the restore message (trackerSave swallows, only alarm). Fix: merge returns saved flag, restore appends WARNING when saved===false; readAll also rejects non-object/array bodies.",
   "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r7.test.mjs.",
   "file": "shared/edge-lab.js",
   "has": [
@@ -2343,7 +2343,7 @@
  {
   "n": 219,
   "title": "Audit issue 241: The book route accepts untyped, unbounded selection fields and forwards them through the shared gate",
-  "was": "cleanSelections already strict for event/market/outcome/specifier (trim, patterns, ≤50), but productId was String()-coerced unbounded (object -> \"[object Object]\", 5000 chars forwarded) and route had no body-size cap or plain-object check. Fix: productId string/number ^[\\w.\\-]{1,40}$, content-length >65536 -> 413, non-object body -> 400, before gate. legacy.js is whole-file LOCKED INPUT (re-lock needed).",
+  "was": "cleanSelections already strict for event/market/outcome/specifier (trim, patterns, \u226450), but productId was String()-coerced unbounded (object -> \"[object Object]\", 5000 chars forwarded) and route had no body-size cap or plain-object check. Fix: productId string/number ^[\\w.\\-]{1,40}$, content-length >65536 -> 413, non-object body -> 400, before gate. legacy.js is whole-file LOCKED INPUT (re-lock needed).",
   "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r7.test.mjs.",
   "file": "worker/book.js",
   "has": [
@@ -2616,7 +2616,7 @@
   "now": "The words stand there only when at least one code was made. The same in all five engines.",
   "file": "index.html",
   "has": [
-   "(okCodes ? \" · codes are in Booked codes below\" : \"\")"
+   "(okCodes ? \" \u00b7 codes are in Booked codes below\" : \"\")"
   ],
   "test": "tests/verified-fixes.test.mjs"
  },
@@ -2708,5 +2708,16 @@
    "if (v.length === 8) send(); else autoTimer = setTimeout(send, 900);"
   ],
   "test": "tests/pin-own-page.test.mjs"
+ },
+ {
+  "n": 251,
+  "title": "The brain has its own box on the Learning page",
+  "was": "The brain status was buried inside the closed League numbers box, so opening the Learning page showed no brain/TESTING section.",
+  "now": "The brain on the server is its own box near the top of the Learning page, and opening the page re-reads its status and redraws when it arrives, so TESTING with its game count shows without reopening. It changes no pick.",
+  "file": "index.html",
+  "has": [
+   "sec(\"The brain on the server\""
+  ],
+  "test": "tests/brain-watch.test.mjs"
  }
 ]
