@@ -51,6 +51,7 @@ jobs:
           node tests/verified-fixes.test.mjs
           node tests/pin-full-phone.test.mjs
           node tests/workflows.test.mjs
+          node tests/refresh-on-open.test.mjs
           node tests/proven-fixes.test.mjs
           node tests/locked-inputs.test.mjs
           node tests/phase5-bz-r1.test.mjs
