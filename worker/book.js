@@ -23,9 +23,11 @@ export function cleanSelections(sels) {
 export function bookReason(bizCode, message) {
   const m = String(message || "").toLowerCase();
   if (bizCode === 10000) return "ok"; if (bizCode === 19411) return "rate_limited";
+  /* LOCKED NOTE #623: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (/login|auth|token|session/.test(m)) return "auth_required"; /* first: "invalid token" is no wrong selection */
   if (/suspend|closed|not open|inactive/.test(m)) return "market_suspended"; if (/odds|price|change/.test(m)) return "odds_changed";
   if (/stake|amount|limit|maximum|minimum/.test(m)) return "stake_limit"; if (/not exist|invalid|not found|unknown/.test(m)) return "selection_not_found";
-  if (/login|auth|token|session/.test(m)) return "auth_required"; if (/event.*end|finished|result/.test(m)) return "event_finished";
+  if (/event.*end|finished|result/.test(m)) return "event_finished";
   return "upstream_rejected";
 }
 const gateRefusal = (r) => ({ ok: false, status: 429, error: "rate_limited", reason: "gate_" + r.gate, message: r.reason || null, retryAt: r.retryAt || null });

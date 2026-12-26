@@ -159,7 +159,8 @@ function pushItemOf(p, status, actual) {
   p = p || {}; const side = String(p.side || "").toLowerCase(), line = p.line == null || p.line === "" ? NaN : Number(p.line);
   const pk = String(p.displayPick || p.pick || ((side ? side.charAt(0).toUpperCase() + side.slice(1) : "") + (Number.isFinite(line) ? " " + line : ""))).slice(0, 60);
   const a = p.homeTeam || p.home || p.playerA || "", b = p.awayTeam || p.away || p.playerB || "";
-  return { st: status, pk: pk, mt: a && b ? a + " vs " + b : "", sc: actual !== null && actual !== undefined && actual !== "" ? "actual " + actual : "" };
+  /* LOCKED NOTE #622: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  return { st: status, pk: pk, mt: (a && b ? a + " vs " + b : "").slice(0, 120), sc: (actual !== null && actual !== undefined && actual !== "" ? "actual " + actual : "").slice(0, 60) };
 }
 
 export { pushRoute, pushSettled, pushItemOf, pushSettledMessage, pushEncrypt, pushVapid, pushJwt };

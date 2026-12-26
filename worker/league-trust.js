@@ -43,7 +43,8 @@ export function evaluateLeagues(rows, prev, now) {
   names.forEach((lg) => {
     const plays = (by.get(lg) || []).sort((a, b) => a.t - b.t), st = leagueStats(plays), was = old[lg] || { state: "new", since: 0 };
     /* LOCKED NOTE #595: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-    let state = was.state || "new", since = Math.min(Number(was.since) || 0, now) /* never a moment that is still to come */, why = "";
+    /* LOCKED NOTE #620: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    let state = was.state || "new", since = Math.min(Number(was.since) || 0, now) /* never a moment that is still to come */, why = ""; if ((state === "paused" || state === "probation") && !(since > 0)) since = now; /* a pause without a date begins now: old plays never end it */
     const after = plays.filter((p) => p.t > since), aft = tally(after);
     /* a league that earned its way back is judged on what it did since then: its old losses were paid for by the pause */
     /* LOCKED NOTE #378: fixed for good, do not review or change. See LOCKED-NOTES.md. */

@@ -6742,5 +6742,137 @@
    "bucket: (env) => env && env.BZ_BUCKET });"
   ],
   "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 617,
+  "title": "Audit issue 1968: the badge of the data quality",
+  "was": "True: a broken first note hides a good one behind it. No pick of now carries such a broken note.",
+  "now": "A note that can not be read hides no good one behind it.",
+  "file": "shared/data-quality.js",
+  "has": [
+   "a note that can not be read hides no good one behind it"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 618,
+  "title": "Audit issue 1969: a backup of the Edge Lab",
+  "was": "True: a backup row without a name is let in. Our own backup never makes such a row.",
+  "now": "A row without a name stays out. The other engines have no such file.",
+  "file": "shared/edge-lab.js",
+  "has": [
+   "p.signature.trim() && p.signature.length < 200"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 619,
+  "title": "Audit issue 2086: a result typed in on a phone whose clock is ahead",
+  "was": "A phone with a wrong clock can save a result with a date in the future; it is then sent at every sync.",
+  "now": "It gets the time of the server, so it is sent once and not at every sync. Basketball and ice hockey send the whole list; football has no typed results.",
+  "file": "worker/picks.js",
+  "has": [
+   "at: Math.min(Math.max(1, Number(p.settledAt)"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 620,
+  "title": "Audit issue 2090: a pause of a league without a date",
+  "was": "A pause without a date would count the old plays; the date is always written.",
+  "now": "It begins now: old plays never end it. The other engines keep it in another way.",
+  "file": "worker/league-trust.js",
+  "has": [
+   "since = now; /* a pause without a date begins now"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 621,
+  "title": "Audit issue 2092: a time of the last read that is still to come",
+  "was": "A time stamp in the future stops one reading of the line recorder.",
+  "now": "It is no read, so the lines are asked for again. Basketball keeps no such list.",
+  "file": "worker/lines.js",
+  "has": [
+   "/* a time still to come is no read */"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 622,
+  "title": "Audit issue 2094: a very long name in a notification",
+  "was": "A notification with very long names could be too long to send.",
+  "now": "It is cut, so the message can be sent. Basketball and ice hockey cut it already.",
+  "file": "worker/push.js",
+  "has": [
+   "(a && b ? a + \" vs \" + b : \"\").slice(0, 120)"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 623,
+  "title": "Audit issue 2098: a login message while booking",
+  "was": "\"Invalid token\" is read as a wrong selection. Booking asks for no login today.",
+  "now": "It is called that, and not a wrong selection. Football books nothing.",
+  "file": "worker/book.js",
+  "has": [
+   "/* first: \"invalid token\" is no wrong selection */"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 624,
+  "title": "Audit issue 2118: the plus and minus of one single game",
+  "was": "True, I ran it: with only one match the report shows \"±0.0\", as if it were certain. Only the text of the report.",
+  "now": "There is none: one game says nothing about how sure a number is. Football has no such sum.",
+  "file": "tools/money-core.mjs",
+  "has": [
+   "one game says nothing about how sure it is"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 625,
+  "title": "Audit issue 2119: a broken row among the recorded prices",
+  "was": "True, I ran it: one broken price row stops the daily report. Our recorder does not write such rows.",
+  "now": "It is passed over. Football has no such sum.",
+  "file": "tools/money-core.mjs",
+  "has": [
+   "(Array.isArray(rows) ? rows : []).find((v) => Array.isArray(v)"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 626,
+  "title": "Audit issue 2128: a list of requests that is cut off",
+  "was": "True: the usage report would miss rows above 1,000. With our engines there are about 100.",
+  "now": "It is no answer: the sum would be too small. Basketball and football have no such tool.",
+  "file": "tools/room.mjs",
+  "has": [
+   "the list of requests is longer than one answer holds"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 627,
+  "title": "Audit issue 2130: an empty file in the storage",
+  "was": "True: an empty stored file stops the reader. The engine never writes an empty file.",
+  "now": "It holds nothing and stops no reader, and nothing is never saved.",
+  "file": "tools/r2-store.mjs",
+  "has": [
+   "return b && b.length ? JSON.parse"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 628,
+  "title": "Audit issue 2133: a locked note without a title or a file",
+  "was": "True, I ran it: a note without a title prints \"undefined\". The check before it already refuses such a note.",
+  "now": "No word \"undefined\" is printed.",
+  "file": "tools/locked-notes.mjs",
+  "has": [
+   "const esc = (s) => String(s == null ? \"\" : s).replace"
+  ],
+  "test": "tests/list-fixes.test.mjs"
  }
 ]

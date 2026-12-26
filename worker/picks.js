@@ -29,7 +29,8 @@ export function cleanPick(p) {
   /* LOCKED NOTE #596: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const sig = String(p.signature || id + "|" + mk); if (sig.length > 140 || sig in {} /* a word of the language is no signature */) return null;
   /* Design: a result typed in by the owner is kept here too, and taken back when it is taken back */
-  const st = String(p.resultStatus || ""), hand = p.manual === true && /^(win|loss|push|void)$/.test(st) ? { status: st, actual: p.actual !== null && p.actual !== "" && Number.isFinite(Number(p.actual)) && st !== "void" ? Number(p.actual) : null, at: Number(p.settledAt) || Date.now() } : null;
+  /* LOCKED NOTE #619: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const st = String(p.resultStatus || ""), hand = p.manual === true && /^(win|loss|push|void)$/.test(st) ? { status: st, actual: p.actual !== null && p.actual !== "" && Number.isFinite(Number(p.actual)) && st !== "void" ? Number(p.actual) : null, at: Math.min(Math.max(1, Number(p.settledAt) || Date.now()), Date.now() + 60e3) /* never later than the clock of the server */ } : null;
   return { sig, hand, back: Number(p.back) > 0 && Number(p.back) <= Date.now() + 60e3 ? Number(p.back) : 0, open: st === "pending", undo: st === "pending" && Number(p.handBackAt) || 0, p: { eventId: id, eventDate: t, marketKey: mk, side, line, lk, espnId, hid, league: String(p.league || "").slice(0, 80), home: String(p.homeTeam || "").slice(0, 60), away: String(p.awayTeam || "").slice(0, 60),
     src: p.src === "shadow" ? "shadow" : "", pick: String(p.pick || "").slice(0, 60), grade: String(p.grade || "").slice(0, 8),
     proj: Number.isFinite(Number(p.proj)) && p.proj !== null ? Number(p.proj) : null, edge: Number.isFinite(Number(p.edge)) && p.edge !== null ? Number(p.edge) : null,

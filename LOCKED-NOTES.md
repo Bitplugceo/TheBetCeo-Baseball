@@ -3482,3 +3482,75 @@ Before: The lock was not told which storage it has. Since the lock lets nobody i
 Now: The lock gets the storage of this server by name. A test opens the real server with nothing but the storage its settings name. American football and baseball had the fault; football, tennis, basketball and ice hockey named their storage already.  
 Where: `worker/bz-worker.js`  
 Behaviour test: `tests/list-fixes.test.mjs`
+
+**#617 Audit issue 1968: the badge of the data quality**  
+Before: True: a broken first note hides a good one behind it. No pick of now carries such a broken note.  
+Now: A note that can not be read hides no good one behind it.  
+Where: `shared/data-quality.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#618 Audit issue 1969: a backup of the Edge Lab**  
+Before: True: a backup row without a name is let in. Our own backup never makes such a row.  
+Now: A row without a name stays out. The other engines have no such file.  
+Where: `shared/edge-lab.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#619 Audit issue 2086: a result typed in on a phone whose clock is ahead**  
+Before: A phone with a wrong clock can save a result with a date in the future; it is then sent at every sync.  
+Now: It gets the time of the server, so it is sent once and not at every sync. Basketball and ice hockey send the whole list; football has no typed results.  
+Where: `worker/picks.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#620 Audit issue 2090: a pause of a league without a date**  
+Before: A pause without a date would count the old plays; the date is always written.  
+Now: It begins now: old plays never end it. The other engines keep it in another way.  
+Where: `worker/league-trust.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#621 Audit issue 2092: a time of the last read that is still to come**  
+Before: A time stamp in the future stops one reading of the line recorder.  
+Now: It is no read, so the lines are asked for again. Basketball keeps no such list.  
+Where: `worker/lines.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#622 Audit issue 2094: a very long name in a notification**  
+Before: A notification with very long names could be too long to send.  
+Now: It is cut, so the message can be sent. Basketball and ice hockey cut it already.  
+Where: `worker/push.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#623 Audit issue 2098: a login message while booking**  
+Before: "Invalid token" is read as a wrong selection. Booking asks for no login today.  
+Now: It is called that, and not a wrong selection. Football books nothing.  
+Where: `worker/book.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#624 Audit issue 2118: the plus and minus of one single game**  
+Before: True, I ran it: with only one match the report shows "±0.0", as if it were certain. Only the text of the report.  
+Now: There is none: one game says nothing about how sure a number is. Football has no such sum.  
+Where: `tools/money-core.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#625 Audit issue 2119: a broken row among the recorded prices**  
+Before: True, I ran it: one broken price row stops the daily report. Our recorder does not write such rows.  
+Now: It is passed over. Football has no such sum.  
+Where: `tools/money-core.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#626 Audit issue 2128: a list of requests that is cut off**  
+Before: True: the usage report would miss rows above 1,000. With our engines there are about 100.  
+Now: It is no answer: the sum would be too small. Basketball and football have no such tool.  
+Where: `tools/room.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#627 Audit issue 2130: an empty file in the storage**  
+Before: True: an empty stored file stops the reader. The engine never writes an empty file.  
+Now: It holds nothing and stops no reader, and nothing is never saved.  
+Where: `tools/r2-store.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#628 Audit issue 2133: a locked note without a title or a file**  
+Before: True, I ran it: a note without a title prints "undefined". The check before it already refuses such a note.  
+Now: No word "undefined" is printed.  
+Where: `tools/locked-notes.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
