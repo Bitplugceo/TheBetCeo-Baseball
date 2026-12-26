@@ -1205,7 +1205,7 @@ Behaviour test: `tests/verified-fixes.test.mjs`
 
 **#237 A full phone still remembers what was deleted**  
 Before: When the phone was full, a deleted pick was not noted, so the server gave it back. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.  
-Now: The list of deletions is also kept in memory until it is sent.  
+Now: The list of deletions is also kept in memory until it is sent. (Since 26 Dec 2026 up to 5,000 are kept, issue 845.)  
 Where: `index.html`  
 Behaviour test: `tests/verified-fixes.test.mjs`
 
@@ -2507,7 +2507,7 @@ Behaviour test: `tests/list-fixes.test.mjs`
 
 **#454 Audit issue 451: the count of server requests at midnight**  
 Before: The use of the server shown just after midnight can be of the day before, for 5 minutes at most.  
-Now: The count of yesterday is not shown for today.  
+Now: The count of yesterday is not shown for today. (Since 26 Dec 2026 it must also be a real count, issue 1045.)  
 Where: `worker/usage.js`  
 Behaviour test: `tests/list-fixes.test.mjs`
 
@@ -2767,4 +2767,100 @@ Behaviour test: `tests/list-fixes.test.mjs`
 Before: If fetching the code fails, the clock can not start its next hour. The background run starts it then.  
 Now: It names its repository and works.  
 Where: `.github/workflows/clock.yml`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#498 Audit issue 719: the rule about the marks in the code**  
+Before: Your rules say the code carries a mark for each locked note. Many notes have no mark at the place.  
+Now: It says which notes have none.  
+Where: `AGENTS.md`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#499 Audit issue 720: a new shared file that nobody names**  
+Before: A new shared file that is not in the build list would be left out without a word.  
+Now: The step that builds the page stops and names it. Football builds from its own list and a test looks at the whole page.  
+Where: `tools/sync-formula.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#500 Audit issue 748: the league window and the keyboard**  
+Before: Two windows can not be closed with the Escape key.  
+Now: Escape closes it, the keyboard goes in and comes back; the search box is not chosen by itself, or a phone would open its keys. Football chooses its league with a normal list.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#501 Audit issue 754: a pick without a time**  
+Before: A pick without a time counts as the oldest. The engine always writes a time.  
+Now: It is not the first one. Football has no such list.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#502 Audit issue 755: colours and sizes that were hard to read (issues 755, 964, 965, 987, 989 to 993)**  
+Before: In light mode some grey text and a green button are a bit hard to read.  
+Now: The grey words, the green buttons and the letters at the side have enough contrast in the light and in the dark, and the boxes keep their size. Football has its own small page.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#503 Audit issue 756: which button is chosen, for one who does not see the colour**  
+Before: Some buttons do not tell a screen reader that they are chosen.  
+Now: The page says it. Football has no such buttons.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#504 Audit issue 845: many deletions while there is no network**  
+Before: More than 500 deletions while offline: the oldest are forgotten.  
+Now: Up to 5,000 are kept. Basketball keeps its deletions in another way.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#505 Audit issue 850: a NO PLAY pick that goes away before the server heard of it**  
+Before: A pick that became NO PLAY and could not be sent for a day can come back as a pick.  
+Now: The server is told too. Basketball and ice hockey delete it on the server in every case.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#506 Audit issue 862: words like "token" in the list of messages**  
+Before: In the log, words as "bookmaker" get the green colour of "ok".  
+Now: They are no longer read as "ok". Basketball and ice hockey have another list.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#507 Audit issue 871: a double tap on the alarm button**  
+Before: A double tap on the raid button opens the log and also starts the raid (once; the second is refused).  
+Now: It opens the list of messages and starts no raid. Basketball did so already.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#508 Audit issue 967: the alarm button at the top when there is no alarm**  
+Before: The hidden red button can still be reached with a keyboard.  
+Now: It can not be reached with the keyboard. Football has no such button.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#509 Audit issue 1013: the league window opens at the league that is chosen**  
+Before: The league list opens a little too low.  
+Now: The league stands in sight. Football chooses its league with a normal list.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#510 Audit issue 1017: a word in the place of a grade**  
+Before: A made-up grade as "Banana" would count as B.  
+Now: It is no grade. Football has no such choice.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#511 Audit issue 1033: a notice when every phone has it switched off**  
+Before: The message log shows a message that was sent to nobody.  
+Now: Nothing is written down as sent.  
+Where: `worker/push.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#512 Audit issue 1039: a list of the store that breaks off**  
+Before: If the storage gives half a list, it is taken as whole.  
+Now: Half a list is no list. Basketball, ice hockey and football count such a list as not whole, or read no list.  
+Where: `worker/store.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#513 Audit issue 1045: the stored count of server requests**  
+Before: A damaged usage number could pause the background work for a short while.  
+Now: It is only used when it is a real count of today.  
+Where: `worker/usage.js`  
 Behaviour test: `tests/list-fixes.test.mjs`

@@ -41,7 +41,8 @@ export async function update(env, key, dflt, fn) {
 export async function list(env, prefix) {
   if (!hasStore(env)) return [];
   const out = []; let cursor;
-  do { const r = await env.BZ_BUCKET.list({ prefix: PREFIX + prefix, cursor }); (r.objects || []).forEach((o) => out.push(o.key.slice(PREFIX.length))); cursor = r.truncated ? r.cursor : undefined; } while (cursor);
+  /* LOCKED NOTE #512: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  do { const r = await env.BZ_BUCKET.list({ prefix: PREFIX + prefix, cursor }); (r.objects || []).forEach((o) => out.push(o.key.slice(PREFIX.length))); if (r.truncated && (!r.cursor || r.cursor === cursor)) throw new Error("store_list_broken_off:" + prefix); /* half a list is no list */ cursor = r.truncated ? r.cursor : undefined; } while (cursor);
   return out;
 }
 export async function del(env, key) { if (hasStore(env) && typeof env.BZ_BUCKET.delete === "function") await env.BZ_BUCKET.delete(PREFIX + key); }

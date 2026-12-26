@@ -2552,10 +2552,10 @@
   "n": 237,
   "title": "A full phone still remembers what was deleted",
   "was": "When the phone was full, a deleted pick was not noted, so the server gave it back. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.",
-  "now": "The list of deletions is also kept in memory until it is sent.",
+  "now": "The list of deletions is also kept in memory until it is sent. (Since 26 Dec 2026 up to 5,000 are kept, issue 845.)",
   "file": "index.html",
   "has": [
-   "g_bzDelMem = list.slice(-500);"
+   "g_bzDelMem = list.slice(-5000);"
   ],
   "test": "tests/verified-fixes.test.mjs"
  },
@@ -4953,10 +4953,10 @@
   "n": 454,
   "title": "Audit issue 451: the count of server requests at midnight",
   "was": "The use of the server shown just after midnight can be of the day before, for 5 minutes at most.",
-  "now": "The count of yesterday is not shown for today.",
+  "now": "The count of yesterday is not shown for today. (Since 26 Dec 2026 it must also be a real count, issue 1045.)",
   "file": "worker/usage.js",
   "has": [
-   "if (h.day === new Date().toISOString().slice(0, 10)) return"
+   "if (h && h.ok === true && Number(h.used) >= 0 && h.day === new Date().toISOString().slice(0, 10)) return"
   ],
   "test": "tests/list-fixes.test.mjs"
  },
@@ -5430,6 +5430,182 @@
   "file": ".github/workflows/clock.yml",
   "has": [
    "gh workflow run clock.yml -R \"$GITHUB_REPOSITORY\" --ref main"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 498,
+  "title": "Audit issue 719: the rule about the marks in the code",
+  "was": "Your rules say the code carries a mark for each locked note. Many notes have no mark at the place.",
+  "now": "It says which notes have none.",
+  "file": "AGENTS.md",
+  "has": [
+   "have no mark, and the note itself names their file."
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 499,
+  "title": "Audit issue 720: a new shared file that nobody names",
+  "was": "A new shared file that is not in the build list would be left out without a word.",
+  "now": "The step that builds the page stops and names it. Football builds from its own list and a test looks at the whole page.",
+  "file": "tools/sync-formula.mjs",
+  "has": [
+   "if (lost.length) { console.error(\"not copied into index.html"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 500,
+  "title": "Audit issue 748: the league window and the keyboard",
+  "was": "Two windows can not be closed with the Escape key.",
+  "now": "Escape closes it, the keyboard goes in and comes back; the search box is not chosen by itself, or a phone would open its keys. Football chooses its league with a normal list.",
+  "file": "index.html",
+  "has": [
+   "modal.querySelector(\"#bzLeagueClose\").focus({ preventScroll: true });"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 501,
+  "title": "Audit issue 754: a pick without a time",
+  "was": "A pick without a time counts as the oldest. The engine always writes a time.",
+  "now": "It is not the first one. Football has no such list.",
+  "file": "index.html",
+  "has": [
+   "|| Infinity)) /* one without a time is not the first */"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 502,
+  "title": "Audit issue 755: colours and sizes that were hard to read (issues 755, 964, 965, 987, 989 to 993)",
+  "was": "In light mode some grey text and a green button are a bit hard to read.",
+  "now": "The grey words, the green buttons and the letters at the side have enough contrast in the light and in the dark, and the boxes keep their size. Football has its own small page.",
+  "file": "index.html",
+  "has": [
+   "body.dark-mode #apLeagueAZ b{color:#6ea8fe}"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 503,
+  "title": "Audit issue 756: which button is chosen, for one who does not see the colour",
+  "was": "Some buttons do not tell a screen reader that they are chosen.",
+  "now": "The page says it. Football has no such buttons.",
+  "file": "index.html",
+  "has": [
+   "b.setAttribute(\"aria-pressed\", b.className === \"on\" ? \"true\" : \"false\");"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 504,
+  "title": "Audit issue 845: many deletions while there is no network",
+  "was": "More than 500 deletions while offline: the oldest are forgotten.",
+  "now": "Up to 5,000 are kept. Basketball keeps its deletions in another way.",
+  "file": "index.html",
+  "has": [
+   "JSON.stringify(list.slice(-5000))"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 505,
+  "title": "Audit issue 850: a NO PLAY pick that goes away before the server heard of it",
+  "was": "A pick that became NO PLAY and could not be sent for a day can come back as a pick.",
+  "now": "The server is told too. Basketball and ice hockey delete it on the server in every case.",
+  "file": "index.html",
+  "has": [
+   "if (!p.synced && canSync(p)) bzNoteDeleted(p); });"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 506,
+  "title": "Audit issue 862: words like \"token\" in the list of messages",
+  "was": "In the log, words as \"bookmaker\" get the green colour of \"ok\".",
+  "now": "They are no longer read as \"ok\". Basketball and ice hockey have another list.",
+  "file": "index.html",
+  "has": [
+   "/\\b(ok|success\\w*|filled|loaded|200)\\b/i.test(s)"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 507,
+  "title": "Audit issue 871: a double tap on the alarm button",
+  "was": "A double tap on the raid button opens the log and also starts the raid (once; the second is refused).",
+  "now": "It opens the list of messages and starts no raid. Basketball did so already.",
+  "file": "index.html",
+  "has": [
+   "raidTap = setTimeout(() => triggerTrackerMilitaryRaid(), 300);"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 508,
+  "title": "Audit issue 967: the alarm button at the top when there is no alarm",
+  "was": "The hidden red button can still be reached with a keyboard.",
+  "now": "It can not be reached with the keyboard. Football has no such button.",
+  "file": "index.html",
+  "has": [
+   "opacity: 0; visibility: hidden;"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 509,
+  "title": "Audit issue 1013: the league window opens at the league that is chosen",
+  "was": "The league list opens a little too low.",
+  "now": "The league stands in sight. Football chooses its league with a normal list.",
+  "file": "index.html",
+  "has": [
+   "list.scrollTop = s.offsetTop - 80;"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 510,
+  "title": "Audit issue 1017: a word in the place of a grade",
+  "was": "A made-up grade as \"Banana\" would count as B.",
+  "now": "It is no grade. Football has no such choice.",
+  "file": "index.html",
+  "has": [
+   "/^[ABC][+-]?$/.test(k) ? GR[k.charAt(0)] : 0; /* a word is not a grade */"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 511,
+  "title": "Audit issue 1033: a notice when every phone has it switched off",
+  "was": "The message log shows a message that was sent to nobody.",
+  "now": "Nothing is written down as sent.",
+  "file": "worker/push.js",
+  "has": [
+   "/* every phone has this kind switched off: nothing was sent, so nothing is written down */"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 512,
+  "title": "Audit issue 1039: a list of the store that breaks off",
+  "was": "If the storage gives half a list, it is taken as whole.",
+  "now": "Half a list is no list. Basketball, ice hockey and football count such a list as not whole, or read no list.",
+  "file": "worker/store.js",
+  "has": [
+   "throw new Error(\"store_list_broken_off:\""
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 513,
+  "title": "Audit issue 1045: the stored count of server requests",
+  "was": "A damaged usage number could pause the background work for a short while.",
+  "now": "It is only used when it is a real count of today.",
+  "file": "worker/usage.js",
+  "has": [
+   "if (h && h.ok === true && Number(h.used) >= 0 && h.day ==="
   ],
   "test": "tests/list-fixes.test.mjs"
  }
