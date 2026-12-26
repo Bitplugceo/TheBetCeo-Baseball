@@ -1358,3 +1358,9 @@ Before: On iPhone the page still zooms in when you tap a box; the script that sh
 Now: The page does not zoom on a tap, in all six engines (done with the PIN work of 26 December 2026).  
 Where: `index.html`  
 Behaviour test: `tests/list-fixes.test.mjs`
+
+**#263 Audit issue 168: two records of one Cloudbet game**  
+Before: When two records of the same Cloudbet game are joined, lines that only the smaller one has are thrown away.  
+Now: The lines that only the smaller one has are kept. Football joins its games another way.  
+Where: `tools/lines-core.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
