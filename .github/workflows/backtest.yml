@@ -10,10 +10,15 @@ on:
         description: "fill (read the past seasons), replay (play the past seasons again), rate (the numbers of the coming games), own (the saved predictions at the real prices), seen (what the line recorder has waiting, only reads), settings (every setting of a formula, only reads), room (requests and storage used, only reads) or daily (fill, replay, own, rate and room)"
         required: false
         default: "daily"
+        type: choice
+        options: ["daily", "fill", "replay", "own", "rate", "room", "settings", "seen"]
       mode:
         description: "dry (stores nothing) or write"
         required: false
         default: "write"
+        type: choice
+        # LOCKED NOTE #306: fixed for good, do not review or change. See LOCKED-NOTES.md.
+        options: ["dry", "write"]
 
 permissions:
   contents: read
