@@ -26,6 +26,9 @@
   }
   function shown(p, line) { return C.line ? esc(C.line(p, line)) : line; }
   function groups(list, key) { var m = Object.create(null); list.forEach(function (p) { var k = key(p); (m[k] = m[k] || []).push(p); }); return Object.keys(m).map(function (k) { return { k: k, list: m[k] }; }).sort(function (a, b) { return b.list.length - a.list.length || (a.k < b.k ? -1 : 1); }); }
+  /* the biggest groups; what does not fit stands together in the last row */
+  /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  function topOf(all, n) { var rest = all.slice(n); return rest.length ? all.slice(0, n).concat([{ k: "and " + rest.length + " more", list: [].concat.apply([], rest.map(function (g) { return g.list; })) }]) : all; }
   function grade(p) { var g = String(p.grade || "").trim().toUpperCase().charAt(0); return /[ABC]/.test(g) ? g : "—"; }
   function calibration(list) {
     var use = list.filter(function (p) { var c = num(p.prob); return low(p.resultStatus) !== "push" && c > 0 && c < 1; }), all = tally(use), notes = [], gap = all.avg !== null && all.wr !== null ? all.avg - all.wr : null;
@@ -52,7 +55,7 @@
       return h + card("By market", table(["Market", "N", "Avg CLV", "Beat close"], groups(list, function (x) { return C.market(x.p); }).map(function (g) { var m = of(g.list); return row([esc(g.k), m.n, '<span class="' + sign(m.avg) + '">' + sgn(m.avg) + "</span>", pct(m.up.length / m.n, 0)]); })));
     },
     rec: function () {
-      var list = played(C.picks()), a = tally(list), part = function (title, key) { return card(title, table(["Group", "N", "W-L-P", "Win%"], groups(list, key).slice(0, 25).map(function (g) { var t = tally(g.list); return row([esc(g.k), t.n, wlp(t), pct(t.wr)]); }))); };
+      var list = played(C.picks()), a = tally(list), part = function (title, key) { return card(title, table(["Group", "N", "W-L-P", "Win%"], topOf(groups(list, key), 25).map(function (g) { var t = tally(g.list); return row([esc(g.k), t.n, wlp(t), pct(t.wr)]); }))); };
       var h = card("Records", grid([["Settled picks", a.n], ["W-L-P", wlp(a)], ["Win rate", pct(a.wr)]])); if (!list.length) return h + card("", para("No settled picks yet."));
       return h + part("By market", C.market) + part("By league", function (p) { return p.league || "—"; }) + part("By grade", function (p) { return "Grade " + grade(p); });
     },
@@ -114,7 +117,7 @@
     try { var file = new File([text], name, { type: mime }); if (nav.canShare && nav.canShare({ files: [file] })) { await nav.share({ files: [file], title: name }); return "Shared."; } } catch (e) { if (e && e.name === "AbortError") return "Cancelled."; }
     try { var url = URL.createObjectURL(new Blob([text], { type: mime + ";charset=utf-8" })), a = doc.createElement("a"); a.href = url; a.download = name; doc.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 6e4); return "Saved as " + name; } catch (_e) { return "It could not be saved."; }
   }
-  function file(cb) { var i = root.document.createElement("input"); i.type = "file"; i.accept = ".json,application/json"; i.onchange = function () { var f = i.files && i.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { cb(String(r.result || "")); }; r.readAsText(f); }; i.click(); }
+  function file(cb, none) { var i = root.document.createElement("input"); i.addEventListener("cancel", function () { none(); }); i.type = "file"; i.accept = ".json,application/json"; i.onchange = function () { var f = i.files && i.files[0]; if (!f) return none(); var r = new FileReader(); r.onerror = none; r.onload = function () { cb(String(r.result || "")); }; r.readAsText(f); }; i.click(); }
   /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   function restore(text) {
     var all = readAll(text), list = all.picks; if (!list.length && !all.deleted.length) return "There are no picks in this file.";
@@ -125,7 +128,8 @@
   var DO = {
     backup: function () { return deliver("thebetceo-" + C.engine + "-backup-" + stamp() + ".json", backup(), "application/json"); },
     csv: function () { return deliver("thebetceo-" + C.engine + "-picks-" + stamp() + ".csv", "\uFEFF" + csv(C.picks()), "text/csv"); },
-    restore: function () { return new Promise(function (done) { file(function (t) { try { done(restore(t)); } catch (e) { done(String(e && e.message || e)); } }); }); },
+    /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    restore: function () { return new Promise(function (done) { file(function (t) { try { done(restore(t)); } catch (e) { done(String(e && e.message || e)); } }, function () { done("Cancelled."); }); }); },
     sync: async function () { try { await C.sync(); } catch (_e) { return "The server did not answer."; } return "Asked the server again."; },
     open: function () { show(); return ""; },
     page: function () { var p = $("trackerAnalyticsPanel"); if (p) Array.prototype.forEach.call(p.querySelectorAll("details"), function (d) { d.open = true; }); return deliver("thebetceo-" + C.engine + "-learning-page-" + stamp() + ".txt", "\uFEFF" + String(p && p.innerText || "").trim(), "text/plain"); }
