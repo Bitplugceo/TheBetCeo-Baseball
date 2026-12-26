@@ -3476,3 +3476,9 @@ Before: True only if the server's clock ran in the future.
 Now: It is not believed. Football has no private brain.  
 Where: `shared/brain-watch.js`  
 Behaviour test: `tests/list-fixes.test.mjs`
+
+**#616 The lock of the server knows its own storage**  
+Before: The lock was not told which storage it has. Since the lock lets nobody in when it can not count the tries, the right PIN was refused too and the background run could not predict.  
+Now: The lock gets the storage of this server by name. A test opens the real server with nothing but the storage its settings name. American football and baseball had the fault; football, tennis, basketball and ice hockey named their storage already.  
+Where: `worker/bz-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`

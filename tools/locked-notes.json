@@ -6731,5 +6731,16 @@
    "a time that is still to come says nothing about the last run"
   ],
   "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 616,
+  "title": "The lock of the server knows its own storage",
+  "was": "The lock was not told which storage it has. Since the lock lets nobody in when it can not count the tries, the right PIN was refused too and the background run could not predict.",
+  "now": "The lock gets the storage of this server by name. A test opens the real server with nothing but the storage its settings name. American football and baseball had the fault; football, tennis, basketball and ice hockey named their storage already.",
+  "file": "worker/bz-worker.js",
+  "has": [
+   "bucket: (env) => env && env.BZ_BUCKET });"
+  ],
+  "test": "tests/list-fixes.test.mjs"
  }
 ]

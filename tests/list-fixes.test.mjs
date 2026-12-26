@@ -1,4 +1,5 @@
 /* Checks for the fixes made from the owner's list of 2,475 issues ("Audit issue N" in LOCKED-NOTES.md). Made-up data only, nothing is sent anywhere. */
+/* LOCKED NOTE #616 (LOCKED #616): the lock of the server knows its own storage. */
 /* LOCKED NOTE #615 (LOCKED #615): issue 1975, a status of the brain dated in the future. */
 /* LOCKED NOTE #614 (LOCKED #614): issue 1974, one pick with a date that can not be. */
 /* LOCKED NOTE #613 (LOCKED #613): issue 1973, a result that is none. */
@@ -902,4 +903,10 @@ if (there("shared/brain-watch.js")) ok("a status of the brain from the future is
 }
 { ok("a list where names belong is made anew", /\|\| Array\.isArray\(S\.run\.available\[dk\]\)\)/.test(html));
   { const i = html.search(/function actualText\(p, A, B\)/), src = html.slice(i, html.indexOf("\n  function winPct", i)), f = new Function("TableView", src + "; return (p) => actualText(p, 'A', 'B');")({ score: (x) => x }); same("a result that is none is not called 0 games", [f({ actual: false, marketKey: "tot" }), f({ actual: " ", marketKey: "tot" }), f({ actual: 19, marketKey: "tth" })], ["", "", "A runs : 19"]); } }
+/* the lock of the real server, with nothing but the storage its own settings name: the right PIN opens it, a wrong one does not */
+{ const f = ["af-worker.js", "bz-worker.js", "fb-worker.js"].find((x) => there("worker/" + x));
+  if (f) { const bind = /\[\[r2_buckets\]\]\s*binding = "(\w+)"/.exec(file("worker/wrangler.toml"))[1], pinVar = /pinVars: \["(\w+)"\]/.exec(file("worker/" + f))[1], mem = new Map(), shelf = { async get(k) { return mem.has(k) ? { etag: "e" + mem.get(k), text: async () => mem.get(k) } : null; }, async put(k, v) { mem.set(k, String(v)); return {}; }, async delete(k) { mem.delete(k); }, async list() { return { objects: [], truncated: false }; } };
+    const { default: server } = await import("../worker/" + f), env = { [pinVar]: "4321", [bind]: shelf }, ask = async (path, opt) => { const r = await server.fetch(new Request("https://engine.example" + path, opt), env, { waitUntil() {} }); return { status: r.status, body: await r.json() }; }, pin = (p) => ask("/lock/v1/unlock", { method: "POST", body: JSON.stringify({ pin: p }) });
+    const yes = await pin("4321"); ok("the right PIN opens the real server with the storage it has" + (yes.body.error ? " (" + yes.body.error + ")" : ""), yes.status === 200 && !!yes.body.token); same("a wrong one does not", (await pin("1111")).status, 403); same("the token holds", (await ask("/lock/v1/check?token=" + encodeURIComponent(yes.body.token || ""))).body.valid, true); } }
+
 console.log(good + " passed, " + bad + " failed"); process.exit(bad ? 1 : 0);

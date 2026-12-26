@@ -1,6 +1,7 @@
 import { createEngineLock } from "./engine-lock.js";
 /* Design: Every engine is locked by its worker. */
-const BZ_LOCK = createEngineLock({ pinVars: ["BZ_ENGINE_PIN"], salt: "bz" });
+/* LOCKED NOTE #616: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+const BZ_LOCK = createEngineLock({ pinVars: ["BZ_ENGINE_PIN"], salt: "bz", bucket: (env) => env && env.BZ_BUCKET });
 import { hasStore, PREFIX } from "./store.js";
 import { cbKeyed } from "./cb-fallback.js";
 import { usageRoute, backgroundAllowed } from "./usage.js";
