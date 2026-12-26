@@ -101,6 +101,7 @@ jobs:
           node tests/learn-page.test.mjs
           node tests/book-page.test.mjs
           node tests/app-light-open.test.mjs
+          node tests/list-fixes.test.mjs
           node tests/ratings-page.test.mjs
           node tests/decided.test.mjs
           node tests/pin-own-page.test.mjs
