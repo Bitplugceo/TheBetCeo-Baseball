@@ -68,7 +68,8 @@ export async function savedPredictions(env, now) {
 }
 
 /* Design: a whole-number line is played with the half point in the pick's favour (OVER 44 as 43.5, UNDER 44 as 44.5), so it is graded there; else only wins would be left out as returned stakes */
-export function playedLine(side, line) { const n = Number(line); return line !== null && Number.isInteger(n) ? n + (side === "OVER" ? -0.5 : 0.5) : line; }
+/* LOCKED NOTE #465: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+export function playedLine(side, line) { const n = Number(line); return line !== null && line !== "" && typeof line !== "boolean" && Number.isInteger(n) ? n + (side === "OVER" ? -0.5 : 0.5) : line; }
 export async function settleLearn(env, now) {
   now = now || Date.now();
   const out = { checked: 0, settled: 0, void: 0, waiting: 0 }, finalOf = finalsLookup(env);
@@ -105,7 +106,8 @@ export function pairedGain(rows, b, a) {
   const d = rows.map((r) => rowRet(r, b) - rowRet(r, a)), n = d.length;
   if (!n) return { n: 0, mean: 0, p: 1 };
   const m = d.reduce((x, y) => x + y, 0) / n, v = n > 1 ? d.reduce((x, y) => x + (y - m) * (y - m), 0) / (n - 1) : 0, se = Math.sqrt(v / n);
-  const z = se > 0 ? m / se : (m > 0 ? Infinity : 0), p = 0.5 * erfc(z / Math.SQRT2);
+  /* LOCKED NOTE #460: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const z = se > 0 ? m / se : m > 0 ? Infinity : m < 0 ? -Infinity : 0, p = 0.5 * erfc(z / Math.SQRT2);
   return { n, mean: Math.round(m * 10000) / 10000, p: Math.round(p * 10000) / 10000 };
 }
 function erfc(x) { const t = 1 / (1 + 0.5 * Math.abs(x)), y = t * Math.exp(-x * x - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277))))))))); return x >= 0 ? y : 2 - y; }
@@ -121,7 +123,6 @@ export function tuneOne(rows, prev, now, R) {
   const clamp = (v) => Math.round(Math.min(hi, Math.max(lo, v)) * 100) / 100;
   const cur = prev && Number.isFinite(prev.v) ? prev.v : clamp(median(set.slice(-20).map((r) => r.thr)));
   const state = Object.assign({}, prev || {}, { v: cur, n, plays, noPlays: n - plays, checkedAt: now });
-  if (n < R.minRows) return { state: Object.assign(state, { status: "waiting " + n + "/" + R.minRows }), log: null, n };
   /* LOCKED NOTE #183: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   if (prev && Number.isFinite(prev.prev) && Number.isFinite(prev.changedAt) && prev.changedAt > 0 && !prev.rolledBack) {
     const after = set.filter((r) => r.t > prev.changedAt), nw = scoreAt(after, cur), old = scoreAt(after, prev.prev);
@@ -135,6 +136,8 @@ export function tuneOne(rows, prev, now, R) {
     } else if (!(prev.changedAt <= now && now - prev.changedAt <= R.windowDays * DAY)) { state.prev = undefined; state.changedAt = undefined; /* hardly a game passes it: the waiting ends with the window, and it is learnt again */
     } else return { state: Object.assign(state, { status: "checking the last change (" + nw.k + "/" + R.rollbackAfter + " plays)" }), log: null, n };
   }
+  /* the last change was looked at first: a bad one is taken back also when there are too few games to learn anew */
+  if (n < R.minRows) return { state: Object.assign(state, { status: "waiting " + n + "/" + R.minRows }), log: null, n };
   const cut = Math.floor(n * R.trainShare), train = set.slice(0, cut), test = set.slice(cut);
   const cands = [];
   const bad = backed(set, prev, R);
@@ -158,8 +161,9 @@ function oneEach(all) {
 }
 /* the formula that plays now: the background run always opens the newest page, a phone may still hold an older one */
 /* LOCKED NOTE #130: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-export function playingVersion(rows) {
-  const newest = (list) => list.reduce((a, r) => (r.mv && (!a || Number(r.at) > Number(a.at)) ? r : a), null);
+export function playingVersion(rows, now = Date.now()) {
+  /* LOCKED NOTE #464: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const newest = (list) => list.reduce((a, r) => (r.mv && !(Number(r.at) > now + 36e5) /* a clock that is ahead */ && (!a || Number(r.at) > Number(a.at)) ? r : a), null);
   return (newest(rows.filter((r) => r.src === "shadow")) || newest(rows) || { mv: "" }).mv;
 }
 export async function tuneThresholds(env, now) {
@@ -167,7 +171,8 @@ export async function tuneThresholds(env, now) {
   const all = [];
   for (let i = 0; i <= R.windowDays; i++) { const doc = (await getJson(env, key(dayOf(now - i * DAY)), null)).value; Object.values(doc && doc.rows || {}).forEach((r) => all.push(r)); }
   oneEach(all);
-  const old = (await getJson(env, "learn/thresholds.json", null)).value || {}, mv = playingVersion(all) || old.modelVersion || "";
+  const kept = await getJson(env, "learn/thresholds.json", null); if (kept.unreadable) throw new Error("store_corrupt:learn/thresholds.json"); /* what was learnt is not forgotten because its file can not be read */
+  const old = kept.value || {}, mv = playingVersion(all, now) || old.modelVersion || "";
   const groups = new Map();
   all.filter((r) => r.mv === mv && r.lg && MARKET_IDS[r.mk]).forEach((r) => { const g = r.lg + "|" + MARKET_IDS[r.mk]; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(r); });
   const keep = old.modelVersion === mv ? old : { leagues: {}, changelog: (mv && old.modelVersion ? [{ at: now, league: "all", market: "", from: old.modelVersion, to: mv, action: "reset", reason: "new model version: thresholds start again from the page's own values" }] : []).concat(old.changelog || []) };
@@ -182,13 +187,14 @@ export async function tuneThresholds(env, now) {
   }
   /* LOCKED NOTE #139: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   /* a league without a game in the window keeps what it has learned until its games come back */
-  for (const [lk, ms] of Object.entries(keep.leagues || {})) for (const [mk, s] of Object.entries(ms)) if (!(leagues[lk] && leagues[lk][mk])) (leagues[lk] = leagues[lk] || {})[mk] = Object.assign({}, s, { n: 0, plays: 0, noPlays: 0, status: "waiting 0/" + R.minRows });
+  /* LOCKED NOTE #458: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  for (const [lk, ms] of Object.entries(keep.leagues || {})) for (const [mk, s] of Object.entries(ms)) if (!(now - Number(s && s.checkedAt) > R.windowDays * DAY) /* later it is forgotten */ && !(leagues[lk] && leagues[lk][mk])) (leagues[lk] = leagues[lk] || {})[mk] = Object.assign({}, s, { n: 0, plays: 0, noPlays: 0, status: "waiting 0/" + R.minRows });
   /* Design: Rows are deleted after 120 days. */
   let deleted = 0;
   try { const ks = await list(env, "learn/"); for (const k of ks) { const m = /^learn\/(\d{4}-\d{2}-\d{2})\.json$/.exec(k); if (m && Date.parse(m[1] + "T00:00:00Z") < now - R.keepDays * DAY) { await del(env, k); deleted++; } } } catch (_e) {}
   const doc = { ok: true, modelVersion: mv, at: now, leagues, counts, changelog: log.slice(0, 100), rows: all.length, deleted };
   await putJson(env, "learn/thresholds.json", doc);
-  return { groups: groups.size, changes: log.length - (keep.changelog || []).length, rows: all.length, deleted };
+  return { groups: groups.size, changes: log.filter((x) => x.at === now).length, rows: all.length, deleted };
 }
 export async function thresholdsGet(env) {
   const d = (await getJson(env, "learn/thresholds.json", null)).value;
@@ -206,16 +212,19 @@ export async function leagueTrustPass(env, now) {
   for (let i = 0; i <= LEAGUE_TRUST_RULES.WINDOW_DAYS; i++) { const doc = (await getJson(env, key(dayOf(now - i * DAY)), null)).value; Object.values(doc && doc.rows || {}).forEach((r) => all.push(r)); }
   oneEach(all);
   /* Design: only the formula that plays now is judged, and only its markets that may play. A new version starts with a clean record; a pause belongs to the version that earned it. */
-  const mv = playingVersion(all);
+  const mv = playingVersion(all, now);
   all.forEach((r) => { if ((r.mv || "") !== mv || r.shut === true || r.use === false || (r.status !== "win" && r.status !== "loss")) return;
     rows.push({ lg: r.lg, t: r.t, win: r.status === "win", q: r.q, play: Math.abs(Number(r.edge)) >= Number(r.need) - 1e-9 }); });
-  let prev = (await getJson(env, "learn/league-trust.json", null)).value;
+  /* LOCKED NOTE #452: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const kept = await getJson(env, "learn/league-trust.json", null); if (kept.unreadable) throw new Error("store_corrupt:learn/league-trust.json"); /* a pause is not forgotten because its file can not be read */
+  let prev = kept.value;
   if (prev && mv && prev.mv !== mv) prev = { leagues: {}, log: Object.keys(prev.leagues || {}).filter((lg) => ["paused", "probation"].includes(prev.leagues[lg].state)).map((lg) => ({ at: now, lg, from: prev.leagues[lg].state, to: "new", why: "new formula: the record starts again" })).concat(prev.log || []) };
   const next = Object.assign(evaluateLeagues(rows, prev, now), { mv: mv || prev && prev.mv || "", config: configLab(labRows(all)) });
   await putJson(env, "learn/league-trust.json", next);
-  return { rows: rows.length, counts: next.counts, changes: next.log.length - ((prev && prev.log) || []).length };
+  /* LOCKED NOTE #466: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  return { rows: rows.length, counts: next.counts, changes: next.log.filter((x) => x.at === now).length };
 }
 export async function leagueTrustGet(env) {
-  const d = (await getJson(env, "learn/league-trust.json", null)).value;
+  const got = await getJson(env, "learn/league-trust.json", null), d = got.value; if (got.unreadable) return { ok: false, error: "store_corrupt" };
   return d ? Object.assign({ ok: true }, d) : { ok: true, at: 0, leagues: {}, log: [], counts: {}, rules: LEAGUE_TRUST_RULES, note: "first check runs within the hour" };
 }

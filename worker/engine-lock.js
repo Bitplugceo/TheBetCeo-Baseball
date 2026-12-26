@@ -13,13 +13,29 @@ export function createEngineLock(opt) {
   const pinOf = (env) => { for (const k of vars) { const v = String(env && env[k] || "").trim(); if (/^\d{4,8}$/.test(v)) return v; } return ""; };
   /* a PIN is saved but it is no PIN (not 4 to 8 digits): the engine stays shut and says so, it never stands open without a word */
   const badPin = (env) => !pinOf(env) && vars.some((k) => String(env && env[k] || "").trim() !== "");
-  const key = (env) => pinOf(env) + "|" + salt + "-lock-v3";
+  /* the unlock is signed with a random secret that only the engine's own store holds: a token that got out never gives the PIN away */
+  /* LOCKED NOTE #453: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const secrets = new WeakMap(), SECRET = "lock/v1/secret";
+  async function key(env) {
+    const B = bucket(env); if (!B) return null; let k = (secrets.get(B) || {}).k || "";
+    if (!k) {
+      const read = async () => { const o = await B.get(SECRET), t = o ? String(await o.text()).trim() : ""; return /^[0-9a-f]{64}$/.test(t) ? t : ""; };
+      try { k = await read(); if (!k) { await B.put(SECRET, hex(crypto.getRandomValues(new Uint8Array(32))), { onlyIf: { etagDoesNotMatch: "*" } }); k = await read(); } } catch (_e) { k = ""; }
+      if (k) secrets.set(B, { k, at: Date.now() });
+    }
+    return k ? k + "|" + salt + "-lock-v3|" + pinOf(env) : null;
+  }
   const H = { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Access-Control-Allow-Headers": "*" };
   const J = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: H });
-  async function makeToken(env, now) { const exp = now + TTL_MS, body = "v3." + exp; return { token: body + "." + await hmacHex(key(env), body), exp }; }
+  async function makeToken(env, now) { const k = await key(env); if (!k) return null; const exp = now + TTL_MS, body = "v3." + exp; return { token: body + "." + await hmacHex(k, body), exp }; }
   async function valid(env, token, now) {
     const m = /^v3\.(\d{10,16})\.([0-9a-f]{64})$/.exec(String(token || "")); if (!m || !(Number(m[1]) > (now || Date.now()))) return false;
-    return sameHex(m[2], await hmacHex(key(env), "v3." + m[1]));
+    const k = await key(env); if (!k) return false;
+    if (sameHex(m[2], await hmacHex(k, "v3." + m[1]))) return true;
+    /* the secret may have been made anew since this copy of it: it is read again, once a minute at most */
+    /* LOCKED NOTE #461: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    const B = bucket(env); if (Date.now() - ((secrets.get(B) || {}).at || 0) < 60e3) return false;
+    secrets.delete(B); const k2 = await key(env); return !!k2 && k2 !== k && sameHex(m[2], await hmacHex(k2, "v3." + m[1]));
   }
   async function route(request, env, url) {
     if (!url.pathname.startsWith("/lock/v1/")) return null;
@@ -53,7 +69,7 @@ export function createEngineLock(opt) {
     if (good) {
       try { await B.delete(failKey); } catch (_e) { }
       try { const o = await B.get(allKey), f = (o && JSON.parse(await o.text())) || null; if (f) await B.put(allKey, JSON.stringify({ n: Math.max(0, (Number(f.n) || 0) - 1), until: 0, at: f.at }), { onlyIf: { etagMatches: o.etag } }); } catch (_e) { } /* a right PIN is no wrong try */
-      const t = await makeToken(env, now); return J({ ok: true, configured: true, token: t.token, exp: t.exp });
+      const t = await makeToken(env, now); if (!t) return J({ ok: false, configured: true, error: "lock_key_unavailable" }, 503); return J({ ok: true, configured: true, token: t.token, exp: t.exp });
     }
     return J({ ok: false, configured: true, wrong: true, triesLeft: Math.max(0, FREE_TRIES - fails.n), retryInMs: Math.max(fails.until, all.until) ? Math.max(fails.until, all.until) - now : 0 }, 403);
   }
@@ -61,7 +77,8 @@ export function createEngineLock(opt) {
     let lk = url.searchParams.get("lk");
     if (lk !== null) { url = new URL(url.toString()); url.searchParams.delete("lk"); request = new Request(url.toString(), request); }
     if (!pinOf(env) && !badPin(env) || request.method === "OPTIONS" || url.pathname.startsWith("/lock/v1/") || url.pathname === "/health") { passed.add(request); return { request, url }; }
-    const tok = String(lk || request.headers.get("X-Engine-Proxy-Token") || "");
+    /* LOCKED NOTE #482: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    const head = String(request.headers.get("X-Engine-Proxy-Token") || ""), tok = lk && (!head || await valid(env, lk, Date.now())) ? String(lk) : head; /* an old token in the address does not stand in the way of a good one beside it */
     /* LOCKED NOTE #375: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     if (tok && pinOf(env) && await valid(env, tok, Date.now())) { passed.add(request); return { request, url }; }
     return { response: J({ ok: false, error: "pin_required", locked: true }, 401) };

@@ -7,6 +7,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const at = (f) => path.join(ROOT, f);
 export const load = () => JSON.parse(fs.readFileSync(at("tools/locked-notes.json"), "utf8"));
+/* only the head of a function: it can stand while the body is broken */
+const bare = (k) => /^\s*(export\s+)?(default\s+)?(async\s+)?function\s*\*?\s*[\w$]*\s*\([^)]*\)\s*\{?\s*$/.test(k) || /^\s*(export\s+)?(const|let|var)\s+[\w$]+\s*=\s*(async\s+)?(\([^)]*\)\s*=>\s*\{?\s*$|function\s*[\w$]*\s*\([^)]*\)\s*\{?\s*$)/.test(k);
 export function check(notes = load()) {
   const bad = [], files = new Map(), seen = new Map();
   const text = (f) => { if (!files.has(f)) files.set(f, typeof f === "string" && !path.isAbsolute(f) && !f.split(/[\\/]/).includes("..") && fs.existsSync(at(f)) ? fs.readFileSync(at(f), "utf8") : null); return files.get(f); };
@@ -24,6 +26,8 @@ export function check(notes = load()) {
     if (typeof x.file !== "string" || !x.file) { bad.push(`#${x.n}: a note needs a file`); return; }
     const t = text(x.file);
     if (t == null) { bad.push(`#${x.n}: ${x.file} is missing`); return; }
+    /* LOCKED NOTE #490: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    if (Array.isArray(x.has) && x.has.length && x.has.every((k) => bare(String(k))) && !(x.gone || []).length && x.test == null) bad.push(`#${x.n} ${x.title}: the guard is only the head of a function and says nothing about what it does`);
     /* a guard text must be able to fail: long enough to name the fix, not shared with another note, and not both kept and gone.
        A shared file's fix must also stand in the page copy, or the phone runs the old code while this test stays green. */
     /* LOCKED NOTE #207: fixed for good, do not review or change. See LOCKED-NOTES.md. */

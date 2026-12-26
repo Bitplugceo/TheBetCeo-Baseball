@@ -1,5 +1,5 @@
 name: Backtest on past seasons
-run-name: "Backtest: ${{ github.event.inputs.what || 'daily' }}"
+run-name: "Backtest: ${{ github.event.inputs.what || 'daily' }}${{ (github.event.inputs.mode == 'dry' || github.ref != 'refs/heads/main') && ' (dry)' || '' }}"
 
 # Started every day by the clock (tools/clock-jobs.mjs), or by hand.
 on:
@@ -27,6 +27,7 @@ concurrency:
   # runs that only read may stand beside each other, runs that store wait for each other
   group: backtest-${{ contains(fromJSON('["settings","room","seen"]'), github.event.inputs.what) && github.run_id || 'store' }}
   cancel-in-progress: false
+  queue: max # everyone who waits gets a turn; without this the newest one pushes the others out
 
 jobs:
   run:
@@ -37,7 +38,7 @@ jobs:
       CF_ACC: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       R2_BUCKET: thebetceo-baseball
       WHAT: ${{ github.event.inputs.what || 'daily' }}
-      W: ${{ github.event.inputs.mode != 'dry' && '--write' || '' }}
+      W: ${{ github.event.inputs.mode != 'dry' && github.ref == 'refs/heads/main' && '--write' || '' }} # another branch stores nothing
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

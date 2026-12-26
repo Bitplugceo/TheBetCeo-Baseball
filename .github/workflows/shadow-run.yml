@@ -19,6 +19,7 @@ concurrency: { group: shadow-run, cancel-in-progress: false }
 
 jobs:
   ready:
+    if: github.ref == 'refs/heads/main' # started by hand on another branch it touches nothing that is live
     # without the Cloudflare keys there is no server to run against; a server that is there and does not answer is a fault
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -47,11 +48,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install Playwright Chromium
-        run: |
-          npm init -y >/dev/null
-          npm i --no-save playwright@1
-          npx playwright install --with-deps chromium
       - name: Unlock the worker for this run
         env:
           PIN: ${{ secrets.BZ_ENGINE_PIN || secrets.ENGINE_PIN || secrets.BB_ENGINE_PIN || secrets.PIN || secrets.ENGINE_LOCK_PIN || secrets.LOCK_PIN || secrets.APP_PIN }}
@@ -59,7 +55,7 @@ jobs:
         run: |
           P="$(printf '%s' "$PIN" | tr -d '[:space:]')"
           if [ -z "$P" ]; then echo "::warning::no PIN secret: the locked worker will refuse the run"; exit 0; fi
-          J="$(printf '{"pin":"%s"}' "$P" | curl --max-time 60 -s -X POST -H 'Content-Type: text/plain' --data-binary @- "$URL/lock/v1/unlock")"
+          J="$(printf '%s' "$P" | python3 -c 'import json,sys; print(json.dumps({"pin": sys.stdin.read()}))' | curl --max-time 60 -s -X POST -H 'Content-Type: text/plain' --data-binary @- "$URL/lock/v1/unlock")"
           T="$(printf '%s' "$J" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("token",""))' 2>/dev/null || true)"
           if [ -n "$T" ]; then echo "::add-mask::$T"; echo "ENGINE_LOCK_TOKEN=$T" >> "$GITHUB_ENV"; echo "unlocked for this run"; else echo "::warning::could not unlock the worker: $(printf '%s' "$J" | head -c 160)"; fi
       - name: Check today's Cloudflare usage
@@ -72,6 +68,12 @@ jobs:
           if [ -z "$U" ]; then echo "usage unreadable: run allowed"; exit 0; fi
           echo "Baseball account requests today: $U of 100,000 (background stops at 90,000)"
           if [ "$U" -ge 90000 ]; then echo "over=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Install Playwright Chromium
+        if: steps.cf.outputs.over != '1'
+        run: |
+          npm init -y >/dev/null
+          npm i --no-save playwright@1
+          npx playwright install --with-deps chromium
       - name: Run the slate
         if: steps.cf.outputs.over != '1'
         env:
