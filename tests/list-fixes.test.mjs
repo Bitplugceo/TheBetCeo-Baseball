@@ -1,4 +1,18 @@
 /* Checks for the fixes made from the owner's list of 2,475 issues ("Audit issue N" in LOCKED-NOTES.md). Made-up data only, nothing is sent anywhere. */
+/* LOCKED NOTE #414 (LOCKED #414): issue 276, two runs of the recorder at the same moment. */
+/* LOCKED NOTE #413 (LOCKED #413): issue 273, which games the 60% rule counts. */
+/* LOCKED NOTE #412 (LOCKED #412): issue 272, a message without content. */
+/* LOCKED NOTE #411 (LOCKED #411): issue 267, two SportyBet pages of the same moment. */
+/* LOCKED NOTE #410 (LOCKED #410): issue 266, scores of the parts that are no list. */
+/* LOCKED NOTE #409 (LOCKED #409): issue 264, a prediction that is prepared twice. */
+/* LOCKED NOTE #408 (LOCKED #408): issue 230, a second end mark in the page. */
+/* LOCKED NOTE #407 (LOCKED #407): issue 228, a locked file that is gone. */
+/* LOCKED NOTE #406 (LOCKED #406): issue 227, a locked note that is broken. */
+/* LOCKED NOTE #405 (LOCKED #405): issue 184, a function that stands twice in the page. */
+/* LOCKED NOTE #404 (LOCKED #404): issue 161, the address of a phone for messages. */
+/* LOCKED NOTE #403 (LOCKED #403): issue 150, the PIN lock without its counter. */
+/* LOCKED NOTE #402 (LOCKED #402): issue 65, leagues that begin with an accented letter. */
+/* LOCKED NOTE #401 (LOCKED #401): issue 11, a colour name that no part of the page used. */
 /* LOCKED NOTE #400 (LOCKED #400): issue 2450, an unlock that is over. */
 /* LOCKED NOTE #399 (LOCKED #399): issue 2437, a learnt edge that was taken back. */
 /* LOCKED NOTE #398 (LOCKED #398): issue 2436, a result that you take back on an older copy of the pick. */
@@ -460,4 +474,26 @@ if (there("tools/engine-lock.client.js")) { const now = Date.now(), L = (mem, st
 { const L = await import("../worker/learn.js"), R = L.LEARN_RULES, D = 864e5, now = Date.now(); let seed = 5; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
   const rows = Array.from({ length: 400 }, (_x, i) => { const big = i % 2 === 0; return { id: "g" + i, t: now - (400 - i) * 0.2 * D, thr: 2, base: 2, need: 2, edge: big ? 5 : 2.6, abs: big ? 5 : 2.6, play: true, status: (big ? rnd() < 0.8 : rnd() < 0.2) ? "win" : "loss" }; }), t1 = L.tuneOne(rows, null, now, R);
   const learnt = t1.log ? t1.state.v : null; ok("the made-up games teach an edge", learnt !== null); if (learnt !== null) { const back = { v: t1.state.prev, prev: learnt, changedAt: now - 1000, rolledBack: true }, t2 = L.tuneOne(rows, back, now, R); ok("it is not set again on the same games", !(t2.log && t2.state.v === learnt)); const later = rows.map((r) => ({ ...r })), t3 = L.tuneOne(later, { ...back, changedAt: now - 60 * D }, now, R); ok("with enough new games it may be tried again", !!t3.log && t3.state.v === learnt); } }
+
+/* batch 12 */
+if (there("new-worker.js") && there("shared/match-open.js") && /apLetter/.test(html)) { const f = new Function("return (" + /function apLetter\(t\) \{[^\n]*\}/.exec(html)[0] + ")")(); same("a league with an accent stands under its own letter", ["Élite", "Österreich", "Ørsta", "nhl", "1. Liga", ""].map(f), ["E", "O", "O", "N", "#", "#"]); }
+else if (/apLL_/.test(html)) { const f = new Function("return (" + /function apLetter\(t\) \{[^\n]*\}/.exec(html)[0] + ")")(); same("a league with an accent stands under its own letter", ["Élite", "Østfold", "2. Liga"].map(f), ["E", "O", "#"]); }
+if (there("shared/table-view.js")) { const TV = need11("../shared/table-view.js"), on = {}, el = { style: {}, setAttribute() {}, addEventListener: (n, f) => { (on[n] = on[n] || []).push(f); } }, box = { open: false }; TV.toggle(el, box); TV.toggle(el, box); (on.click || []).forEach((f) => f({ stopPropagation() {} })); same("a prediction that is prepared twice still opens with one tap", [on.click.length, box.open], [1, true]); }
+if (there("shared/decided.js")) { const D = need11("../shared/decided.js"); same("scores of the parts that are no list are no score, not a crash", [D.game({ part: 1, h: 5, a: {}, H: 1, A: 1, of: 3 }), D.game({ part: 1, h: [1], a: [2], H: 1, A: 2, of: 3 }).whole], [{ whole: false }, true]); }
+if (there("shared/one-rule.js")) { await import("../shared/one-rule.js"); const R = globalThis.engineRule, v = [NaN, 9, 9, null, 9, 9, 9, 1, 1, 1, 9, 9, 5]; if (R) same("the newest ten games that have this number are asked", [R.count(v, 5.5, "OVER", 10).used, R.count(v, 5.5, "OVER", 10).hits], [10, 7]); }
+if (there("worker/lines.js")) { const L = await import("../worker/lines.js"), m = new Map(); let n = 0, lose = false; const b = { get: async (k) => (m.has(k) ? { etag: m.get(k)[1], text: async () => m.get(k)[0] } : null), put: async (k, t, o) => { if (lose && o && o.onlyIf || o && o.onlyIf && (!m.has(k) || m.get(k)[1] !== o.onlyIf.etagMatches)) return null; m.set(k, [String(t), "e" + ++n]); return {}; } };
+  await L.linesPage(b, { text: "{}", page: 1, at: 1700000000000 }); await L.linesPage(b, { text: "{}", page: 2, at: 1700000000000 }); const names = [...m.keys()].filter((k) => /raw\//.test(k)).map((k) => k.split("raw/")[1]); same("two pages of one moment keep a file each, and the moment stands last in the name", [names, names.every((k) => /-(\d+)\.json$/.exec(k)[1] === "1700000000000")], [["sb-1700000000000.json", "sb-p2-1700000000000.json"], true]);
+  let asked = 0; const ask = async () => { asked++; return { error: "x" }; }; const t0 = Date.UTC(2026, 11, 26, 12); await L.linesTick({}, b, t0, ask); const one = asked; lose = true; const r = await L.linesTick({}, b, t0 + 864e5, ask); same("a second run at the same moment asks nothing", [one, asked, r.why], [1, 1, "another_run"]); }
+{ const S = await import("../tools/locked-notes.mjs"), first = S.load()[0]; const bad = S.check([null, { ...first, n: 2, has: [" "] }]); ok("a note that is no note, and an empty text to check, are told", bad.some((x) => /^#1: a note must be an object/.test(x)) && bad.some((x) => /^#2.*(empty|too short)/.test(x))); ok("the list is not written while a note is broken", /--write"\) && !bad\.length/.test(file("tools/locked-notes.mjs")));
+  const I = await import("../tools/lock-inputs.mjs"); same("a locked file that is gone is told, it does not crash the check", I.read("no/such-file.js"), {}); }
+{ const f = there("tools/sync-formula.mjs") ? "tools/sync-formula.mjs" : there("tools/sync-inline-engine.js") ? "tools/sync-inline-engine.js" : there("tools/build.js") ? "tools/build.js" : ""; if (f) ok("a second end mark in the page stops the copying", /indexOf\((?:e|EN|y), (?:y|j) \+ 1\) >= 0/.test(file(f))); }
+{ /* a function that stands twice in the same place of the page: the last one runs, and a test of the first would prove nothing */
+  const { default: vm } = await import("node:vm"), whole = (t) => { try { new vm.Script(t); return true; } catch (_e) { return false; } }, twice = [], top = new Set();
+  for (const s of html.matchAll(/<script(?![^>]*(?:src=|json|module))[^>]*>([\s\S]*?)<\/script>/g)) { const at = new Map(); for (const m of s[1].matchAll(/^(?:async )?function\s+([\w$]+)\s*\(/gm)) at.set(m[1], (at.get(m[1]) || []).concat(m.index)); for (const [n, l] of at) { for (let i = 1; i < l.length; i++) if (whole(s[1].slice(l[i - 1], l[i]))) twice.push(n); } for (const [n, l] of at) if (l.length === 1 && top.has(n)) { if (whole(s[1].slice(0, l[0]))) twice.push(n); } else if (whole(s[1].slice(0, l[0])) ) top.add(n); }
+  same("no function of the page is written twice", twice, []); }
+{ const f = there("worker/push.js") ? "worker/push.js" : "new-worker.js", w = file(f); ok("the address of a phone is kept whole or refused, never cut", !/endpoint\)\.slice\(0, 1000\)/.test(w) && /String\(s\.endpoint\)\.length > 4000/.test(w)); }
+if (there("worker/engine-lock.js")) { const { createEngineLock } = await import("../worker/engine-lock.js"), mem = () => { const m = new Map(); let n = 0; return { m, get: async (k) => (m.has(k) ? { etag: m.get(k)[1], text: async () => m.get(k)[0] } : null), put: async (k, t, o) => { const i = o && o.onlyIf, h = m.get(k); if (i && (i.etagMatches ? !h || h[1] !== i.etagMatches : !!h)) return null; m.set(k, [t, "e" + ++n]); return {}; }, delete: async (k) => { m.delete(k); } }; };
+  const store = mem(), L = createEngineLock({ pinVars: ["P"], salt: "x", bucket: (env) => env.B, keyVar: "K" }), env = { P: "4071", K: "k".repeat(40), B: store }, go = async (pin, ip, e = env) => { const u = new URL("https://x.test/lock/v1/unlock"); return (await L.route(new Request(u, { method: "POST", headers: { "CF-Connecting-IP": ip }, body: JSON.stringify({ pin }) }), e, u)).status; };
+  const l = []; for (let i = 0; i < 24; i++) l.push(await go("9999", "10.0.0." + i)); same("many addresses together get no more than some wrong tries", [l.filter((x) => x === 403).length, l[23], await go("4071", "10.9.9.9")], [21, 429, 429]);
+  same("without a place to count the tries nobody is let in", await go("4071", "10.0.0.1", { ...env, B: null }), 503); store.m.clear(); same("the right PIN is no wrong try", [await go("4071", "10.0.0.1"), JSON.parse((store.m.get("lock/v1/fails/all") || ['{"n":0}'])[0]).n], [200, 0]); }
 console.log(good + " passed, " + bad + " failed"); process.exit(bad ? 1 : 0);

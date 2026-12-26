@@ -874,8 +874,10 @@
   function num(v) { if (v && typeof v === "object" && !Array.isArray(v)) v = v.value; return typeof v === "number" && isFinite(v) ? v : typeof v === "string" && v.trim() !== "" && isFinite(Number(v)) ? Number(v) : NaN; }
   /* how many of n deciding games must stand behind the pick: 2 of 2, 2 of 3, 3 of 4, 3 of 5, 4 of 6, 5 of 7, 5 of 8, 6 of 9, 6 of 10 */
   function need(n) { n = Math.floor(Number(n)); return !(n >= 2) ? NaN : n > 5 ? Math.ceil(0.6 * n - 1e-9) : Math.min(Math.max(n - 1, 2), 3); }
+  /* the newest games that have this number, up to max: one without it (a match that was given up, a half nobody wrote down) says nothing, and the next older one is asked in its place */
   /* values: newest first. side OVER or UNDER the line; for a handicap or a winner the margins seen from the picked team, OVER minus its handicap */
   function count(values, line, side, max) {
+    /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     var l = (Array.isArray(values) ? values : []).map(num).filter(isFinite).slice(0, max), hits = 0, pushes = 0;
     l.forEach(function (v) { if (Math.abs(v - line) < 1e-9) pushes++; else if ((v > line) === (side === "OVER")) hits++; });
     var decided = l.length - pushes; return { used: l.length, hits: hits, pushes: pushes, decided: decided, required: decided >= 2 ? need(decided) : null };
@@ -1002,6 +1004,8 @@
   }
   /* a tap, Enter or Space on the prediction opens and closes its box */
   function toggle(el, box) {
+    /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    if (el.__tvToggle) return; el.__tvToggle = true; /* a second listener would close what the first one opens */
     el.style.cursor = "pointer"; el.tabIndex = 0; el.setAttribute("role", "button"); el.setAttribute("aria-expanded", "false");
     var go = function (e) { e.stopPropagation(); box.open = !box.open; el.setAttribute("aria-expanded", box.open ? "true" : "false"); };
     el.addEventListener("click", go); el.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(e); } });
@@ -1118,7 +1122,8 @@
   /* the scores of a running game: h and a are the points of each part, H and A the totals, part = the part being played, of = the regular parts.
      read(from, to) counts the parts from..to (1 = the first): { h, a, n, over, firm } or null when the numbers do not fit together. Parts not started count as nothing. */
   function game(g) {
-    var part = Number(g && g.part) || 0, h = (g && g.h || []).map(num), a = (g && g.a || []).map(num), H = num(g && g.H), A = num(g && g.A), of = Number(g && g.of) || 0;
+    /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    var part = Number(g && g.part) || 0, list = function (x) { return Array.isArray(x) ? x.map(num) : []; }, h = list(g && g.h), a = list(g && g.a), H = num(g && g.H), A = num(g && g.A), of = Number(g && g.of) || 0;
     var add = function (x, i, j) { return x.slice(i, j).reduce(function (p, c) { return p + c; }, 0); };
     if (part < 1 || h.length !== a.length || !Number.isInteger(H) || !Number.isInteger(A)) return null;
     if (h.slice(0, part).concat(a.slice(0, part)).some(function (x) { return !Number.isInteger(x); })) return null;
@@ -1332,7 +1337,6 @@ body:has(#engineLockOverlay:not(.hidden)) .wrapper{visibility:hidden}
   --chip-text: #2a2f38;
   --shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
   --section-toggle-text: #20242c;
-  --section-toggle-icon: #d91f26;
   --injury-title: #20242c;
   --table-border: #dfe2e7;
   --tracker-head-bg: #3a404c;
@@ -1366,7 +1370,6 @@ body.dark-mode {
   --chip-text: #e8e8e8;
   --shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
   --section-toggle-text: #f2f2f2;
-  --section-toggle-icon: #e53935;
   --injury-title: #cfcfcf;
   --table-border: #2a2a2a;
   --tracker-head-bg: #141414;
@@ -1395,7 +1398,6 @@ body.dark-mode {
     --chip-text: #e8e8e8;
     --shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
     --section-toggle-text: #f2f2f2;
-    --section-toggle-icon: #e53935;
     --injury-title: #cfcfcf;
     --table-border: #2a2a2a;
     --tracker-head-bg: #141414;
@@ -1641,7 +1643,6 @@ body {
   font-size: 15px;
   line-height: 1;
   transition: transform 0.2s ease;
-  color: var(--section-toggle-icon) !important;
 }
 
 .section .section-toggle .toggle-icon {
@@ -7023,6 +7024,9 @@ function allEnsureList(force) {
   try { scanDay(dayKeyOf(S.cfg.day), !!force).then(function () { done(null); }, function (e) { done(e || "SportyBet list failed"); }); } catch (e) { done(e); }
 }
 function updateLeagueCount() { var l = $("apLeagueList"), el = $("apLeagueCount"); if (!l || !el) return; el.textContent = l.querySelectorAll("input").length + " shown · " + S.cfg.leagues.length + " selected"; }
+  /* the letter a league stands under: a letter with an accent goes with its own letter */
+  /* LOCKED NOTE #402: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  function apLetter(t) { var c = String(t || "").trim().charAt(0).normalize("NFD").charAt(0).toUpperCase(); c = { "Ø": "O", "Ł": "L", "Đ": "D", "Æ": "A", "Þ": "T" }[c] || c; return /^[A-Z]$/.test(c) ? c : "#"; }
 function drawLeaguesAll(q) {
     var list = $("apLeagueList"); if (!list) return;
     var countEl = $("apLeagueCount"), az = $("apLeagueAZ");
@@ -7059,11 +7063,10 @@ function drawLeaguesAll(q) {
     list.scrollTop = 0;
     var have = {}, last = null;
     rows.forEach(function (l) {
-      var first = String(l.t || "").trim().charAt(0).toUpperCase();
-      var letter = /^[A-Z]$/.test(first) ? first : "#";
+var letter = apLetter(l.t);
       if (letter !== last) {
         var h = document.createElement("div"); h.className = "aplh"; h.textContent = letter;
-        h.id = "apLL_" + letter; list.appendChild(h); have[letter] = 1; last = letter;
+        if (!have[letter]) h.id = "apLL_" + letter; list.appendChild(h); have[letter] = 1; last = letter;
       }
       var n = Number(day.leagues[l.v]) || 0;
       var lab = document.createElement("label"), cb = document.createElement("input");
