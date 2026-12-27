@@ -11,6 +11,20 @@ async function shortText(request, max) {
   const r = request.body && request.body.getReader ? request.body.getReader() : null; if (!r) return (await request.text()).slice(0, max);
   const d = new TextDecoder(); let t = ""; for (;;) { const x = await r.read(); if (x.done) break; t += d.decode(x.value, { stream: true }); if (t.length >= max) { r.cancel().catch(() => {}); break; } } return t.slice(0, max);
 }
+/* the callers of one home network count as one: of the new kind of address (IPv6) only the first half says which home it is, and one home has endlessly many. An IPv4 address counts as it is */
+export function callerOf(ip) {
+  ip = String(ip || "unknown").toLowerCase(); if (ip.indexOf(":") < 0 || ip.indexOf(".") >= 0) return ip;
+  const two = ip.split("::"), head = two[0] ? two[0].split(":") : [], tail = two[1] ? two[1].split(":") : [];
+  const all = two.length > 1 ? head.concat(new Array(Math.max(0, 8 - head.length - tail.length)).fill("0"), tail) : head;
+  /* LOCKED NOTE #1122: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  return "v6:" + all.slice(0, 4).map((g) => (g || "0").replace(/^0+(?=.)/, "")).join(":");
+}
+/* a stored count that is damaged starts clean; no wait is ever longer than an hour */
+export function soundCount(v, now) {
+  const o = v && typeof v === "object" && !Array.isArray(v) ? v : {}, num = (x) => (typeof x === "number" && Number.isFinite(x) && x > 0 ? x : 0), until = num(o.until), at = num(o.at);
+  /* LOCKED NOTE #1103: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  return { n: num(o.n), until: until > now + 3600e3 ? 0 : until, at: at > now ? 0 : at };
+}
 export function createEngineLock(opt) {
   const salt = String(opt && opt.salt || "engine"), vars = (opt && opt.pinVars) || ["ENGINE_PIN"];
   const bucket = (env) => (opt && typeof opt.bucket === "function" ? opt.bucket(env) : env && env.BRAIN_BUCKET) || null;
@@ -58,13 +72,13 @@ export function createEngineLock(opt) {
     /* LOCKED NOTE #603: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     let body = null; try { body = JSON.parse(await shortText(request, 200)); } catch (_e) { body = null; }
     const pin = String(body && body.pin || ""), ip = request.headers.get("CF-Connecting-IP") || "unknown", B = bucket(env);
-    const failKey = "lock/v1/fails/" + (await sha256Hex(salt + "-lock|" + ip)).slice(0, 32);
+    const failKey = "lock/v1/fails/" + (await sha256Hex(salt + "-lock|" + callerOf(ip))).slice(0, 32);
     /* LOCKED NOTE #125: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     /* the try is counted before the PIN is looked at, and only one of several at the same moment gets its place */
     const count = async (k, free, quiet) => {
       let f = { n: 0, until: 0 };
       for (let i = 0; i < 5; i++) {
-        let o = null; try { o = await B.get(k); f = (o && JSON.parse(await o.text())) || { n: 0, until: 0 }; } catch (_e) { f = { n: 0, until: 0 }; }
+        let o = null; try { o = await B.get(k); f = soundCount(o && JSON.parse(await o.text()), now); } catch (_e) { f = { n: 0, until: 0 }; }
         if (Number(f.until) > now) return { wait: Number(f.until) - now };
         if (quiet && now - (Number(f.at) || now) > quiet) f = { n: 0, until: 0 };
         f = { n: (Number(f.n) || 0) + 1, until: 0, at: now }; if (f.n > free) f.until = now + Math.min(3600e3, 30e3 * Math.pow(2, f.n - free - 1));
@@ -80,7 +94,7 @@ export function createEngineLock(opt) {
     const good = /^\d{4,8}$/.test(pin) && sameHex(await sha256Hex(salt + "-pin|" + pin), await sha256Hex(salt + "-pin|" + pinOf(env)));
     if (good) {
       try { await B.delete(failKey); } catch (_e) { }
-      try { const o = await B.get(allKey), f = (o && JSON.parse(await o.text())) || null; if (f) await B.put(allKey, JSON.stringify({ n: Math.max(0, (Number(f.n) || 0) - 1), until: 0, at: f.at }), { onlyIf: { etagMatches: o.etag } }); } catch (_e) { } /* a right PIN is no wrong try */
+      try { const o = await B.get(allKey), f = o ? soundCount(JSON.parse(await o.text()), now) : null; if (f) await B.put(allKey, JSON.stringify({ n: Math.max(0, f.n - 1), until: 0, at: f.at || now }), { onlyIf: { etagMatches: o.etag } }); } catch (_e) { } /* a right PIN is no wrong try */
       const t = await makeToken(env, now); if (!t) return J({ ok: false, configured: true, error: "lock_key_unavailable" }, 503); return J({ ok: true, configured: true, token: t.token, exp: t.exp });
     }
     /* LOCKED NOTE #556: fixed for good, do not review or change. See LOCKED-NOTES.md. */

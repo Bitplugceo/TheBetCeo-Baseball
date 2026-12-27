@@ -52,13 +52,13 @@ const C = await import("../worker/cb-fallback.js");
 /* 170/173: gate forgiveness and memo */
 globalThis.__TN_GATE_GAP_MS = 0;
 const G = await import("../worker/gate.js");
-{ const gate = new G.SbGate(null, {}); gate.s.gap = 60000; gate.s.pauseMs = 600000;
+{ const gate = new G.SbGate(null, {}); gate.s.pauseMs = 600000;
   globalThis.fetch = async () => new Response("oops", { status: 500 });
   await gate.run({ path: "x", method: "GET", kind: "read", owner: "bz", reuseMs: 0, maxWaitMs: 1000 });
-  ok(gate.s.gap === 60000 && gate.s.pauseMs === 600000, "170 a 500 does not narrow the gap or reset the pause");
+  ok(gate.s.pauseMs === 600000, "170 a 500 does not reset the pause");
   gate.s.nextAt = 0; globalThis.fetch = async () => new Response('{"bizCode":10000}', { status: 200 });
   await gate.run({ path: "x", method: "GET", kind: "read", owner: "bz", reuseMs: 0, maxWaitMs: 1000 });
-  ok(gate.s.gap === 54000 && gate.s.pauseMs === 0, "170 a good answer still forgives"); }
+  ok(gate.s.pauseMs === 0, "170 a good answer still forgives"); }
 { const gate = new G.SbGate(null, {}); let calls = 0;
   globalThis.fetch = async () => { calls++; return new Response('{"bizCode":19001,"message":"booking not exist"}', { status: 200 }); };
   const req = { path: "orders/share/ABCD", method: "GET", kind: "book", owner: "bz", reuseMs: 120e3, maxWaitMs: 1000 };

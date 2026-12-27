@@ -6345,3 +6345,195 @@ Before: Nothing shows that the app asks again after a bad answer. (Read, not run
 Now: The test sees it now: every open asks again, also after no connection and after an error page; the saved copy stays the good one, under every address of the page.  
 Where: `tests/app-light-open.test.mjs`  
 Behaviour test: `tests/app-light-open.test.mjs`
+
+**#1094 Audit issue 125: a gate that hangs is given up after its own wait, SportyBet**  
+Before: If the shared SportyBet gate hangs, the engine waits without a time limit.  
+Now: A gate that hangs is given up after its own wait, SportyBet. Not in football: no such part there, or it was right already.  
+Where: `worker/gate.js`  
+Behaviour test: `tests/gate-turns.test.mjs`
+
+**#1095 Audit issue 286: a match changed while its statistics load**  
+Before: Change a team name while the statistics load, and the Fetch Stats button stays grey.  
+Now: A match changed while its statistics load: the button comes back; with a newer fetch on its way it stays grey until that one is done. Not in basketball, ice hockey, tennis and football: no such part there, or it was right already.  
+Where: `index.html`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1096 Audit issue 293: every question of the page has a time limit**  
+Before: Several questions to the server have no time limit. One that hangs stops the settling and the live scores until you reload.  
+Now: Every question of the page has a time limit.  
+Where: `index.html`  
+Behaviour test: `tests/time-limits.test.mjs`
+
+**#1097 Audit issue 313: the leagues of other sports on the health page count every page once, however often it is …**  
+Before: A counter on the health page counts some leagues of other sports twice.  
+Now: The leagues of other sports on the health page count every page once, however often it is read. Not in basketball, ice hockey, tennis and football: no such part there, or it was right already.  
+Where: `worker/legacy.js`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1098 Audit issue 343: baseball has its own name in the queue**  
+Before: A message of the SportyBet gate can say "the undefined engine's turn". Only words.  
+Now: Baseball has its own name in the queue. Not in basketball, ice hockey, American football, tennis and football: no such part there, or it was right already.  
+Where: `worker/gate.js`  
+Behaviour test: `tests/gate-turns.test.mjs`
+
+**#1099 Audit issue 433: the question about today**  
+Before: Three questions of the server to others have no time limit and can hold up a round.  
+Now: The question about today.  
+Where: `worker/usage.js`  
+Behaviour test: `tests/time-limits.test.mjs`
+
+**#1100 Audit issue 439: of two start times the later one counts, whichever source has it**  
+Before: A match that starts later than planned at one source is dropped from the list, though it still can be played.  
+Now: Of two start times the later one counts, whichever source has it. Not in basketball, ice hockey and football: no such part there, or it was right already.  
+Where: `worker/cb-fallback.js`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1101 Audit issue 464: a market that only SportyBet has keeps its own reading time beside Cloudbet**  
+Before: A market that only SportyBet has can look freshly read while it is up to 90 minutes old.  
+Now: A market that only SportyBet has keeps its own reading time beside Cloudbet. Not in basketball, ice hockey and football: no such part there, or it was right already.  
+Where: `worker/cb-fallback.js`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1102 Audit issue 480: a storage that fails for a moment does not close the gate, and what it knew is found again**  
+Before: When the small storage of the SportyBet gate fails once, the gate fails until it is started again.  
+Now: A storage that fails for a moment does not close the gate, and what it knew is found again. Not in basketball, ice hockey and football: no such part there, or it was right already.  
+Where: `worker/gate.js`  
+Behaviour test: `tests/gate-turns.test.mjs`
+
+**#1103 Audit issue 482: a stored count that is damaged**  
+Before: If the file that counts wrong PINs were damaged, counting could stop. The engine writes it whole.  
+Now: A stored count that is damaged.  
+Where: `worker/engine-lock.js`  
+Behaviour test: `tests/lock-counter.test.mjs`
+
+**#1104 Audit issue 566: a request that waits has its place in the daily number already**  
+Before: The daily limit of 400 questions can become 401.  
+Now: A request that waits has its place in the daily number already. Not in basketball, ice hockey and football: no such part there, or it was right already.  
+Where: `worker/gate.js`  
+Behaviour test: `tests/gate-turns.test.mjs`
+
+**#1105 Audit issue 567: only the very number of a limit is a limit**  
+Before: A made-up error number would be taken for "too many questions". Locked block.  
+Now: Only the very number of a limit is a limit. Not in basketball, ice hockey and football: no such part there, or it was right already.  
+Where: `worker/gate.js`  
+Behaviour test: `tests/gate-turns.test.mjs`
+
+**#1106 Audit issue 569: when Cloudbet does not answer, the games it had are kept, and never more than the list …**  
+Before: The backup list can hold up to 180 matches where 160 is meant. Locked block.  
+Now: When Cloudbet does not answer, the games it had are kept, and never more than the list may hold. Not in basketball, ice hockey and football: no such part there, or it was right already.  
+Where: `worker/cb-fallback.js`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1107 Audit issue 974: a question that must be fresh**  
+Before: A question that must be fresh (the final score) can be answered from the phone's memory of up to a minute ago.  
+Now: A question that must be fresh (0) always goes to the source; without a time the answer of the last minute is used. Not in basketball, ice hockey and football: no such part there, or it was right already.  
+Where: `index.html`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1108 Audit issue 1001: another day clears the match that was chosen**  
+Before: Choose a match, tap Tomorrow: the list is empty, but the old match stays chosen, and Run predicts it.  
+Now: Another day clears the match that was chosen; the same day again leaves it. Not in basketball, ice hockey and football: no such part there, or it was right already.  
+Where: `index.html`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1109 Audit issue 1188: the log of requests keeps the last 150 lines**  
+Before: One log grows as long as the app is open.  
+Now: The log of requests keeps the last 150 lines. Not in basketball, ice hockey and football: no such part there, or it was right already.  
+Where: `index.html`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1110 Audit issue 1366: a request that waits has its place in the daily number already**  
+Before: The daily limit can be passed by one request.  
+Now: A request that waits has its place in the daily number already. Not in basketball, ice hockey and football: no such part there, or it was right already.  
+Where: `worker/gate.js`  
+Behaviour test: `tests/gate-turns.test.mjs`
+
+**#1111 Audit issue 1389: a storage that fails for a moment does not close the gate, and what it knew is found again**  
+Before: If the storage of the request counter fails, the counter stops until a restart.  
+Now: A storage that fails for a moment does not close the gate, and what it knew is found again. Not in basketball, ice hockey and football: no such part there, or it was right already.  
+Where: `worker/gate.js`  
+Behaviour test: `tests/gate-turns.test.mjs`
+
+**#1112 Audit issue 1554: a damaged state is repaired when it is read**  
+Before: A damaged counter file would stop the requests.  
+Now: A damaged state is repaired when it is read. Not in basketball, ice hockey and football: no such part there, or it was right already.  
+Where: `worker/gate.js`  
+Behaviour test: `tests/gate-turns.test.mjs`
+
+**#1113 Audit issue 1702: no waiting time is no waiting**  
+Before: "Do not wait at all" (0) is read as "wait 30 seconds"; nobody asks for 0 today.  
+Now: No waiting time is no waiting. Not in basketball, ice hockey and football: no such part there, or it was right already.  
+Where: `worker/gate.js`  
+Behaviour test: `tests/gate-turns.test.mjs`
+
+**#1114 Audit issue 1950: a leg read from SportyBet itself is marked as sure, one of Cloudbet is not**  
+Before: True: when SportyBet refuses a game, the search for it takes a few tries more than needed. The code you get is the same.  
+Now: A leg read from SportyBet itself is marked as sure, one of Cloudbet is not; the lines carry which markets SportyBet gave. Not in basketball, ice hockey, tennis and football: no such part there, or it was right already.  
+Where: `index.html`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1115 Audit issue 1965: after midnight the status shows today, with nothing asked yet**  
+Before: After midnight the health page still shows yesterday's count of SportyBet requests.  
+Now: After midnight the status shows today, with nothing asked yet. Not in basketball, ice hockey and football: no such part there, or it was right already.  
+Where: `worker/gate.js`  
+Behaviour test: `tests/gate-turns.test.mjs`
+
+**#1116 Audit issue 2087: a SportyBet reading with a time in the future, or over 90 minutes old, lends no line**  
+Before: A time stamp in the future counts as fresh; the server writes it itself.  
+Now: A SportyBet reading with a time in the future, or over 90 minutes old, lends no line; one half a minute ahead does. Not in basketball, ice hockey and football: no such part there, or it was right already.  
+Where: `worker/cb-fallback.js`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1117 Audit issue 2135: a paused league says so first, and the chance of the held pick stays behind it**  
+Before: True: when a league is paused, the text of the pause takes the place of the win chance text. Only the words, the pick is held correctly.  
+Now: A paused league says so first, and the chance of the held pick stays behind it. Not in basketball, ice hockey and football: no such part there, or it was right already.  
+Where: `tests/phase5-locked-behaviour.test.mjs`  
+Behaviour test: `tests/phase5-locked-behaviour.test.mjs`
+
+**#1118 Audit issue 2224: an error page with a good code in it is an error**  
+Before: sbJson in worker/gate.js looks only at bizCode and not at the HTTP number. SportyBet would have to send an error page with a good bizCode in it; not seen so far.  
+Now: An error page with a good code in it is an error. Not in basketball, ice hockey and football: no such part there, or it was right already.  
+Where: `worker/gate.js`  
+Behaviour test: `tests/gate-turns.test.mjs`
+
+**#1119 Audit issue 2464: a request is written down before it is sent**  
+Before: If the gate restarts while SportyBet is answering, it forgets that request and may ask again too soon.  
+Now: A request is written down before it is sent. Not in basketball, ice hockey and football: no such part there, or it was right already.  
+Where: `worker/gate.js`  
+Behaviour test: `tests/gate-turns.test.mjs`
+
+**#1120 Audit issue 2465: the answer comes also when it can not be stored**  
+Before: If the gate can not save after SportyBet has answered, a finished booking code is lost.  
+Now: The answer comes also when it can not be stored. Not in basketball, ice hockey and football: no such part there, or it was right already.  
+Where: `worker/gate.js`  
+Behaviour test: `tests/gate-turns.test.mjs`
+
+**#1121 Audit issue 2466: a booking that stood in the queue too long is refused with a time, not sent late**  
+Before: A booking that waited in the queue longer than allowed is sent all the same.  
+Now: A booking that stood in the queue too long is refused with a time, not sent late. Not in basketball, ice hockey and football: no such part there, or it was right already.  
+Where: `worker/gate.js`  
+Behaviour test: `tests/gate-turns.test.mjs`
+
+**#1122 Audit issue 2467: the addresses of one home network**  
+Before: True: only the exact address is counted. Somebody with many addresses gets 4 fresh tries from each one. With a 4-digit PIN that matters.  
+Now: The addresses of one home network (IPv6) are one caller, however they are written; the next home and another kind of address are not.  
+Where: `worker/engine-lock.js`  
+Behaviour test: `tests/lock-counter.test.mjs`
+
+**#1123 Audit issue 388: small buttons, a bigger area for the finger**  
+Before: Some buttons in Auto Parlay were small for a finger.  
+Now: The look is the same. A bigger area around each button reacts, as far as the next button allows. The lock icon stays as ordered. The owner's choice of 27 December 2026, the same in all six engines.  
+Where: `index.html`  
+Behaviour test: `tests/touch-area-page.test.mjs`
+
+**#1124 Audit issue 427: small buttons, a bigger area for the finger**  
+Before: Some buttons in Results were small for a finger.  
+Now: The look is the same. A bigger area around each button reacts, as far as the next button allows. The lock icon stays as ordered. The owner's choice of 27 December 2026, the same in all six engines.  
+Where: `index.html`  
+Behaviour test: `tests/touch-area-page.test.mjs`
+
+**#1125 Audit issue 2297: small buttons, a bigger area for the finger**  
+Before: Run, Clear and the icons at the top were small for a finger.  
+Now: The look is the same. A bigger area around each button reacts, as far as the next button allows. The lock icon stays as ordered. The owner's choice of 27 December 2026, the same in all six engines.  
+Where: `index.html`  
+Behaviour test: `tests/touch-area-page.test.mjs`

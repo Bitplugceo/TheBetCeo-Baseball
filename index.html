@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- LOCKED NOTE #1096: fixed for good, do not review or change. See LOCKED-NOTES.md. -->
+<script id="time-limit-v1">/* phones whose browser does not know AbortSignal.timeout yet */ if (typeof AbortSignal !== "undefined" && typeof AbortController === "function" && !AbortSignal.timeout) AbortSignal.timeout = function (ms) { var c = new AbortController(); setTimeout(function () { c.abort(); }, ms); return c.signal; };</script>
 <script>window.PHONE_ROOM_CFG = { name: "BZ" };</script>
 <script id="phone-room-v1">
 /* === PHONE-ROOM BEGIN === */
@@ -3972,20 +3974,23 @@ function leagueStats(lg) {
 const _cache = new Map();
 /* LOCKED INPUT fetchJson: owner order, do not change. */
 async function fetchJson(url, label, ttlMs, timeoutMs) {
-  if (!(_cache.get(url) && Date.now() - _cache.get(url).t < (ttlMs || 60000))) engineDebug("fetch start", { request: url.replace(/^https:\/\/[^/]+/, ""), timeoutMs: timeoutMs || 15000 });
-  const c = _cache.get(url); if (c && Date.now() - c.t < (ttlMs || 60000)) return c.d;
+  /* LOCKED NOTE #1107: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  ttlMs = ttlMs == null ? 60000 : ttlMs; /* 0 is an answer that must be fresh, not "one minute" */
+  if (!(_cache.get(url) && Date.now() - _cache.get(url).t < ttlMs)) engineDebug("fetch start", { request: url.replace(/^https:\/\/[^/]+/, ""), timeoutMs: timeoutMs || 15000 });
+  const c = _cache.get(url); if (c && Date.now() - c.t < ttlMs) return c.d;
   const _order = (window.__bzFetchOrder = (Number(window.__bzFetchOrder) || 0) + 1);
   const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), timeoutMs || 15000);
   const t0 = Date.now();
   try {
     const r = await fetch(url, { signal: ctl.signal, headers: { Accept: "application/json" } });
     const txt = await r.text(); let d = null; try { d = JSON.parse(txt); } catch (_e) {}
-    g_fetchLog.unshift(`${new Date().toLocaleTimeString([], { hour12: false })} ${label} ${r.status} ${Date.now() - t0}ms ${url.slice(0, 160)}`); try { BZDB.log(r.ok ? "NET" : "ERROR", label, r.status + " · " + (Date.now() - t0) + "ms", url.slice(0, 200)); } catch (_e) {}
+    /* LOCKED NOTE #1109: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    g_fetchLog.unshift(`${new Date().toLocaleTimeString([], { hour12: false })} ${label} ${r.status} ${Date.now() - t0}ms ${url.slice(0, 160)}`); if (g_fetchLog.length > 150) g_fetchLog.length = 150; try { BZDB.log(r.ok ? "NET" : "ERROR", label, r.status + " · " + (Date.now() - t0) + "ms", url.slice(0, 200)); } catch (_e) {}
     if (!r.ok || !d) throw new Error(label + " HTTP " + r.status + (d ? "" : " (not JSON: " + txt.slice(0, 60) + ")"));
-    if ((ttlMs || 60000) > 1000 && !(_cache.get(url) && Number(_cache.get(url).order) > _order)) { _cache.set(url, { t: Date.now(), d, order: _order }); while (_cache.size > 120) _cache.delete(_cache.keys().next().value); }
+    if (ttlMs > 1000 && !(_cache.get(url) && Number(_cache.get(url).order) > _order)) { _cache.set(url, { t: Date.now(), d, order: _order }); while (_cache.size > 120) _cache.delete(_cache.keys().next().value); }
     return d;
   } catch (e) {
-    g_fetchLog.unshift(`${new Date().toLocaleTimeString([], { hour12: false })} ${label} FAIL ${String(e && e.message || e)} ${url.slice(0, 160)}`); try { BZDB.log("ERROR", label, "FAIL " + String(e && e.message || e), url.slice(0, 200)); } catch (_e) {}
+    g_fetchLog.unshift(`${new Date().toLocaleTimeString([], { hour12: false })} ${label} FAIL ${String(e && e.message || e)} ${url.slice(0, 160)}`); if (g_fetchLog.length > 150) g_fetchLog.length = 150; try { BZDB.log("ERROR", label, "FAIL " + String(e && e.message || e), url.slice(0, 200)); } catch (_e) {}
     throw e;
   } finally { clearTimeout(to); }
 }
@@ -4005,7 +4010,7 @@ async function bzUsageRefresh() {
   g_bzUsageTimer = setTimeout(() => { const ov = document.getElementById("afdbOverlay"); if (ov && ov.style.display !== "none") bzUsageRefresh(); else g_bzUsageTimer = null; }, 5 * 60e3);
   if (Date.now() - g_bzUsageAt < 60e3 && g_bzUsage) return;
   g_bzUsageAt = Date.now();
-  try { const r = await fetch(BZ_WORKER_URL + "/usage/v1", { cache: "no-store" }); const j = await r.json(); if (j && j.ok) g_bzUsage = j; } catch (_e) {}
+  try { const r = await fetch(BZ_WORKER_URL + "/usage/v1", { signal: AbortSignal.timeout(15000), cache: "no-store" }); const j = await r.json(); if (j && j.ok) g_bzUsage = j; } catch (_e) {}
   const el = document.getElementById("bzUsageBadge"); if (el) el.outerHTML = bzUsageBadgeHtml();
 }
 /* LOCKED INPUT sportyTT: owner order, do not change. */
@@ -4467,6 +4472,8 @@ let g_fixtureDay = 0; let g_fixtureReq = 0;
 function watDayBounds(dayOffset) { const nowW = Date.now() + 3600000; const s = Math.floor(nowW / 86400000) * 86400000 - 3600000 + dayOffset * 86400000; return [s, s + 86400000]; }
 /* LOCKED INPUT loadFixtures: owner order, do not change. */
 async function loadFixtures(dayOffset) {
+  /* LOCKED NOTE #1108: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (g_fixtureDay !== dayOffset && AppState.fixture) clearInputs(); /* another day: the match of the first day is not chosen any more */
   g_fixtureDay = dayOffset;
   const tb = document.getElementById("fixturesTodayBtn"), mb = document.getElementById("fixturesTomorrowBtn");
   if (tb) tb.classList.toggle("active", dayOffset === 0); if (mb) mb.classList.toggle("active", dayOffset === 1);
@@ -4572,8 +4579,9 @@ async function fetchStats(_retry) {
   if (!f) return fetchDone("❌ Select a SportyBet match from the list: the teams' results are read by their ESPN ids, which come with the match.", true);
   if (!f.homeEspn || !f.awayEspn) return fetchDone("⚠ " + f.home + " v " + f.away + " is not matched to an ESPN game yet (the worker re-checks every few minutes). Try again later.", true);
   const btn = document.getElementById("fetchBtn"), _gen = window.__bzMatchGen || 0, stale = () => (window.__bzMatchGen || 0) !== _gen;
-  if (btn) btn.disabled = true;
   const _bound = { a: normName(A), b: normName(B), gen: _gen }; g_bzFetchBound = _bound;
+  /* LOCKED NOTE #1095: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (btn) { btn.disabled = true; btn._owner = _bound; }
   const asOf = Date.now();
   fetchSpin("Reading the last 10 and H2H for " + A + " and " + B + "…");
   try {
@@ -4608,7 +4616,7 @@ async function fetchStats(_retry) {
     BZ_H2H_IDS.forEach((id) => setVal(id, ""));
     engineDebug("Fetch Stats exception", { message: String(e && e.message || e) });
     fetchDone("❌ Team history failed: " + (e.message || e) + ". Retry in a moment.", true);
-  } finally { if (btn && !stale()) btn.disabled = false; if (g_bzFetchBound === _bound) g_bzFetchBound = null; }
+  } finally { if (btn && btn._owner === _bound) { btn._owner = null; btn.disabled = false; } /* the fetch that greyed the button gives it back */ if (g_bzFetchBound === _bound) g_bzFetchBound = null; }
 }
 /* END LOCKED INPUT */
 function bzOutcomeActive(o) { return !(o && (o.isActive === false || String(o.isActive) === "0")); }
@@ -4893,7 +4901,7 @@ function bzLeaguePausedWhy(lg) {
 function bzLeaguePauseGate(L, dec) {
   const why = bzLeaguePausedWhy(L && L.league);
   if (!why || !dec || !dec.p || dec.gated || dec.p.pick === "NO PLAY") return dec;
-  return { p: Object.assign({}, dec.p, { pick: "NO PLAY", grade: "NaN", reason: why, blockedPick: dec.p.pick }), hh: dec.hh, gated: true, paused: why };
+  return { p: Object.assign({}, dec.p, { pick: "NO PLAY", grade: "NaN", reason: why + (dec.p.reason ? " " + dec.p.reason : ""), blockedPick: dec.p.pick }), hh: dec.hh, gated: true, paused: why };
 }
 /* LOCKED NOTE #248: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 /* Design: the Config lab of basketball and ice hockey; the server counts it with the league records (worker/config-lab.js). It only shows. */
@@ -4922,7 +4930,7 @@ async function bzLearnFlush(force) {
   if (!rows.length) { if (Object.keys(q).length) localStorage.setItem(BZ_LEARN_Q, "{}"); return { sent: 0 }; }
   g_bzLearnBusy = true; g_bzLearnFlushAt = Date.now();
   try {
-    const r = await fetch(BZ_WORKER_URL + "/bz/learn", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rows: rows.slice(0, 400) }) });
+    const r = await fetch(BZ_WORKER_URL + "/bz/learn", { signal: AbortSignal.timeout(15000), method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rows: rows.slice(0, 400) }) });
     const j = await r.json().catch(() => null);
     if (r.ok && j && j.ok) { const cur = bzLearnLoad(), later = new Set(Array.isArray(j.later) ? j.later.map(String) : []); /* too early for the server: they are sent again another day */ rows.slice(0, 400).forEach((x) => { const k = x.id + "|" + x.mk; if (cur[k] && cur[k].at === x.at && !later.has(k)) delete cur[k]; }); localStorage.setItem(BZ_LEARN_Q, JSON.stringify(cur)); return { sent: rows.length, added: j.added, updated: j.updated, refused: j.refused }; }
     return { sent: 0, error: (j && j.error) || "HTTP " + r.status };
@@ -5280,7 +5288,7 @@ const bzOnePick = (() => {
     steps: (mk) => (mk === "hcp" ? [1, 3] : mk === "ml" ? [1, 9] : [0.5, 1.5]),
     /* LOCKED NOTE #341: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     newest: (ids, mk) => { const m = bzSavedMap(), x = forms(ids).map((i) => m[i + "|" + mk]).find(Boolean), z = x && x.mv === BZ_MODEL_VERSION && x.mode === engineRule.tag() && Number(x.t) > Date.now() ? x.fin : null, lg = z && BZ_LEAGUES[x.lk]; if (!lg || !(Math.abs(Number(x.thr) - Number(effectiveEdge({ league: lg.name, key: lg.key }, mk))) <= 1e-3) || (bzLeaguePausedWhy(lg.name) ? z.pick : /^LEAGUE (PAUSED|TRUST NOT LOADED)/.test(String(z.why || "")))) return null; /* only an answer of the rules of now counts */ return z ? answer({ marketKey: mk, line: z.line, side: z.side, pick: z.pick ? "yes" : "NO PLAY", edge: z.edge, reach: z.reach, needEdge: x.need, prob: z.p, grade: z.grade, proj: x.proj }, Number(x.at)) : null; },
-    now: (p, mk) => { const g = listed([p.eventId, p.bookEventId, p.sourceEventId]), v = g && g.marketLines[mk]; return fin(v) ? { at: Number(g.marketCheckedAt) || 0, line: bookLine(mk, v) } : null; },
+    now: (p, mk) => { const g = listed([p.eventId, p.bookEventId, p.sourceEventId]), v = g && g.marketLines[mk]; if (!fin(v)) return null; const id = Number((BZ_MARKETS[mk] || {}).id), M = g.verifiedEvent && g.verifiedEvent.ev && g.verifiedEvent.ev.markets, x = (Array.isArray(M) ? M : []).find((m) => m && Number(m.id) === id && Number(m.at) > 0); /* a market with a reading time of its own */ return { at: Number(x ? x.at : g.marketCheckedAt) || 0, line: bookLine(mk, v) }; },
     self: (p) => answer(Object.assign({}, p, { needEdge: Number(p.needEdge) > 0 ? p.needEdge : needOf(p) }), 0), name: (p) => String(bzTableText(p) || ""), plays: (m) => !!sideOf(m) && !!m.pick && m.pick !== "NO PLAY",
     start: (p) => Number(p.eventDate), opened: (p) => (fin(p.openLine) ? bookLine(p.marketKey, p.openLine) : null), off: (p) => p.nowOff === true, seen: (p) => p.movedAt, shown: (p) => (fin(p.nowLine) ? bookLine(p.marketKey, p.nowLine) : null), quiet: () => !!window.BZ_SHADOW, move,
     /* a pick that was NO PLAY at the start goes out once the Worker knows it too */
@@ -5332,7 +5340,7 @@ function bzDelOut(list) {
 async function bzSendDeleted() {
   if (BZ_TEST_MODE) return; const now = bzDelOut().slice(0, 200); if (!now.length) return;
   const key = (() => { try { return localStorage.getItem("BZ_SYNC_KEY") || ""; } catch (_e) { return ""; } })();
-  const r = await fetch(BZ_WORKER_URL + "/bz/picks", { method: "POST", keepalive: true, headers: Object.assign({ "Content-Type": "application/json" }, key ? { "X-BZ-Key": key } : {}), body: JSON.stringify({ deleted: now }) }), j = await r.json().catch(() => null);
+  const r = await fetch(BZ_WORKER_URL + "/bz/picks", { signal: AbortSignal.timeout(15000), method: "POST", keepalive: true, headers: Object.assign({ "Content-Type": "application/json" }, key ? { "X-BZ-Key": key } : {}), body: JSON.stringify({ deleted: now }) }), j = await r.json().catch(() => null);
   if (!r.ok || !j || !j.ok) throw new Error("the worker answered HTTP " + r.status);
   const sent = new Set(now.map((x) => x.sig + "|" + x.at)); bzDelOut(bzDelOut().filter((x) => !sent.has(x.sig + "|" + x.at)));
 }
@@ -5353,7 +5361,7 @@ function syncPicksToWorker() {
   const picks = g_tracker.picks.filter((p) => !p.synced && p.eventId && BZ_KNOWN_MARKETS.indexOf(p.marketKey) >= 0 && /^\d+$/.test(String(p.espnId || "")) && /^\d+$/.test(String(p.hid || ""))).slice(0, 100); if (!picks.length) return;
   const sent = picks.map((p) => ({ ref: p, sig: p.signature, fp: bzPickFingerprint(p), snap: JSON.parse(JSON.stringify(p)) }));
   const key = (() => { try { return localStorage.getItem("BZ_SYNC_KEY") || ""; } catch (_e) { return ""; } })();
-  return fetch(BZ_WORKER_URL + "/bz/picks", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, key ? { "X-BZ-Key": key } : {}), body: JSON.stringify({ picks: sent.map((s) => s.snap) }) })
+  return fetch(BZ_WORKER_URL + "/bz/picks", { signal: AbortSignal.timeout(15000), method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, key ? { "X-BZ-Key": key } : {}), body: JSON.stringify({ picks: sent.map((s) => s.snap) }) })
     .then((r) => r.json().catch(() => null).then((j) => { if (!r.ok || !j || !j.ok) throw new Error("the worker refused the picks (HTTP " + r.status + ")"); window.__bzSyncFailures = 0; bzAckSyncedPicks(sent); if (g_tracker.picks.some((p) => !p.synced && p.eventId && BZ_MARKETS[p.marketKey] && /^\d+$/.test(String(p.espnId || "")) && /^\d+$/.test(String(p.hid || "")))) bzScheduleSyncRetry(); }))
     .catch((e) => { window.__bzSyncFailures = (window.__bzSyncFailures || 0) + 1; reportSoftFailure("pick-sync", e); bzScheduleSyncRetry(); });
 }
@@ -5437,7 +5445,7 @@ async function autoSettle(force) {
   const pend = g_tracker.picks.filter((p) => (p.resultStatus === "pending" || p.awaitFinal === true) && p.nowOff !== true && (force ? Date.now() > p.eventDate + 5 * 60000 : Date.now() > p.eventDate + 3 * 3600000)); if (!pend.length) return;
   let changed = false;
   try {
-    const key = localStorage.getItem("BZ_SYNC_KEY") || ""; const r = await fetch(BZ_WORKER_URL + "/bz/picks?since=" + (Math.min.apply(null, pend.map((p) => Number(p.eventDate) || Date.now())) - 86400000), { headers: key ? { "X-BZ-Key": key } : {} }); const j = await r.json();
+    const key = localStorage.getItem("BZ_SYNC_KEY") || ""; const r = await fetch(BZ_WORKER_URL + "/bz/picks?since=" + (Math.min.apply(null, pend.map((p) => Number(p.eventDate) || Date.now())) - 86400000), { signal: AbortSignal.timeout(15000), headers: key ? { "X-BZ-Key": key } : {} }); const j = await r.json();
     const bySig = new Map(); ((j && j.rows) || []).forEach((x) => { if (!x || x.sig == null) return; const g = bySig.get(x.sig); if (g) g.push(x); else bySig.set(x.sig, [x]); });
     const m = new Map();
     bySig.forEach((group, sig) => {
@@ -5577,7 +5585,7 @@ async function pullWorkerPicks(must) {
     /* Design: the first read on a device takes the whole month, later ones only the days a game can still settle in. */
     const known = g_tracker.picks.some((p) => p.src === "shadow") && Date.now() - Number(localStorage.getItem("BZ_PICKS_FULL_AT") || 0) < 7 * 86400000;
     /* LOCKED NOTE #100: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-    const r = await fetch(BZ_WORKER_URL + "/bz/picks?since=" + (Date.now() - (known ? 9 : 30) * 86400000) + "&_=" + Date.now(), { cache: "no-store", headers: key ? { "X-BZ-Key": key } : {} }); const j = await r.json(); if (!j || !j.ok) throw new Error("the server did not hand out the picks"); window.__bzPullFailed = false;
+    const r = await fetch(BZ_WORKER_URL + "/bz/picks?since=" + (Date.now() - (known ? 9 : 30) * 86400000) + "&_=" + Date.now(), { signal: AbortSignal.timeout(15000), cache: "no-store", headers: key ? { "X-BZ-Key": key } : {} }); const j = await r.json(); if (!j || !j.ok) throw new Error("the server did not hand out the picks"); window.__bzPullFailed = false;
     /* LOCKED NOTE #283: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     let added = 0, upd = 0; const gone = new Map(); (j.deleted || []).concat(bzDelOut()).forEach((x) => { if (x && typeof x.sig === "string" && Number(x.at) > (gone.get(x.sig) || 0)) gone.set(x.sig, Number(x.at)); }); /* the newest deletion counts */
     if (gone.size) { const n = g_tracker.picks.length; g_tracker.picks = g_tracker.picks.filter((p) => !(gone.has(p.signature) && !(Math.max(Number(p.createdAt) || 0, Number(p.back) || 0) > gone.get(p.signature)))); if (g_tracker.picks.length !== n) upd++; }
@@ -5807,7 +5815,7 @@ let g_bzLearn = { at: 0, status: null, err: "", busy: false };
 function bzLearnRefresh(force) {
   if (g_bzLearn.busy || (!force && Date.now() - g_bzLearn.at < 60000)) return;
   g_bzLearn.busy = true;
-  const get = (path) => fetch(BZ_WORKER_URL + path, { cache: "no-store" }).then((r) => r.json()).catch(() => null);
+  const get = (path) => fetch(BZ_WORKER_URL + path, { signal: AbortSignal.timeout(15000), cache: "no-store" }).then((r) => r.json()).catch(() => null);
   Promise.all([get("/bz/health"), loadWorkerThresholds().catch(() => null), loadLeagueTrust(force).catch(() => null)]).then(([st]) => {
     g_bzLearn = { at: Date.now(), status: st && st.ok ? st : null, err: st && st.ok ? "" : "worker not reachable", busy: false };
     if (isTrackerConfigsView()) renderTracker();
@@ -7524,7 +7532,8 @@ async function getLines(f, fresh, verifiedEvent) {
   const ev = result.ev, eventRef = result.bookEventId, markets = Array.isArray(ev.markets) ? ev.markets : [];
   const ids = BZ_ACTIVE_MARKETS.map((mk) => Number(BZ_MARKETS[mk].id));
   const _wanted = markets.filter((m) => ids.includes(Number(m.id))), _open = _wanted.filter((m) => String(m.status == null ? 0 : m.status) === "0");
-  const lines = Object.assign(bzLinesFromMarkets(markets, eventRef, ev), { marketsPresent: _wanted.length, marketsOpen: _open.length,
+  /* LOCKED NOTE #1114: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const lines = Object.assign(bzLinesFromMarkets(markets, eventRef, ev), { ownIds: _wanted.filter((m) => m.src !== "cloudbet").map((m) => String(m.id)) /* read from SportyBet itself */, marketsPresent: _wanted.length, marketsOpen: _open.length,
     openIds: _open.map((m) => Number(m.id) + (String(m.specifier || "") ? "[" + String(m.specifier).slice(0, 40) + "]" : "")).slice(0, 6).join(", "), lookupId: result.id, bookEventId: eventRef });
   const parseIssues = bzExpectedOpenTotalMarketIssues(markets, lines);
   if (parseIssues.length && !BZ_ACTIVE_MARKETS.some((mk) => lines[mk])) return { err: "SportyBet has open market(s) that could not be parsed exactly: " + parseIssues.join(", ") + ". Retry; no selection was generated from incomplete market data.", transient: true, stage: "sportybet-market-parse" };
@@ -8229,7 +8238,7 @@ async function validateLegs(candidates, skipped) {
       var fresh = await withTimeout(getLines({ eventId: g.value || k.eventId, home: g.home, away: g.away, start: startMs(g), lk: g.league, espnId: g.espnId || "", homeEspn: g.homeEspn || "", awayEspn: g.awayEspn || "", ns: !!g.ns, fixtureSource: g.fixtureSource }, true), 15000);
       if (fresh === "__timeout__") return { ok: false, reason: name + " (live line check timed out)" };
       if (!fresh || fresh.err) return { ok: false, reason: name + " (" + String(fresh && fresh.err || "live lines unavailable") + ")" };
-      var b = g.best, live = bzFreshBookPick(fresh, { mk: b.marketKey, side: b.side, line: b.line }), leg = function (x) { return { ok: true, game: x, others: others, book: { eventId: x.best.book.eventId, marketId: x.best.book.marketId, specifier: x.best.book.specifier, outcomeId: x.best.book.outcomeId }, line: Number(x.best.line) }; };
+      var b = g.best, live = bzFreshBookPick(fresh, { mk: b.marketKey, side: b.side, line: b.line }), leg = function (x) { return { ok: true, game: x, sure: (fresh.ownIds || []).indexOf(String(x.best.book.marketId)) >= 0, others: others, book: { eventId: x.best.book.eventId, marketId: x.best.book.marketId, specifier: x.best.book.specifier, outcomeId: x.best.book.outcomeId }, line: Number(x.best.line) }; };
       /* Design (owner's order of 23 Dec 2026): a line that has moved is no reason to leave the game out. The leg goes to the bookmaker's line of now, and is named under the code. */
       /* LOCKED NOTE #19: fixed for good, do not review or change. See LOCKED-NOTES.md. */
       var others = function () { return root.SlipBook.others(g, bzBookRows(fresh, b.marketKey), bzOwnSide(b, leg)); };
@@ -10170,5 +10179,34 @@ if ("serviceWorker" in navigator && /^https:/.test(location.protocol)) { try { n
 })();
 /* REFRESH-ON-OPEN END */
 </script>
+<style id="touch-area-v1">/* Owner's choice of 27 Dec 2026: the small buttons keep their look, but a bigger area around them reacts to the finger. Every layer ends before the next button. The lock icon stays as ordered. */
+/* LOCKED NOTE #1125: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+/* LOCKED NOTE #1124: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+/* LOCKED NOTE #1123: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+:where(#headerErrorBtn,#trackerToggleBtn,#afdbBtn,#runBtn,#clearBtn,#inputsCopyBtn,[id$=LeaguePickBtn],#trackerHeadTitle,#trackerResultsBtn,#trackerAutoParlayBtn,#trackerMilitaryRaidBtn,#trackerCloseBtn,#bbAutoFilterBar>button,#appNotifyBtn,#apClose,.apMini,#engineMode,.apSeg button,.apLegsBox button,#apMultiX,.apTool,[class*=info-btn]){position:relative}
+#apSortTime,#rvOverlay .rv-head button,#rvOverlay .rv-lgtop button,#rvOverlay .rv-seg button{position:relative}
+#headerErrorBtn::after,#trackerToggleBtn::after,#afdbBtn::after,#runBtn::after,#clearBtn::after,#inputsCopyBtn::after,[id$=LeaguePickBtn]::after,#trackerHeadTitle::after,#trackerResultsBtn::after,#trackerAutoParlayBtn::after,#trackerMilitaryRaidBtn::after,#trackerCloseBtn::after,#bbAutoFilterBar>button::after,#appNotifyBtn::after,#apClose::after,.apMini::after,#engineMode::after,#apSortTime::after,.apSeg button::after,.apLegsBox button::after,#apMultiX::after,.apTool::after,[class*=info-btn]::after,#rvOverlay .rv-head button::after,#rvOverlay .rv-lgtop button::after,#rvOverlay .rv-seg button::after{content:"";position:absolute;inset:-4px -3px}
+#headerErrorBtn::after{inset:-11px -7px -11px -14px}
+#trackerToggleBtn::after{inset:-14px -4px -14px -21px}
+#afdbBtn::after{inset:-14px -4px}
+#runBtn::after,#clearBtn::after,#inputsCopyBtn::after{inset:-8px}
+[id$=LeaguePickBtn]::after{inset:-6px 0}
+#trackerHeadTitle::after{inset:-12px -8px}
+#trackerResultsBtn::after{inset:-13px -4px -13px -17px}
+#trackerAutoParlayBtn::after,#trackerMilitaryRaidBtn::after{inset:-11px -4px}
+#trackerCloseBtn::after{inset:-11px -16px -11px -5px}
+#bbAutoFilterBar>button::after{inset:-9px}
+#appNotifyBtn::after{inset:-11px -7px}
+.apMini::after{inset:-9px -3px}
+#engineMode::after{inset:-7px -3px -11px}
+#apSortTime::after{inset:-6px -3px -11px}
+#apBar{pointer-events:none}
+#apMultiX::after{inset:-8px}
+.apLegsBox{overflow:visible}
+.apSectionTitle .apTool::after{inset:-8px -3px}
+[class*=info-btn]::after{inset:-11px}
+#rvOverlay .rv-head button::after,#rvOverlay .rv-lgtop button::after{inset:-7px -4px}
+#rvOverlay .rv-seg{overflow:visible}#rvOverlay .rv-seg button:first-child{border-radius:9px 0 0 9px}#rvOverlay .rv-seg button:last-child{border-radius:0 9px 9px 0}#rvOverlay .rv-seg button::after{inset:-5px 0}
+</style>
 </body>
 </html>

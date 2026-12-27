@@ -46,6 +46,9 @@ jobs:
           node tests/locked-inputs.test.mjs
           node tests/bz-worker.test.mjs
           node tests/cb-fallback.test.mjs
+          node tests/lock-counter.test.mjs
+          node tests/locked-lines.test.mjs
+          node tests/time-limits.test.mjs
           node tests/lines.test.mjs
           node tests/picks.test.mjs
           node tests/learn.test.mjs

@@ -1,4 +1,5 @@
 /* LOCKED NOTE #206: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+/* LOCKED NOTE #1117 (LOCKED #1117): issue 2135. Fixed for good, see LOCKED-NOTES.md. */
 /* Phase 5 / audit Issue 193: behaviour tests for locked notes, run on the real
    baseball code with made-up data only, no live services. A locked note that names
    this file in its "test" field is guarded by the behaviour below, not only by a
@@ -113,6 +114,7 @@ ok("LOCKED #225 PREDICTIONS button locks the engine",
   }
   cx.__.trust = { leagues: { MLB: { state: "paused", wins: 2, plays: 20, hit: .1, be: .55, score: -9, sincePlays: 0, sinceScore: 0 } } };
   d = cx.__.gate({ league: "MLB" }, dec());
+  { const x = dec(); x.p.reason = "71% to win."; const y = cx.__.gate({ league: "MLB" }, x).p.reason; ok("#2135 a paused league says so first, and the chance of the held pick stays behind it", /^LEAGUE PAUSED/.test(y) && y.endsWith(" 71% to win.") && !/undefined| $/.test(d.p.reason), [y, d.p.reason]); }
   ok("LOCKED #226 trust loaded, league paused: NO PLAY", d.p.pick === "NO PLAY" && /LEAGUE PAUSED/.test(d.p.reason), d);
   cx.__.trust = { leagues: {} };
   d = cx.__.gate({ league: "MLB" }, dec());

@@ -57,10 +57,13 @@ const imbalance = (a, b) => (open(a) && open(b) && Number(a.price) > 1 && Number
 /* the bookmaker's fair chance of both sides, his margin taken out; no price is written */
 const fairOf = (a, b) => { const p = Number(a && a.price), q = Number(b && b.price); if (!(p > 1 && q > 1)) return [{}, {}]; const x = Math.round(1e4 * q / (p + q)) / 1e4; return [{ fair: x }, { fair: Math.round(1e4 * (1 - x)) / 1e4 }]; };
 
+/* a time in the future says nothing about the age: what carries it is read again (a minute is left for clocks that differ) */
+export const within = (at, ms, now) => { const age = now - Number(at || 0); return age >= -60e3 && age <= ms; };
 export function snapshotAgeMs(snap, now) {
   if (!snap || !snap.at) return Infinity;
   const ats = Object.values(snap.pages || {}).map((p) => Number(p && p.at)).filter((x) => x > 0);
-  return Math.max(0, now - (ats.length ? Math.min(...ats) : Number(snap.at)));
+  const at = ats.length ? Math.min(...ats) : Number(snap.at);
+  return at > now + 60e3 ? Infinity : Math.max(0, now - at); /* a time that is still to come is no reading */
 }
 
 export function cbNames(t) {
@@ -180,8 +183,9 @@ export async function buildSupplement(prev, deps, now) {
   const srFor = async (t) => { const out = [], seen = new Set(); for (const d of new Set([day(t - PAIR_TOL_MS), day(t), day(t + PAIR_TOL_MS)])) { if (!srByDate[d]) srByDate[d] = await deps.srDay(d); srByDate[d].forEach((g) => { if (!seen.has(g.id)) { seen.add(g.id); out.push(g); } }); } return out; };
   const events = []; let reads = 0;
   for (const it of list) {
-    if (it.keep) { events.push(it.keep); continue; }
+    /* LOCKED NOTE #1106: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     if (events.length >= MAX_EVENTS) { skipped.cap++; continue; }
+    if (it.keep) { events.push(it.keep); continue; }
     const { e, lk, t } = it, old = prevBy.get(String(e.id));
     let pair = null;
     /* LOCKED NOTE #126: fixed for good, do not review or change. See LOCKED-NOTES.md. */
@@ -195,7 +199,7 @@ export async function buildSupplement(prev, deps, now) {
     }
     const id = "sr:match:" + pair.id;
     let markets = old && old.markets, readAt = old && old.readAt;
-    if (!old || now - Number(old.readAt || 0) >= EVENT_FRESH_MS) {
+    if (!old || !within(old.readAt, EVENT_FRESH_MS - 1, now)) {
       if (reads < MAX_EVENT_READS) {
         reads++;
         const r = await deps.cbGet("/events/" + encodeURIComponent(e.id));
@@ -204,7 +208,8 @@ export async function buildSupplement(prev, deps, now) {
       } else if (!old) { skipped.readLater++; continue; }
     }
     if (!markets || !markets.length) { skipped.noLines++; continue; }
-    events.push({ eventId: id, gameId: "", estimateStartTime: (pair.uts * 1000) || t, status: 0, matchStatus: "Not start",
+    /* LOCKED NOTE #1100: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    events.push({ eventId: id, gameId: "", estimateStartTime: Math.max((pair.uts * 1000) || 0, t), /* of two start times the later one: until then it can be played */ status: 0, matchStatus: "Not start",
       homeTeamId: pair.h.id, homeTeamName: pair.h.n, awayTeamId: pair.a.id, awayTeamName: pair.a.n, markets,
       sport: { id: "sr:sport:3", name: "Baseball", category: { name: pair.cat, tournament: { id: pair.tid, name: pair.tn } } },
       lk, src: "cloudbet", cbId: String(e.id), readAt, checkedAt: readAt, srPair: pair, cbT: t });
@@ -220,9 +225,11 @@ export function withSupplement(snapEvents, sup, lk, now) {
   /* LOCKED NOTE #47: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   (snapEvents || []).forEach((e) => {
     const c = cb.get(e.eventId); if (!c) { out.push(e); return; }
-    if (!(now - Number(e.checkedAt || 0) <= SB_FRESH_MS)) return;
+    /* LOCKED NOTE #1116: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    if (!within(e.checkedAt, SB_FRESH_MS, now)) return;
     const have = new Set(c.markets.map((m) => String(m.id))), more = (e.markets || []).filter((m) => m && !have.has(String(m.id)));
-    if (more.length) cb.set(e.eventId, Object.assign({}, c, { markets: c.markets.concat(more) }));
+    /* LOCKED NOTE #1101: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    if (more.length) cb.set(e.eventId, Object.assign({}, c, { markets: c.markets.concat(more.map((m) => Object.assign({}, m, { at: Number(e.checkedAt) }))) }));
   });
   cb.forEach((e) => { const o = Object.assign({}, e); delete o.srPair; delete o.cbT; delete o.readAt; out.push(o); });
   return out.sort((x, y) => x.estimateStartTime - y.estimateStartTime);
@@ -240,7 +247,7 @@ export async function cbGet(env, path) {
 
 export async function srDay(env, date) {
   const k = "sr/day-" + date + ".json", now = Date.now(), got = (await getJson(env, k, null)).value;
-  if (got && Array.isArray(got.games) && now - Number(got.at || 0) < 3 * 3600e3) return got.games;
+  if (got && Array.isArray(got.games) && within(got.at, 3 * 3600e3 - 1, now)) return got.games;
   try {
     const r = await fetch(SR_GISMO + "sport_matches/3/" + date + "/1", { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12000) });
     /* LOCKED NOTE #196: fixed for good, do not review or change. See LOCKED-NOTES.md. */
@@ -254,7 +261,7 @@ export async function cbStep(env, now, snap, leagueOf) {
   if (!keyed) return out;
   const prevRaw = (await getJson(env, SUP_KEY, null)).value, prev = prevRaw && typeof prevRaw === "object" && !Array.isArray(prevRaw) && Array.isArray(prevRaw.events) ? prevRaw : null;
   const waiting = !!(prev && prev.skipped && prev.skipped.readLater > 0);
-  if (prev && !waiting && now - Number(prev.at || 0) < REBUILD_MS) return Object.assign(out, { supplement: { at: prev.at, n: prev.n } });
+  if (prev && !waiting && within(prev.at, REBUILD_MS - 1, now)) return Object.assign(out, { supplement: { at: prev.at, n: prev.n } });
   const sup = await buildSupplement(prev, { cbGet: (p) => cbGet(env, p), srDay: (d) => srDay(env, d), leagueOf }, now);
   await putJson(env, SUP_KEY, sup);
   return Object.assign(out, { changed: true, supplement: { at: sup.at, n: sup.n, reads: sup.reads, skipped: sup.skipped, errors: sup.errors } });

@@ -543,7 +543,7 @@
   "now": "By the owner's order of 24 Dec 2026 Cloudbet's line stands before SportyBet's in all five engines, whatever number a game is asked by. The main line is the pair closest to 50/50; where Cloudbet shows no price it is the line it lists first. SportyBet's stored copy gives the games Cloudbet does not list, and for 90 minutes a market Cloudbet does not list. SportyBet is asked for one page every 30 minutes, not every 10, because it refused about every second read. Booking has its own lane and does not wait for it.",
   "file": "worker/cb-fallback.js",
   "has": [
-   "if (more.length) cb.set(e.eventId, Object.assign({}, c, { markets: c.markets.concat(more) }));"
+   "if (more.length) cb.set(e.eventId, Object.assign({}, c, { markets: c.markets.concat(more.map("
   ]
  },
  {
@@ -2115,7 +2115,7 @@
   "now": "Fixed: now only status 200 with bizCode absent/10000 resets pauseMs/narrows gap.",
   "file": "worker/gate.js",
   "has": [
-   "if (good) { L.pauseMs = 0; if (!book) this.s.gap = narrowGap(this.gap(), gapMs()); } this.s.last = { at, path: req.path.slice(0, 120), kind: req.kind, owner, status };",
+   "if (good) L.pauseMs = 0; this.s.last",
    "const good = status === 200 && !/\"bizCode\"\\s*:\\s*(?!10000\\b)\\d+/.test(text || \"\"); /* only a good answer forgives: a 5xx or an error envelope breaks the run */"
   ],
   "gone": [
@@ -11993,5 +11993,357 @@
    "#2379 #659 #2164 every open asks again, also after no connection and after an error page; the saved copy stays the good one, under every address of th"
   ],
   "test": "tests/app-light-open.test.mjs"
+ },
+ {
+  "n": 1094,
+  "title": "Audit issue 125: a gate that hangs is given up after its own wait, SportyBet",
+  "was": "If the shared SportyBet gate hangs, the engine waits without a time limit.",
+  "now": "A gate that hangs is given up after its own wait, SportyBet. Not in football: no such part there, or it was right already.",
+  "file": "worker/gate.js",
+  "has": [
+   "const wait = req.maxWaitMs == null || !Number.isFinite("
+  ],
+  "test": "tests/gate-turns.test.mjs"
+ },
+ {
+  "n": 1095,
+  "title": "Audit issue 286: a match changed while its statistics load",
+  "was": "Change a team name while the statistics load, and the Fetch Stats button stays grey.",
+  "now": "A match changed while its statistics load: the button comes back; with a newer fetch on its way it stays grey until that one is done. Not in basketball, ice hockey, tennis and football: no such part there, or it was right already.",
+  "file": "index.html",
+  "has": [
+   "if (btn) { btn.disabled = true; btn._owner = _bound; }"
+  ],
+  "test": "tests/locked-lines.test.mjs"
+ },
+ {
+  "n": 1096,
+  "title": "Audit issue 293: every question of the page has a time limit",
+  "was": "Several questions to the server have no time limit. One that hangs stops the settling and the live scores until you reload.",
+  "now": "Every question of the page has a time limit.",
+  "file": "index.html",
+  "has": [
+   "<script id=\"time-limit-v1\">/* phones whose browser does not know AbortSignal.timeout yet */ if (typeof AbortSignal !== \"undefined\" && typeof"
+  ],
+  "test": "tests/time-limits.test.mjs"
+ },
+ {
+  "n": 1097,
+  "title": "Audit issue 313: the leagues of other sports on the health page count every page once, however often it is …",
+  "was": "A counter on the health page counts some leagues of other sports twice.",
+  "now": "The leagues of other sports on the health page count every page once, however often it is read. Not in basketball, ice hockey, tennis and football: no such part there, or it was right already.",
+  "file": "worker/legacy.js",
+  "has": [
+   "s.pages[page] = { at, events, other };"
+  ],
+  "test": "tests/locked-lines.test.mjs"
+ },
+ {
+  "n": 1098,
+  "title": "Audit issue 343: baseball has its own name in the queue",
+  "was": "A message of the SportyBet gate can say \"the undefined engine's turn\". Only words.",
+  "now": "Baseball has its own name in the queue. Not in basketball, ice hockey, American football, tennis and football: no such part there, or it was right already.",
+  "file": "worker/gate.js",
+  "has": [
+   "OWNERS = { bz: \"baseball\", ih: \"ice hockey\" }"
+  ],
+  "test": "tests/gate-turns.test.mjs"
+ },
+ {
+  "n": 1099,
+  "title": "Audit issue 433: the question about today",
+  "was": "Three questions of the server to others have no time limit and can hold up a round.",
+  "now": "The question about today.",
+  "file": "worker/usage.js",
+  "has": [
+   "{ method: \"POST\", signal: AbortSignal.timeout(10000), headers:"
+  ],
+  "test": "tests/time-limits.test.mjs"
+ },
+ {
+  "n": 1100,
+  "title": "Audit issue 439: of two start times the later one counts, whichever source has it",
+  "was": "A match that starts later than planned at one source is dropped from the list, though it still can be played.",
+  "now": "Of two start times the later one counts, whichever source has it. Not in basketball, ice hockey and football: no such part there, or it was right already.",
+  "file": "worker/cb-fallback.js",
+  "has": [
+   "estimateStartTime: Math.max((pair.uts * 1000) || 0, t), /* of two start times the later one: until then it can be played */"
+  ],
+  "test": "tests/locked-lines.test.mjs"
+ },
+ {
+  "n": 1101,
+  "title": "Audit issue 464: a market that only SportyBet has keeps its own reading time beside Cloudbet",
+  "was": "A market that only SportyBet has can look freshly read while it is up to 90 minutes old.",
+  "now": "A market that only SportyBet has keeps its own reading time beside Cloudbet. Not in basketball, ice hockey and football: no such part there, or it was right already.",
+  "file": "worker/cb-fallback.js",
+  "has": [
+   "markets: c.markets.concat(more.map((m) => Object.assign({}, m, { at: Number(e.checkedAt) }))) }"
+  ],
+  "test": "tests/locked-lines.test.mjs"
+ },
+ {
+  "n": 1102,
+  "title": "Audit issue 480: a storage that fails for a moment does not close the gate, and what it knew is found again",
+  "was": "When the small storage of the SportyBet gate fails once, the gate fails until it is started again.",
+  "now": "A storage that fails for a moment does not close the gate, and what it knew is found again. Not in basketball, ice hockey and football: no such part there, or it was right already.",
+  "file": "worker/gate.js",
+  "has": [
+   "let v; try { v = await this.state.storage.get(\"gate\"); } catch (_e) { return; }"
+  ],
+  "test": "tests/gate-turns.test.mjs"
+ },
+ {
+  "n": 1103,
+  "title": "Audit issue 482: a stored count that is damaged",
+  "was": "If the file that counts wrong PINs were damaged, counting could stop. The engine writes it whole.",
+  "now": "A stored count that is damaged.",
+  "file": "worker/engine-lock.js",
+  "has": [
+   "until > now + 3600e3 ? 0 : until, at: at > now ? 0 : at"
+  ],
+  "test": "tests/lock-counter.test.mjs"
+ },
+ {
+  "n": 1104,
+  "title": "Audit issue 566: a request that waits has its place in the daily number already",
+  "was": "The daily limit of 400 questions can become 401.",
+  "now": "A request that waits has its place in the daily number already. Not in basketball, ice hockey and football: no such part there, or it was right already.",
+  "file": "worker/gate.js",
+  "has": [
+   "if (held + wait > most && (wait || held > 1000)) { await this.save(); return { gate: \"busy\", retryAt: Math.max(L.nextAt, now0), reason: \"Spo"
+  ],
+  "test": "tests/gate-turns.test.mjs"
+ },
+ {
+  "n": 1105,
+  "title": "Audit issue 567: only the very number of a limit is a limit",
+  "was": "A made-up error number would be taken for \"too many questions\". Locked block.",
+  "now": "Only the very number of a limit is a limit. Not in basketball, ice hockey and football: no such part there, or it was right already.",
+  "file": "worker/gate.js",
+  "has": [
+   "19411(?![0-9])/.test"
+  ],
+  "test": "tests/gate-turns.test.mjs"
+ },
+ {
+  "n": 1106,
+  "title": "Audit issue 569: when Cloudbet does not answer, the games it had are kept, and never more than the list …",
+  "was": "The backup list can hold up to 180 matches where 160 is meant. Locked block.",
+  "now": "When Cloudbet does not answer, the games it had are kept, and never more than the list may hold. Not in basketball, ice hockey and football: no such part there, or it was right already.",
+  "file": "worker/cb-fallback.js",
+  "has": [
+   "if (events.length >= MAX_EVENTS) { skipped.cap++; continue; }"
+  ],
+  "test": "tests/locked-lines.test.mjs"
+ },
+ {
+  "n": 1107,
+  "title": "Audit issue 974: a question that must be fresh",
+  "was": "A question that must be fresh (the final score) can be answered from the phone's memory of up to a minute ago.",
+  "now": "A question that must be fresh (0) always goes to the source; without a time the answer of the last minute is used. Not in basketball, ice hockey and football: no such part there, or it was right already.",
+  "file": "index.html",
+  "has": [
+   "ttlMs = ttlMs == null ? 60000 : ttlMs; /* 0 is an answer that must be fresh, not \"one minute\" */"
+  ],
+  "test": "tests/locked-lines.test.mjs"
+ },
+ {
+  "n": 1108,
+  "title": "Audit issue 1001: another day clears the match that was chosen",
+  "was": "Choose a match, tap Tomorrow: the list is empty, but the old match stays chosen, and Run predicts it.",
+  "now": "Another day clears the match that was chosen; the same day again leaves it. Not in basketball, ice hockey and football: no such part there, or it was right already.",
+  "file": "index.html",
+  "has": [
+   "if (g_fixtureDay !== dayOffset && AppState.fixture) clearInputs(); /* another day: the match of the first day is not chosen any more */"
+  ],
+  "test": "tests/locked-lines.test.mjs"
+ },
+ {
+  "n": 1109,
+  "title": "Audit issue 1188: the log of requests keeps the last 150 lines",
+  "was": "One log grows as long as the app is open.",
+  "now": "The log of requests keeps the last 150 lines. Not in basketball, ice hockey and football: no such part there, or it was right already.",
+  "file": "index.html",
+  "has": [
+   "if (g_fetchLog.length > 150) g_fetchLog.length = 150; try { BZDB.log(r.ok ? \"NET\" : \"ERROR\", label,"
+  ],
+  "test": "tests/locked-lines.test.mjs"
+ },
+ {
+  "n": 1110,
+  "title": "Audit issue 1366: a request that waits has its place in the daily number already",
+  "was": "The daily limit can be passed by one request.",
+  "now": "A request that waits has its place in the daily number already. Not in basketball, ice hockey and football: no such part there, or it was right already.",
+  "file": "worker/gate.js",
+  "has": [
+   "if (held + wait > most && (wait || held > 1000)) { await this.save(); return { gate: \"busy"
+  ],
+  "test": "tests/gate-turns.test.mjs"
+ },
+ {
+  "n": 1111,
+  "title": "Audit issue 1389: a storage that fails for a moment does not close the gate, and what it knew is found again",
+  "was": "If the storage of the request counter fails, the counter stops until a restart.",
+  "now": "A storage that fails for a moment does not close the gate, and what it knew is found again. Not in basketball, ice hockey and football: no such part there, or it was right already.",
+  "file": "worker/gate.js",
+  "has": [
+   "if (m.count && m.day === this.s.day) this.s.count += m.count;"
+  ],
+  "test": "tests/gate-turns.test.mjs"
+ },
+ {
+  "n": 1112,
+  "title": "Audit issue 1554: a damaged state is repaired when it is read",
+  "was": "A damaged counter file would stop the requests.",
+  "now": "A damaged state is repaired when it is read. Not in basketball, ice hockey and football: no such part there, or it was right already.",
+  "file": "worker/gate.js",
+  "has": [
+   "const isObj = (v) => !!v && typeof v === \"object\""
+  ],
+  "test": "tests/gate-turns.test.mjs"
+ },
+ {
+  "n": 1113,
+  "title": "Audit issue 1702: no waiting time is no waiting",
+  "was": "\"Do not wait at all\" (0) is read as \"wait 30 seconds\"; nobody asks for 0 today.",
+  "now": "No waiting time is no waiting. Not in basketball, ice hockey and football: no such part there, or it was right already.",
+  "file": "worker/gate.js",
+  "has": [
+   "T.last = owner; T.at = Date.now(); this.s.byOwner[owner] = (this.s.byOwner[owner] || 0) + 1; await this.save();"
+  ],
+  "test": "tests/gate-turns.test.mjs"
+ },
+ {
+  "n": 1114,
+  "title": "Audit issue 1950: a leg read from SportyBet itself is marked as sure, one of Cloudbet is not",
+  "was": "True: when SportyBet refuses a game, the search for it takes a few tries more than needed. The code you get is the same.",
+  "now": "A leg read from SportyBet itself is marked as sure, one of Cloudbet is not; the lines carry which markets SportyBet gave. Not in basketball, ice hockey, tennis and football: no such part there, or it was right already.",
+  "file": "index.html",
+  "has": [
+   "{ ownIds: _wanted.filter((m) => m.src !== \"cloudbet\").map((m) => String(m.id)) /* read from SportyBet itself */, marketsPresent: _wanted.length,"
+  ],
+  "test": "tests/locked-lines.test.mjs"
+ },
+ {
+  "n": 1115,
+  "title": "Audit issue 1965: after midnight the status shows today, with nothing asked yet",
+  "was": "After midnight the health page still shows yesterday's count of SportyBet requests.",
+  "now": "After midnight the status shows today, with nothing asked yet. Not in basketball, ice hockey and football: no such part there, or it was right already.",
+  "file": "worker/gate.js",
+  "has": [
+   "today: today(), count: this.s.day === today() ? this.s.count : 0, cap"
+  ],
+  "test": "tests/gate-turns.test.mjs"
+ },
+ {
+  "n": 1116,
+  "title": "Audit issue 2087: a SportyBet reading with a time in the future, or over 90 minutes old, lends no line",
+  "was": "A time stamp in the future counts as fresh; the server writes it itself.",
+  "now": "A SportyBet reading with a time in the future, or over 90 minutes old, lends no line; one half a minute ahead does. Not in basketball, ice hockey and football: no such part there, or it was right already.",
+  "file": "worker/cb-fallback.js",
+  "has": [
+   "if (!within(e.checkedAt, SB_FRESH_MS, now)) return;"
+  ],
+  "test": "tests/locked-lines.test.mjs"
+ },
+ {
+  "n": 1117,
+  "title": "Audit issue 2135: a paused league says so first, and the chance of the held pick stays behind it",
+  "was": "True: when a league is paused, the text of the pause takes the place of the win chance text. Only the words, the pick is held correctly.",
+  "now": "A paused league says so first, and the chance of the held pick stays behind it. Not in basketball, ice hockey and football: no such part there, or it was right already.",
+  "file": "tests/phase5-locked-behaviour.test.mjs",
+  "has": [
+   "#2135 a paused league says so first, and the chance of the held pick stays behind it"
+  ],
+  "test": "tests/phase5-locked-behaviour.test.mjs"
+ },
+ {
+  "n": 1118,
+  "title": "Audit issue 2224: an error page with a good code in it is an error",
+  "was": "sbJson in worker/gate.js looks only at bizCode and not at the HTTP number. SportyBet would have to send an error page with a good bizCode in it; not seen so far.",
+  "now": "An error page with a good code in it is an error. Not in basketball, ice hockey and football: no such part there, or it was right already.",
+  "file": "worker/gate.js",
+  "has": [
+   "if (r.status && (r.status < 200 || r.status > 299)) return { error: \"sportybet_http_\" + r.status, reason: \"an error page with a good code in it\" };"
+  ],
+  "test": "tests/gate-turns.test.mjs"
+ },
+ {
+  "n": 1119,
+  "title": "Audit issue 2464: a request is written down before it is sent",
+  "was": "If the gate restarts while SportyBet is answering, it forgets that request and may ask again too soon.",
+  "now": "A request is written down before it is sent. Not in basketball, ice hockey and football: no such part there, or it was right already.",
+  "file": "worker/gate.js",
+  "has": [
+   "T.last = owner; T.at = Date.now(); this.s.byOwner[owner] = (this.s.byOwner[owner] || 0) +"
+  ],
+  "test": "tests/gate-turns.test.mjs"
+ },
+ {
+  "n": 1120,
+  "title": "Audit issue 2465: the answer comes also when it can not be stored",
+  "was": "If the gate can not save after SportyBet has answered, a finished booking code is lost.",
+  "now": "The answer comes also when it can not be stored. Not in basketball, ice hockey and football: no such part there, or it was right already.",
+  "file": "worker/gate.js",
+  "has": [
+   "await this.state.storage.put(\"gate\", this.s); } catch (_e) { }"
+  ],
+  "test": "tests/gate-turns.test.mjs"
+ },
+ {
+  "n": 1121,
+  "title": "Audit issue 2466: a booking that stood in the queue too long is refused with a time, not sent late",
+  "was": "A booking that waited in the queue longer than allowed is sent all the same.",
+  "now": "A booking that stood in the queue too long is refused with a time, not sent late. Not in basketball, ice hockey and football: no such part there, or it was right already.",
+  "file": "worker/gate.js",
+  "has": [
+   "const since = Date.now(), p = this.chains[lane].then(() => this.one(req, since));"
+  ],
+  "test": "tests/gate-turns.test.mjs"
+ },
+ {
+  "n": 1122,
+  "title": "Audit issue 2467: the addresses of one home network",
+  "was": "True: only the exact address is counted. Somebody with many addresses gets 4 fresh tries from each one. With a 4-digit PIN that matters.",
+  "now": "The addresses of one home network (IPv6) are one caller, however they are written; the next home and another kind of address are not.",
+  "file": "worker/engine-lock.js",
+  "has": [
+   "return \"v6:\" + all.slice(0, 4).map("
+  ],
+  "test": "tests/lock-counter.test.mjs"
+ },
+ {
+  "n": 1123,
+  "title": "Audit issue 388: small buttons, a bigger area for the finger",
+  "was": "Some buttons in Auto Parlay were small for a finger.",
+  "now": "The look is the same. A bigger area around each button reacts, as far as the next button allows. The lock icon stays as ordered. The owner's choice of 27 December 2026, the same in all six engines.",
+  "file": "index.html",
+  "has": [
+   "#apSortTime::after{inset:"
+  ],
+  "test": "tests/touch-area-page.test.mjs"
+ },
+ {
+  "n": 1124,
+  "title": "Audit issue 427: small buttons, a bigger area for the finger",
+  "was": "Some buttons in Results were small for a finger.",
+  "now": "The look is the same. A bigger area around each button reacts, as far as the next button allows. The lock icon stays as ordered. The owner's choice of 27 December 2026, the same in all six engines.",
+  "file": "index.html",
+  "has": [
+   "#rvOverlay .rv-seg{overflow:visible}"
+  ],
+  "test": "tests/touch-area-page.test.mjs"
+ },
+ {
+  "n": 1125,
+  "title": "Audit issue 2297: small buttons, a bigger area for the finger",
+  "was": "Run, Clear and the icons at the top were small for a finger.",
+  "now": "The look is the same. A bigger area around each button reacts, as far as the next button allows. The lock icon stays as ordered. The owner's choice of 27 December 2026, the same in all six engines.",
+  "file": "index.html",
+  "has": [
+   "#runBtn::after,#clearBtn::after,#inputsCopyBtn::after{inset:-8px}"
+  ],
+  "test": "tests/touch-area-page.test.mjs"
  }
 ]

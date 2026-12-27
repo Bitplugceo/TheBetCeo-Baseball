@@ -82,9 +82,11 @@ export function mergeUpcoming(snap, body, page, at, pageSize) {
   /* an empty later page that reports no total says nothing about the pages already held: keep them */
   if (reportedTotal > 0 || page === 1) s.totalNum = reportedTotal;
   s.nPages = Math.max(1, Math.min(MAX_WINDOW_PAGES, Math.ceil(s.totalNum / (pageSize || 100))));
-  s.pages[page] = { at, events };
+  /* LOCKED NOTE #1097: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  s.pages[page] = { at, events, other };
   Object.keys(s.pages).forEach((p) => { if (Number(p) > s.nPages) delete s.pages[p]; });
-  if (page === 1) s.other = other; else Object.entries(other).forEach(([k, v]) => { s.other[k] = (s.other[k] || 0) + v; });
+  /* every page held counts once, however often it was read */
+  s.other = {}; Object.values(s.pages).forEach((g) => Object.entries(g && g.other || {}).forEach(([k, v]) => { s.other[k] = (s.other[k] || 0) + v; }));
   s.at = at; s.next = page >= s.nPages ? 1 : page + 1;
   if (page === 1) s.cycleAt = at;
   return s;

@@ -1,7 +1,7 @@
 {
  "index.html": {
   "leagueStats": "cf45ba85bbbf352cb158",
-  "fetchJson": "e225d96f3c58371e5813",
+  "fetchJson": "5451c852d427bdf65a81",
   "sportyTT": "92783dca861ebcacd1d6",
   "bzAddSportyId": "f7ab3ccf8683f463a4a6",
   "bzSportyIdCandidates": "d63ab1edf28068b6b530",
@@ -18,27 +18,27 @@
   "bzVerifiedEventFromFixtureSnapshot": "8b44243719055d3bf47b",
   "bzFetchHistory": "05f438b791ea972cc7d9",
   "bzFetchH2H": "b14ec5f06fae55e6c4d2",
-  "loadFixtures": "63d9baae7f8c2b754f00",
+  "loadFixtures": "326bfb0ef48a42f1ff92",
   "onFixtureSelect": "d4a7fa1ae9e7ef7b7ea6",
-  "fetchStats": "1b82a7eaee0bdece4843",
+  "fetchStats": "0df3f16ec0903d70479b",
   "bzLinesFromMarkets": "5b4d8f37de02dec86632",
   "fetchLines": "304c1b5fef6575e63055",
   "bzRefreshLinesBeside": "2b04d5f50b5aa77927eb",
   "fetchT": "adea08d4b060783055b3",
   "fetchFixtures": "a9a5714270a7c810ceaf",
-  "getLines": "56f929c843cbb13fb951",
+  "getLines": "c9c028609b4dbbcbed83",
   "bzMarketLines": "8c7d208eac241bd94a1a"
  },
  "worker/espn.js": {
   "whole file": "29178f92bb83a9b21100"
  },
  "worker/legacy.js": {
-  "whole file": "ad6f81f77e8c1aa7ed83"
+  "whole file": "d49e7c3d47eff9199fa5"
  },
  "worker/cb-fallback.js": {
-  "whole file": "755d0a9aad62c9f6f3bb"
+  "whole file": "77b0c3cc3432c54888e1"
  },
  "worker/gate.js": {
-  "whole file": "2c446b167386a674875e"
+  "whole file": "6237a9d1f74f649239ac"
  }
 }

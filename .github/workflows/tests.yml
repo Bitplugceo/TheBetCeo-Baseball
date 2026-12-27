@@ -39,9 +39,18 @@ jobs:
       - name: Lock choice (LOCK-RANK-V1, shared module)
         if: ${{ !cancelled() }}
         run: node tests/lock-rank.test.mjs
+      - name: The counter of wrong PINs
+        if: ${{ !cancelled() }}
+        run: node tests/lock-counter.test.mjs
       - name: Cloudbet backup (BZ-CB-FALLBACK-V1)
         if: ${{ !cancelled() }}
         run: node tests/cb-fallback.test.mjs
+      - name: The locked parts that read lines, lists and statistics
+        if: ${{ !cancelled() }}
+        run: node tests/locked-lines.test.mjs
+      - name: Every question has a time limit
+        if: ${{ !cancelled() }}
+        run: node tests/time-limits.test.mjs
       - name: Line history (both bookmakers, final scores, clock)
         if: ${{ !cancelled() }}
         run: node tests/lines.test.mjs
@@ -126,6 +135,7 @@ jobs:
           node tests/pin-own-page.test.mjs || bad="$bad pin-own-page.test.mjs"
           node tests/match-open-page.test.mjs || bad="$bad match-open-page.test.mjs"
           node tests/table-view.test.mjs || bad="$bad table-view.test.mjs"
+          node tests/touch-area-page.test.mjs || bad="$bad touch-area-page.test.mjs"
           node tests/same-look-page.test.mjs || bad="$bad same-look-page.test.mjs"
           node tests/edge-lab-page.test.mjs || bad="$bad edge-lab-page.test.mjs"
           node tests/league-hold-page.test.mjs || bad="$bad league-hold-page.test.mjs"

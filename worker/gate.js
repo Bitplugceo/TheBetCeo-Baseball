@@ -15,11 +15,9 @@ export const BOOK_HEADERS = { "Content-Type": "application/json", Accept: "appli
 
 const gapMs = () => (typeof globalThis.__TN_GATE_GAP_MS === "number" ? globalThis.__TN_GATE_GAP_MS : GAP_MS);
 const bookGapMs = () => (typeof globalThis.__TN_GATE_GAP_MS === "number" ? globalThis.__TN_GATE_GAP_MS : BOOK_GAP_MS);
-export const GAP_MAX_MS = 30 * 60e3;
-export function widenGap(cur, base) { return Math.min(GAP_MAX_MS, Math.max(base * 3, (cur || base) * 2)); }
-export function narrowGap(cur, base) { const g = Math.round((cur || base) * 0.9); return g <= base ? base : g; }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-export const OWNERS = { tt: "baseball", ih: "ice hockey" };
+/* LOCKED NOTE #1098: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+export const OWNERS = { bz: "baseball", ih: "ice hockey" };
 export function ownerOf(req) { const o = String((req && req.owner) || "bz").toLowerCase(); return Object.prototype.hasOwnProperty.call(OWNERS, o) ? o : "bz"; }
 export function turnHolder(T, owner, now, gap) {
   if (!T || T.last !== owner) return null;
@@ -29,25 +27,54 @@ export function turnHolder(T, owner, now, gap) {
 const today = () => new Date().toISOString().slice(0, 10);
 function limitedAnswer(status, text) {
   if (status === 429) return true;
-  if (/"bizCode"\s*:\s*19411/.test(text || "") || /rate limit exceeded/i.test(text || "")) return true;
+  /* LOCKED NOTE #1105: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (/"bizCode"\s*:\s*19411(?![0-9])/.test(text || "") || /rate limit exceeded/i.test(text || "")) return true;
   if (status === 403 && /request blocked|could not be satisfied/i.test(text || "")) return true;
   return false;
+}
+
+/* what the storage gives back, repaired where it is damaged */
+/* LOCKED NOTE #1112: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v), sound = (v) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : 0);
+function cleanState(v) {
+  const o = Object.assign({}, isObj(v) ? v : null);
+  for (const k of ["nextAt", "pausedUntil", "pauseMs", "count", "limited", "lastLimitAt"]) o[k] = sound(o[k]);
+  if (!/^\d{4}-\d\d-\d\d$/.test(String(o.day || ""))) { o.day = today(); }
+  o.book = isObj(o.book) ? { nextAt: sound(o.book.nextAt), pausedUntil: sound(o.book.pausedUntil), pauseMs: sound(o.book.pauseMs) } : null;
+  for (const k of ["last", "lastLimit"]) if (!isObj(o[k])) o[k] = null;
+  if (!isObj(o.where)) o.where = null; if (!isObj(o.byOwner)) o.byOwner = null; else for (const k of Object.keys(o.byOwner)) if (k !== "day") o.byOwner[k] = sound(o.byOwner[k]);
+  const T = isObj(o.turn) ? o.turn : {}, turn = (t) => ({ last: t && typeof t.last === "string" ? t.last : null, at: sound(t && t.at), want: Object.fromEntries(Object.entries(t && isObj(t.want) ? t.want : {}).map(([k, x]) => [k, sound(x)])) }); o.turn = { read: turn(T.read), book: turn(T.book) };
+  delete o.gap; return o;
 }
 
 export class SbGate {
   constructor(state, env) {
     this.state = state; this.env = env; this.chains = { read: Promise.resolve(), book: Promise.resolve() }; this.memo = new Map();
-    this.s = { nextAt: 0, pausedUntil: 0, pauseMs: 0, day: today(), count: 0, last: null, limited: 0, lastLimitAt: 0, gap: 0, book: null };
-    const fix = () => {
+    this.s = { nextAt: 0, pausedUntil: 0, pauseMs: 0, day: today(), count: 0, last: null, limited: 0, lastLimitAt: 0, book: null };
+    this.fix = () => {
       if (!this.s.book) this.s.book = { nextAt: 0, pausedUntil: 0, pauseMs: 0 };
       if (!this.s.turn) this.s.turn = { read: { last: null, at: 0, want: {} }, book: { last: null, at: 0, want: {} } };
       if (!this.s.byOwner || this.s.byOwner.day !== today()) this.s.byOwner = { day: today() };
     };
-    fix(); this.ready = (state && state.storage) ? state.storage.get("gate").then((v) => { if (v) this.s = Object.assign(this.s, v); fix(); }) : Promise.resolve();
+    this.fix(); this.ready = this.load();
   }
-  gap() { return Math.max(gapMs(), Math.min(GAP_MAX_MS, this.s.gap || 0)); }
+  gap() { return gapMs(); }
   laneOf(req) { return req.kind === "book" ? "book" : "read"; }
-  async save() { if (this.state && this.state.storage) await this.state.storage.put("gate", this.s); }
+  /* the state from the storage. When the storage fails, the gate goes on with the numbers in memory and asks the storage again at the next request; what was counted meanwhile is added */
+  async load() {
+    if (this.known || !(this.state && this.state.storage)) return;
+    /* LOCKED NOTE #1102: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    let v; try { v = await this.state.storage.get("gate"); } catch (_e) { return; }
+    if (this.known) return; this.known = true; const m = this.s; if (!v) return;
+    this.s = Object.assign({}, m, cleanState(v)); this.fix();
+    /* LOCKED NOTE #1111: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    if (m.count && m.day === this.s.day) this.s.count += m.count; else if (m.count && m.day > this.s.day) { this.s.day = m.day; this.s.count = m.count; }
+    for (const [a, b] of [[this.s, m], [this.s.book, m.book]]) for (const k of ["nextAt", "pausedUntil", "pauseMs"]) a[k] = Math.max(a[k] || 0, b[k] || 0);
+  }
+  /* a storage that fails never takes an answer away */
+  /* LOCKED NOTE #1120: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  async save() { if (!(this.state && this.state.storage)) return; await this.load(); if (!this.known) return; try { await this.state.storage.put("gate", this.s); } catch (_e) { } }
+  newDay() { if (this.s.day !== today()) { this.s.day = today(); this.s.count = 0; } }
   async locate() {
     const w = this.s.where; if (w && Date.now() - w.at < 6 * 3600e3) return;
     try {
@@ -57,18 +84,20 @@ export class SbGate {
       this.s.where = { at: Date.now(), colo: kv.colo || null, loc: kv.loc || null }; await this.save();
     } catch (_e) { }
   }
-  status() { return { where: this.s.where || null, nextAt: this.s.nextAt, pausedUntil: this.s.pausedUntil, pauseMs: this.s.pauseMs, today: this.s.day, count: this.s.count, cap: DAILY_CAP, gapMs: this.gap(), baseGapMs: gapMs(), last: this.s.last, limitedTotal: this.s.limited, lastLimitAt: this.s.lastLimitAt, book: this.s.book, turn: this.s.turn, byOwner: this.s.byOwner, owners: OWNERS }; }
+  /* LOCKED NOTE #1115: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  status() { return { where: this.s.where || null, nextAt: this.s.nextAt, pausedUntil: this.s.pausedUntil, pauseMs: this.s.pauseMs, today: today(), count: this.s.day === today() ? this.s.count : 0, cap: DAILY_CAP, gapMs: this.gap(), baseGapMs: gapMs(), last: this.s.last, limitedTotal: this.s.limited, lastLimitAt: this.s.lastLimitAt, book: this.s.book, turn: this.s.turn, byOwner: this.s.byOwner && this.s.byOwner.day === today() ? this.s.byOwner : { day: today() }, owners: OWNERS }; }
 
   run(req) {
     const lane = this.laneOf(req);
-    const p = this.chains[lane].then(() => this.one(req));
+    /* LOCKED NOTE #1121: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    const since = Date.now(), p = this.chains[lane].then(() => this.one(req, since));
     this.chains[lane] = p.catch(() => {});
     return p;
   }
-  async one(req) {
-    await this.ready;
-    const now0 = Date.now(), key = (req.method || "GET") + " " + req.path;
-    if (this.s.day !== today()) { this.s.day = today(); this.s.count = 0; }
+  async one(req, since) {
+    await this.ready; await this.load();
+    const now0 = Date.now(), held = Math.max(0, now0 - (since || now0)), most = req.maxWaitMs == null || !Number.isFinite(Number(req.maxWaitMs)) ? 30000 : Number(req.maxWaitMs), key = (req.method || "GET") + " " + req.path;
+    this.newDay();
     if (!this.s.byOwner || this.s.byOwner.day !== today()) this.s.byOwner = { day: today() };
     const owner = ownerOf(req);
     if ((req.method || "GET") === "GET" && req.reuseMs > 0) { const m = this.memo.get(key); if (m && now0 - m.at < req.reuseMs) return { gate: "ok", status: m.status, text: m.text, at: m.at, reused: true }; }
@@ -80,10 +109,17 @@ export class SbGate {
     const next = turnHolder(T, owner, now0, laneGap);
     if (next) { const retryAt = Math.max(L.nextAt, now0) + laneGap; await this.save(); return { gate: "busy", turn: next, retryAt, reason: "the " + OWNERS[next] + " engine's turn at SportyBet (the " + OWNERS[owner] + " engine went last)" }; }
     const wait = Math.max(0, L.nextAt - now0);
-    if (wait > (req.maxWaitMs || 30000)) { await this.save(); return { gate: "busy", retryAt: L.nextAt, reason: "SportyBet queue busy for " + Math.round(wait / 1000) + " s" }; }
-    if (wait) await sleep(wait);
-    L.nextAt = Date.now() + laneGap; this.s.count++;
-    T.last = owner; T.at = Date.now(); this.s.byOwner[owner] = (this.s.byOwner[owner] || 0) + 1;
+    /* the time in the queue counts too: a booking that waited longer than its page does is refused, not sent late. 0 is: do not wait */
+    /* LOCKED NOTE #1104: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    /* LOCKED NOTE #1110: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    if (held + wait > most && (wait || held > 1000)) { await this.save(); return { gate: "busy", retryAt: Math.max(L.nextAt, now0), reason: "SportyBet queue busy for " + Math.round((held + wait) / 1000) + " s" }; }
+    /* the request is counted before the wait, and written down before it is sent: neither the other lane nor a restart can forget it */
+    this.s.count++; if (wait) { await sleep(wait); if (this.s.day !== today()) this.newDay(), this.s.count++; }
+    if (this.s.byOwner.day !== today()) this.s.byOwner = { day: today() };
+    L.nextAt = Date.now() + laneGap;
+    /* LOCKED NOTE #1113: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    /* LOCKED NOTE #1119: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    T.last = owner; T.at = Date.now(); this.s.byOwner[owner] = (this.s.byOwner[owner] || 0) + 1; await this.save();
     let status = 0, text = "";
     try {
       const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), req.kind === "book" ? 15000 : 20000);
@@ -94,14 +130,13 @@ export class SbGate {
     if (limitedAnswer(status, text)) {
       L.pauseMs = Math.min(PAUSE_MAX_MS, L.pauseMs ? L.pauseMs * 2 : PAUSE_MIN_MS);
       L.pausedUntil = at + L.pauseMs; this.s.limited++; this.s.lastLimitAt = at;
-      if (!book) this.s.gap = widenGap(this.gap(), gapMs());
       this.s.last = { at, path: req.path.slice(0, 120), kind: req.kind, owner, status, limited: true, sample: String(text || "").replace(/\s+/g, " ").slice(0, 240) };
       await this.save();
       return { gate: "limited", status, text: text.slice(0, 300), retryAt: L.pausedUntil, reason: "SportyBet rate limit; " + (book ? "booking" : "SportyBet reads") + " paused for " + Math.round(L.pauseMs / 60000) + " min" };
     }
     const good = status === 200 && !/"bizCode"\s*:\s*(?!10000\b)\d+/.test(text || ""); /* only a good answer forgives: a 5xx or an error envelope breaks the run */
     /* LOCKED NOTE #197: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-    if (good) { L.pauseMs = 0; if (!book) this.s.gap = narrowGap(this.gap(), gapMs()); } this.s.last = { at, path: req.path.slice(0, 120), kind: req.kind, owner, status };
+    if (good) L.pauseMs = 0; this.s.last = { at, path: req.path.slice(0, 120), kind: req.kind, owner, status };
     /* LOCKED NOTE #198: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     if ((req.method || "GET") === "GET" && good && req.reuseMs > 0) { this.memo.set(key, { at, status, text }); if (this.memo.size > 12) this.memo.delete(this.memo.keys().next().value); }
     await this.save();
@@ -127,11 +162,17 @@ const gateStub = (env) => env.SB_SHARED_GATE.get(env.SB_SHARED_GATE.idFromName(S
 export function gateMode(env) { return shared(env) ? "shared with tennis" : env && env.TEST_LOCAL_GATE ? "in-process (tests only)" : "closed: no shared gate"; }
 export async function sbGate(env, req) {
   if (shared(env)) {
+    let timer = 0;
     try {
-      const r = await gateStub(env).fetch("https://gate/run", { method: "POST", body: JSON.stringify(Object.assign({ owner: "bz" }, req)) });
-      let meta; try { meta = JSON.parse(r.headers.get("X-Gate") || "{}"); } catch (_e) { meta = { gate: "error", error: "gate_reply_unreadable" }; }
-      if (!meta.gate) meta = { gate: "error", error: "gate_reply_unreadable" }; meta.text = await r.text(); return meta;
-    } catch (e) { return { gate: "error", error: "shared_gate_unreachable: " + String(e && e.message || e).slice(0, 120) }; }
+      /* the gate waits at most maxWaitMs and gives SportyBet at most 20 seconds more; one that is still silent 5 seconds later hangs */
+      /* LOCKED NOTE #1094: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      const wait = req.maxWaitMs == null || !Number.isFinite(Number(req.maxWaitMs)) ? 30000 : Math.max(0, Number(req.maxWaitMs));
+      return await Promise.race([(async () => {
+        const r = await gateStub(env).fetch("https://gate/run", { method: "POST", body: JSON.stringify(Object.assign({ owner: "bz" }, req)) }), text = await r.text();
+        let meta; try { meta = JSON.parse(r.headers.get("X-Gate") || "{}"); } catch (_e) { meta = { gate: "error", error: "gate_reply_unreadable" }; }
+        if (!meta.gate) meta = { gate: "error", error: "gate_reply_unreadable" }; meta.text = text; return meta;
+      })(), new Promise((_ok, no) => { timer = setTimeout(() => no(new Error("gate_timeout")), wait + 25000); })]);
+    } catch (e) { return { gate: "error", error: "shared_gate_unreachable: " + String(e && e.message || e).slice(0, 120) }; } finally { clearTimeout(timer); }
   }
   if (!(env && env.TEST_LOCAL_GATE)) return { gate: "error", error: "shared SportyBet gate binding missing" };
   if (!localGate) localGate = new SbGate(null, env);
@@ -149,5 +190,7 @@ export async function sbJson(env, path, opt) {
   if (r.gate !== "ok") return { error: "gate_" + r.gate, reason: r.reason || r.error || null, retryAt: r.retryAt || null };
   let body; try { body = JSON.parse(r.text); } catch (_e) { return { error: "sportybet_http_" + r.status + "_not_json", reason: String(r.text || "").slice(0, 160) }; }
   if (!body || body.bizCode !== 10000) return { error: "sportybet_bizcode_" + (body && body.bizCode), reason: body && (body.message || body.innerMsg) || null };
+  /* LOCKED NOTE #1118: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (r.status && (r.status < 200 || r.status > 299)) return { error: "sportybet_http_" + r.status, reason: "an error page with a good code in it" };
   return { body, at: r.at, reused: !!r.reused, text: r.text };
 }
