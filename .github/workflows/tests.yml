@@ -122,6 +122,8 @@ jobs:
           node tests/config-lab.test.mjs || bad="$bad config-lab.test.mjs"
           node tests/server-down.test.mjs || bad="$bad server-down.test.mjs"
           node tests/meetings-gap-page.test.mjs || bad="$bad meetings-gap-page.test.mjs"
+          node tests/games-used.test.mjs || bad="$bad games-used.test.mjs"
+          node tests/games-used-page.test.mjs || bad="$bad games-used-page.test.mjs"
           node tests/twin-health-page.test.mjs || bad="$bad twin-health-page.test.mjs"
           node tests/lock-behaviour-page.test.mjs || bad="$bad lock-behaviour-page.test.mjs"
           node tests/lock-rank-page.test.mjs || bad="$bad lock-rank-page.test.mjs"
