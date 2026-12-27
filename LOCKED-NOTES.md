@@ -5426,3 +5426,231 @@ Before: I broke it on a copy the way the audit says and the lines test stayed gr
 Now: The test sees it now: the same names two days later is another game; the right one is found beside it; two that fit alike.  
 Where: `tests/lines.test.mjs`  
 Behaviour test: `tests/lines.test.mjs`
+
+**#941 Audit issue 610: a remark and a name that is only printed count for nothing**  
+Before: The check "every test is started by GitHub" also accepts a test that is only named in a remark.  
+Now: The test sees it now: a remark and a name that is only printed count for nothing.  
+Where: `tests/run-guard.mjs`  
+Behaviour test: `tests/run-guard.mjs`
+
+**#942 Audit issue 634: a longer entry was sent once, at the known length, and opened**  
+Before: The PIN test passes when nothing was sent.  
+Now: The test sees it now: a longer entry was sent once, at the known length, and opened.  
+Where: `tests/pin-own-page.test.mjs`  
+Behaviour test: `tests/pin-own-page.test.mjs`
+
+**#943 Audit issue 645: the list of leagues opens on top, a press chooses and the next one lets go, and …**  
+Before: The Results test does not check which league has which number.  
+Now: The test sees it now: the list of leagues opens on top, a press chooses and the next one lets go, and what was chosen is still chosen the next time.  
+Where: `tests/results-view.test.mjs`  
+Behaviour test: `tests/results-view.test.mjs`
+
+**#944 Audit issue 694: rule 1 in full**  
+Before: The test of your rules only looks for words.  
+Now: The test sees it now: rule 1 in full.  
+Where: `tests/owner-rules.test.mjs`  
+Behaviour test: `tests/owner-rules.test.mjs`
+
+**#945 Audit issue 698: the games run by their start, and only at the same start by the chance**  
+Before: The test of the order by start time has matches that all start at the same time.  
+Now: The test sees it now: the games run by their start, and only at the same start by the chance.  
+Where: `tests/results-view.test.mjs`  
+Behaviour test: `tests/results-view.test.mjs`
+
+**#946 Audit issue 808: the table reads the picks of the engine, and one that became NO PLAY is not …**  
+Before: A Results test passes with an empty list.  
+Now: The test sees it now: the table reads the picks of the engine, and one that became NO PLAY is not among them.  
+Where: `tests/results-view.test.mjs`  
+Behaviour test: `tests/results-view.test.mjs`
+
+**#947 Audit issue 1161: a remark and a name that is only printed count for nothing**  
+Before: The guard for the test list can be fooled by a comment.  
+Now: The test sees it now: a remark and a name that is only printed count for nothing.  
+Where: `tests/run-guard.mjs`  
+Behaviour test: `tests/run-guard.mjs`
+
+**#948 Audit issue 1165: a longer entry was sent once, at the known length, and opened**  
+Before: A test also passes when no PIN is sent.  
+Now: The test sees it now: a longer entry was sent once, at the known length, and opened.  
+Where: `tests/pin-own-page.test.mjs`  
+Behaviour test: `tests/pin-own-page.test.mjs`
+
+**#949 Audit issue 1288: a test that can not fail is refused**  
+Before: The guard for the test list accepts a test that can not fail.  
+Now: The test sees it now: a test that can not fail is refused.  
+Where: `tests/run-guard.mjs`  
+Behaviour test: `tests/run-guard.mjs`
+
+**#950 Audit issue 1316: a job or a step that is switched off, or that may fail, is refused**  
+Before: A guard would accept that all tests are switched off.  
+Now: The test sees it now: a job or a step that is switched off, or that may fail, is refused.  
+Where: `tests/run-guard.mjs`  
+Behaviour test: `tests/run-guard.mjs`
+
+**#951 Audit issue 1433: a loop counts only for the files it takes**  
+Before: A new kind of test file could be forgotten.  
+Now: The test sees it now: a loop counts only for the files it takes.  
+Where: `tests/run-guard.mjs`  
+Behaviour test: `tests/run-guard.mjs`
+
+**#952 Audit issue 1460: the lock is the main pick, also with the lower chance, grade and edge**  
+Before: A test of the main pick can not tell the rules apart.  
+Now: The test sees it now: the lock is the main pick, also with the lower chance, grade and edge.  
+Where: `tests/results-view.test.mjs`  
+Behaviour test: `tests/results-view.test.mjs`
+
+**#953 Audit issue 1461: the table reads the picks of the engine, and one that became NO PLAY is not …**  
+Before: NO PLAY picks are not tested in Results.  
+Now: The test sees it now: the table reads the picks of the engine, and one that became NO PLAY is not among them.  
+Where: `tests/results-view.test.mjs`  
+Behaviour test: `tests/results-view.test.mjs`
+
+**#954 Audit issue 1462: a running game counts as pending; a push and a void game stand in no card**  
+Before: Push, VOID and live are not tested on the cards.  
+Now: The test sees it now: a running game counts as pending; a push and a void game stand in no card.  
+Where: `tests/results-view.test.mjs`  
+Behaviour test: `tests/results-view.test.mjs`
+
+**#955 Audit issue 1499: paths that are left out count for nothing**  
+Before: A guard for the test list misses one way.  
+Now: The test sees it now: paths that are left out count for nothing.  
+Where: `tests/run-guard.mjs`  
+Behaviour test: `tests/run-guard.mjs`
+
+**#956 Audit issue 1500: only .yml and .yaml are workflows**  
+Before: A guard counts files that are no workflow.  
+Now: The test sees it now: only .yml and .yaml are workflows.  
+Where: `tests/run-guard.mjs`  
+Behaviour test: `tests/run-guard.mjs`
+
+**#957 Audit issue 1738: a loop that only prints runs nothing**  
+Before: A loop that only prints the names would pass. High is too much: the workflows of today really run the tests. (Read, not run.)  
+Now: The test sees it now: a loop that only prints runs nothing.  
+Where: `tests/run-guard.mjs`  
+Behaviour test: `tests/run-guard.mjs`
+
+**#958 Audit issue 1739: a test in a folder below is seen, and no loop takes it**  
+Before: Tests in a subfolder are not seen. There is no such folder today. (Read, not run.)  
+Now: The test sees it now: a test in a folder below is seen, and no loop takes it.  
+Where: `tests/run-guard.mjs`  
+Behaviour test: `tests/run-guard.mjs`
+
+**#959 Audit issue 1786: forty games, then forty more, then the rest; another switch begins again with …**  
+Before: Never more than 40 games in the test. (Read, not run.)  
+Now: The test sees it now: forty games, then forty more, then the rest; another switch begins again with forty.  
+Where: `tests/results-view.test.mjs`  
+Behaviour test: `tests/results-view.test.mjs`
+
+**#960 Audit issue 1787: the line under the cards**  
+Before: The line with the hit rate is never read. (Read, not run.)  
+Now: The test sees it now: the line under the cards.  
+Where: `tests/results-view.test.mjs`  
+Behaviour test: `tests/results-view.test.mjs`
+
+**#961 Audit issue 1788: the list of leagues opens on top, a press chooses and the next one lets go, and …**  
+Before: Taking a league off again, and a new start with the saved choice, are never tried. (Read, not run.)  
+Now: The test sees it now: the list of leagues opens on top, a press chooses and the next one lets go, and what was chosen is still chosen the next time.  
+Where: `tests/results-view.test.mjs`  
+Behaviour test: `tests/results-view.test.mjs`
+
+**#962 Audit issue 1789: then the chance, then the grade, then the edge, then the name**  
+Before: In the example the best chance also has the best grade and edge. (Read, not run.)  
+Now: The test sees it now: then the chance, then the grade, then the edge, then the name.  
+Where: `tests/results-view.test.mjs`  
+Behaviour test: `tests/results-view.test.mjs`
+
+**#963 Audit issue 1791: today is the day of the phone**  
+Before: I let tomorrow count as today: the test stayed green (22 of 22).  
+Now: The test sees it now: today is the day of the phone.  
+Where: `tests/results-view.test.mjs`  
+Behaviour test: `tests/results-view.test.mjs`
+
+**#964 Audit issue 1820: a push to another branch starts nothing for main**  
+Before: The test does not look on which branch the workflow runs. All of today run on main. (Read, not run.)  
+Now: The test sees it now: a push to another branch starts nothing for main.  
+Where: `tests/run-guard.mjs`  
+Behaviour test: `tests/run-guard.mjs`
+
+**#965 Audit issue 1861: a workflow that only a clock starts does not count**  
+Before: It is enough that a test stands in any workflow, also one that never runs after a change. (Read, not run.)  
+Now: The test sees it now: a workflow that only a clock starts does not count.  
+Where: `tests/run-guard.mjs`  
+Behaviour test: `tests/run-guard.mjs`
+
+**#966 Audit issue 1885: the icon can be seen and pressed**  
+Before: It is enough that the button exists. (Read, not run.)  
+Now: The test sees it now: the icon can be seen and pressed.  
+Where: `tests/results-view.test.mjs`  
+Behaviour test: `tests/results-view.test.mjs`
+
+**#967 Audit issue 1886: a name with signs of a page in it is only a name**  
+Before: No name holds a sign like <, so the protection is never tried. (Read, not run.)  
+Now: The test sees it now: a name with signs of a page in it is only a name.  
+Where: `tests/results-view.test.mjs`  
+Behaviour test: `tests/results-view.test.mjs`
+
+**#968 Audit issue 1887: today is the day of the phone**  
+Before: At 19:00 the day is the same in Nigeria and in world time. (Read, not run.)  
+Now: The test sees it now: today is the day of the phone.  
+Where: `tests/results-view.test.mjs`  
+Behaviour test: `tests/results-view.test.mjs`
+
+**#969 Audit issue 1927: a loop that skips a test on its next line does not start it**  
+Before: A "skip this one" on the next line is not seen. The workflows of today have no such line. (Read, not run.)  
+Now: The test sees it now: a loop that skips a test on its next line does not start it.  
+Where: `tests/run-guard.mjs`  
+Behaviour test: `tests/run-guard.mjs`
+
+**#970 Audit issue 1928: a workflow that only a tag starts does not count**  
+Before: A workflow that starts only on a tag counts as well. There is none today. (Read, not run.)  
+Now: The test sees it now: a workflow that only a tag starts does not count.  
+Where: `tests/run-guard.mjs`  
+Behaviour test: `tests/run-guard.mjs`
+
+**#971 Audit issue 1929: a longer name, or a name that is only printed, is no test that ran**  
+Before: A name inside an echo counts as a test that ran. (Read, not run.)  
+Now: The test sees it now: a longer name, or a name that is only printed, is no test that ran.  
+Where: `tests/run-guard.mjs`  
+Behaviour test: `tests/run-guard.mjs`
+
+**#972 Audit issue 2054: a test that ends in .cjs is seen too, another ending is refused**  
+Before: A file that ends in .test.cjs is not seen. There is none today. (Read, not run.)  
+Now: The test sees it now: a test that ends in .cjs is seen too, another ending is refused.  
+Where: `tests/run-guard.mjs`  
+Behaviour test: `tests/run-guard.mjs`
+
+**#973 Audit issue 2201: a text beside the workflows does not count**  
+Before: I read the test of today and it does not look at this. Read only, I did not run a fault for it.  
+Now: The test sees it now: a text beside the workflows does not count.  
+Where: `tests/run-guard.mjs`  
+Behaviour test: `tests/run-guard.mjs`
+
+**#974 Audit issue 2202: rule 1 in full**  
+Before: True as an observation: the test guards the text of the owner's rules and that every test runs; most rules (for example "straight to main") can not be checked by a test at all.  
+Now: The test sees it now: rule 1 in full.  
+Where: `tests/owner-rules.test.mjs`  
+Behaviour test: `tests/owner-rules.test.mjs`
+
+**#975 Audit issue 2222: the list of leagues opens on top, a press chooses and the next one lets go, and …**  
+Before: I read the test of today and it does not look at this. Read only, I did not run a fault for it.  
+Now: The test sees it now: the list of leagues opens on top, a press chooses and the next one lets go, and what was chosen is still chosen the next time.  
+Where: `tests/results-view.test.mjs`  
+Behaviour test: `tests/results-view.test.mjs`
+
+**#976 Audit issue 2236: every test, .js and .cjs too, is started after a change of the page; never …**  
+Before: tests/workflows.test.mjs looks only at .test.mjs files. The owner-rules test does look at .test.js too.  
+Now: The test sees it now: every test, .js and .cjs too, is started after a change of the page; never started.  
+Where: `tests/workflows.test.mjs`  
+Behaviour test: `tests/workflows.test.mjs`
+
+**#977 Audit issue 2425: a job or a step that is switched off, or that may fail, is refused**  
+Before: "Go on after an error" is not seen. No workflow of today uses it for the tests. (Read, not run.)  
+Now: The test sees it now: a job or a step that is switched off, or that may fail, is refused.  
+Where: `tests/run-guard.mjs`  
+Behaviour test: `tests/run-guard.mjs`
+
+**#978 Audit issue 2432: the list of leagues opens on top, a press chooses and the next one lets go, and …**  
+Before: A saved choice is never there at the start. (Read, not run.)  
+Now: The test sees it now: the list of leagues opens on top, a press chooses and the next one lets go, and what was chosen is still chosen the next time.  
+Where: `tests/results-view.test.mjs`  
+Behaviour test: `tests/results-view.test.mjs`
