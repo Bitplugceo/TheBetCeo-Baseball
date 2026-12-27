@@ -1,3 +1,4 @@
+/* LOCKED NOTE #993 (LOCKED #993): issue 620, LOCKED NOTE #1000 (LOCKED #1000): issue 666, LOCKED NOTE #1029 (LOCKED #1029): issue 1120, LOCKED NOTE #1032 (LOCKED #1032): issue 1264, LOCKED NOTE #1083 (LOCKED #1083): issue 2172. Fixed for good, see LOCKED-NOTES.md. */
 /* Booking a slip (the owner's order of 23 Dec 2026): a line that has moved is booked on the line of now and named, a game is left out only when nothing of its market fits, and one refused leg
    does not stop the others. The page's own code runs over a made-up line list; nothing leaves the page. */
 import { createRequire } from "module"; const require = createRequire(import.meta.url); const { chromium } = require("playwright");
@@ -18,6 +19,10 @@ await page.evaluate(({ KO }) => {
   const AUTO_MARKET_ID_T = { ft: "258", hcp: "256" }; window.__run = run; window.__G = G;
 }, args);
 let R = await page.evaluate(() => __run([__G(1, "ft", "OVER", 8.5, 12, "total=8.5", "12"), __G(2, "ft", "OVER", 8.5, 12, "total=8.5", "12"), __G(3, "ft", "OVER", 8.5, 12, "total=8.5", "12"), __G(4, "hcp", "OVER", 1.5, 4, "hcp=-1.5", "1714"), __G(5, "hcp", "OVER", 1.5, 4, "hcp=-1.5", "1714")]));
+const slip = (S) => (S || []).map((s) => [String(s.eventId).replace("sr:match:", ""), s.marketId, s.specifier, s.outcomeId].join(" "));
+ok("#620 one slip went out, and it holds the right match, market, line and side of every leg and nothing else", sent.length === 1 && slip(sent[0]).join(";") === "1 258 total=8.5 12;2 258 total=10.5 12;4 256 hcp=-2.5 1714" && R.legs.length === sent[0].length && R.legs.every((x, i) => slip(sent[0])[i].endsWith(x.split(" ").slice(-2).join(" "))), sent);
+ok("#1264 #2172 exactly the legs that moved are named as moved, with the old and the new line", R.moved.join(";") === "Home 2 vs Away 2: OVER 8.5 → OVER 10.5;Home 4 vs Away 4: HOME -1.5 → HOME -2.5", R.moved);
+ok("#1264 and what is left out is named with its own reason", /^Home 3 vs Away 3 \(the line 8\.5 is gone and no other line of this market fits our own number\);Home 5 vs Away 5 \(the line 1\.5 is gone and no other line of this market fits our own number\)$/.test(R.skipped.join(";")), R.skipped);
 ok("the line that stands is booked as it is", R.legs.includes("Home 1 total=8.5 12"), R);
 ok("a total that moved is booked on the main line of now", R.legs.includes("Home 2 total=10.5 12") && R.moved.some((t) => /OVER 8\.5 → OVER 10\.5/.test(t)), R);
 ok("a handicap that moved goes along, with the right sign", R.legs.includes("Home 4 hcp=-2.5 1714") && R.moved.some((t) => /HOME -1\.5 → HOME -2\.5/.test(t)), R);
@@ -25,4 +30,6 @@ ok("a line beyond the engine's own number is no pick any more and is named", R.c
 bad = (s) => s.specifier === "total=6.5"; sent.length = 0;
 R = await page.evaluate(() => __run([__G(1, "ft", "OVER", 8.5, 12, "total=8.5", "12"), __G(6, "ft", "OVER", 6.5, 12, "total=6.5", "12")]));
 ok("a refused leg is tried on the next line of its market", R.code === "CODE01" && R.legs.includes("Home 6 total=7.5 12") && R.legs.includes("Home 1 total=8.5 12") && R.skipped.length === 0, R);
+ok("#666 #1120 the code holds these two legs and no third one, and the leg that was changed is named with its old and new line", R.legs.length === 2 && R.moved.join() === "Home 6 vs Away 6: OVER 6.5 → OVER 7.5", R);
+ok("#620 the slip that was refused, a search for the leg that is to blame, and one good slip: what stands on the code is what was sent last", sent.length === 3 && slip(sent[0]).join(";") === "1 258 total=8.5 12;6 258 total=6.5 12" && slip(sent[1]).length === 1 && slip(sent[2]).join(";") === "1 258 total=8.5 12;6 258 total=7.5 12", sent.map(slip));
 ok("no page errors", errors.length === 0, errors); await browser.close(); console.log("booking: " + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);

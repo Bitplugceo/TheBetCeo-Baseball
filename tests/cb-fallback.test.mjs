@@ -1,4 +1,5 @@
 /* LOCKED NOTE #888 (LOCKED #888): issue 898, LOCKED NOTE #891 (LOCKED #891): issue 1130, LOCKED NOTE #895 (LOCKED #895): issue 1274, LOCKED NOTE #896 (LOCKED #896): issue 1336, LOCKED NOTE #897 (LOCKED #897): issue 1413, LOCKED NOTE #900 (LOCKED #900): issue 1722, LOCKED NOTE #905 (LOCKED #905): issue 2303, LOCKED NOTE #907 (LOCKED #907): issue 2391. Fixed for good, see LOCKED-NOTES.md. */
+/* LOCKED NOTE #992 (LOCKED #992): issue 318. Fixed for good, see LOCKED-NOTES.md. */
 /* BZ-CB-FALLBACK-V1: Cloudbet Baseball lines written as SportyBet events at all times, SportyBet never waited for
    (worker/cb-fallback.js + worker/legacy.js), without any network.
    Cloudbet answers: test-made in the shape Cloudbet answers with (tests/fixtures/cloudbet-mlb.json; no baseball was on sale when this
@@ -134,7 +135,14 @@ ok(nokey.keyed === false && !nokey.changed && !("stale" in nokey), "no CLOUDBET_
     ok(fresh.changed === true && n > 0, "a fresh SportyBet list does not hold Cloudbet back: it is read at once");
     const before = n, again = await C.cbStep(keyed, NOW + 60e3, null, L.leagueOfName);
     ok(!again.changed && n === before, "not read again within 10 minutes");
-  } finally { globalThis.fetch = real; } }
+  } finally { globalThis.fetch = real; }
+  { const seen = [], box = { TT_BUCKET: memBucket(), BZ_BUCKET: memBucket(), CLOUDBET_API_KEY: "made-up-key" }, day = (t) => new Date(t).toISOString().slice(0, 10), T = (t) => ({ name: t.n, mediumname: t.m, uid: String(t.id).split(":").pop() }), match = (g) => ({ _id: g.id, _dt: { uts: g.uts }, teams: { home: T(g.h), away: T(g.a) } });
+    globalThis.fetch = async (u, o) => { const p = new URL(String(u)); seen.push([p.host, p.pathname, (o && o.headers && o.headers["X-API-Key"]) || ""]); let b = { events: [] };
+      if (p.host === "stats.fn.sportradar.com") b = { doc: [{ data: { sport: { realcategories: [{ name: "USA", tournaments: p.pathname.includes("/sport_matches/3/" + day(KICK) + "/") ? [{ name: "MLB", _utid: 31, _tid: 31, matches: srGames.map(match) }] : [] }] } } }] }; else if (/\/competitions\/baseball-usa-mlb$/.test(p.pathname)) b = comp; else if (/\/events\//.test(p.pathname)) b = evFor(p.pathname.split("/").pop());
+      return new Response(JSON.stringify(b || {}), { status: b ? 200 : 404 }); };
+    try { const r = await C.cbStep(box, NOW, null, L.leagueOfName), kept = JSON.parse([...box.BZ_BUCKET.m].find(([k]) => k.endsWith(C.SUP_KEY))[1]), cb = seen.filter((x) => x[0] !== "stats.fn.sportradar.com"), sr = seen.filter((x) => x[0] === "stats.fn.sportradar.com");
+      ok(r.changed === true && r.supplement.n === 1 && kept.events.length === 1 && kept.events[0].eventId === "sr:match:71516172" && kept.events[0].markets.length > 0, "#318 the step finds the game, joins it to Sportradar's number and stores it with its lines: " + JSON.stringify([r.supplement, kept.events.map((e) => [e.eventId, e.markets.length])]));
+      ok(cb.length > 0 && cb.every((x) => x[0] === "sports-api.cloudbet.com" && x[2] === "made-up-key") && sr.length > 0 && sr.every((x) => x[1].includes("/gismo/sport_matches/3/") && x[2] === ""), "#318 Cloudbet gets the key, Sportradar never, and each is asked at its own address: " + JSON.stringify(seen)); } finally { globalThis.fetch = real; } } }
 { const G = await import("../worker/gate.js"); ok(G.GAP_MS === 30 * 60e3 && G.BOOK_GAP_MS === 10e3, "SportyBet is asked for one line page every 30 minutes, a booking waits 10 seconds at most"); }
 ok(C.SB_FRESH_MS === 90 * 60e3 && C.REBUILD_MS === 10 * 60e3 && C.MAX_EVENT_READS <= 16, "SportyBet's copy counts for 90 min, Cloudbet rebuilt every 10 min, at most 16 Cloudbet game reads a pass");
 

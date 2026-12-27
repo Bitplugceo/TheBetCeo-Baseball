@@ -277,7 +277,8 @@ Where: `index.html`
 **#55 The lock script that is tested is the one that runs**  
 Before: The test of the PIN screen loads a copy of the lock script, and nobody compared the copy with the page. In tennis the two had come apart: the page keeps the refresh button on the PIN screen, the copy did not.  
 Now: The test fails as soon as page and copy differ. Basketball tests its lock in the page itself.  
-Where: `tools/engine-lock.client.js`
+Where: `tools/engine-lock.client.js`  
+Behaviour test: `tests/lock-behaviour-page.test.mjs`
 
 **#56 Rule, projection and boxes count the same meetings**  
 Before: In basketball and ice hockey the rule counted fewer meetings than the boxes show; here it was looked at too.  
@@ -5654,3 +5655,693 @@ Before: A saved choice is never there at the start. (Read, not run.)
 Now: The test sees it now: the list of leagues opens on top, a press chooses and the next one lets go, and what was chosen is still chosen the next time.  
 Where: `tests/results-view.test.mjs`  
 Behaviour test: `tests/results-view.test.mjs`
+
+**#979 Audit issue 234: new results are counted at once**  
+Before: No test checks that the evidence rule really takes over inside "choose".  
+Now: The test sees it now: new results are counted at once.  
+Where: `tests/lock-rank.test.mjs`  
+Behaviour test: `tests/lock-rank.test.mjs`
+
+**#980 Audit issue 235: twelve disagreements are enough**  
+Before: Two limits of the LOCK rule (12 matches, 0.15 shift) can be changed without a test noticing.  
+Now: The test sees it now: twelve disagreements are enough.  
+Where: `tests/lock-rank.test.mjs`  
+Behaviour test: `tests/lock-rank.test.mjs`
+
+**#981 Audit issue 237: only ${notes.length} notes and ${marks.size} marks are left; there were …**  
+Before: The guards of the locked notes and blocks would still pass if most of them were deleted.  
+Now: The test sees it now: only ${notes.length} notes and ${marks.size} marks are left; there were ${LEAST} notes when this was written, and a note is never taken away.  
+Where: `tests/locked-notes.test.mjs`  
+Behaviour test: `tests/locked-notes.test.mjs`
+
+**#982 Audit issue 238: the mark that is set is a real one, and it names the question that failed**  
+Before: The "meetings could not be loaded" rule is only read in the text of the code, never played through.  
+Now: The test sees it now: the mark that is set is a real one, and it names the question that failed.  
+Where: `tests/meetings-gap-page.test.mjs`  
+Behaviour test: `tests/meetings-gap-page.test.mjs`
+
+**#983 Audit issue 239: the other side is asked the other way round**  
+Before: The 6 of 10 rule is only tested for OVER and TEAM A, never separately for UNDER and TEAM B.  
+Now: The test sees it now: the other side is asked the other way round.  
+Where: `tests/meetings-all-page.test.mjs`  
+Behaviour test: `tests/meetings-all-page.test.mjs`
+
+**#984 Audit issue 241: the edges of the count**  
+Before: The DQ badge is not tested at exactly 5 games and not for its MEDIUM colour.  
+Now: The test sees it now: the edges of the count.  
+Where: `tests/match-open-page.test.mjs`  
+Behaviour test: `tests/match-open-page.test.mjs`
+
+**#985 Audit issue 245: the uncertainty counts games, not picks**  
+Before: The uncertainty in the money report is not tested.  
+Now: The test sees it now: the uncertainty counts games, not picks.  
+Where: `tests/money.test.mjs`  
+Behaviour test: `tests/money.test.mjs`
+
+**#986 Audit issue 248: the background run ends with this check, in the code and not in a remark**  
+Before: The check that the background run reports its errors also passes when that line is switched off.  
+Now: The test sees it now: the background run ends with this check, in the code and not in a remark.  
+Where: `tests/run-end.test.mjs`  
+Behaviour test: `tests/run-end.test.mjs`
+
+**#987 Audit issue 253: the count begins today at 00**  
+Before: The usage test does not check from which day the count starts.  
+Now: The test sees it now: the count begins today at 00.  
+Where: `tests/usage.test.mjs`  
+Behaviour test: `tests/usage.test.mjs`
+
+**#988 Audit issue 254: the why box opens and closes with a tap, Enter and Space, and says whether it …**  
+Before: Opening a table with the keyboard is not tested.  
+Now: The test sees it now: the why box opens and closes with a tap, Enter and Space, and says whether it is open.  
+Where: `tests/table-view.test.mjs`  
+Behaviour test: `tests/table-view.test.mjs`
+
+**#989 Audit issue 259: the list has letters enough and can be scrolled, so that the jump is really …**  
+Before: Two checks of a page test are silently left out when the page has no list.  
+Now: The test sees it now: the list has letters enough and can be scrolled, so that the jump is really tried.  
+Where: `tests/twin-checks-page.test.mjs`  
+Behaviour test: `tests/twin-checks-page.test.mjs`
+
+**#990 Audit issue 262: the day menu offers Today and Tomorrow, the chosen one marked**  
+Before: The test of the day buttons does not check which day they show.  
+Now: The test sees it now: the day menu offers Today and Tomorrow, the chosen one marked.  
+Where: `tests/windows-page.test.mjs`  
+Behaviour test: `tests/windows-page.test.mjs`
+
+**#991 Audit issue 317: an empty text guards nothing and is told**  
+Before: The guard of the locked notes can be fooled, for example when the text stands only in a comment.  
+Now: The test sees it now: an empty text guards nothing and is told.  
+Where: `tests/locked-notes.test.mjs`  
+Behaviour test: `tests/locked-notes.test.mjs`
+
+**#992 Audit issue 318: the step finds the game, joins it to Sportradar's number and stores it with its …**  
+Before: Several tests look at the text of the code and not at what it does.  
+Now: The test sees it now: the step finds the game, joins it to Sportradar's number and stores it with its lines.  
+Where: `tests/cb-fallback.test.mjs`  
+Behaviour test: `tests/cb-fallback.test.mjs`
+
+**#993 Audit issue 620: one slip went out, and it holds the right match, market, line and side of every …**  
+Before: The booking test does not look at what is really sent to the server.  
+Now: The test sees it now: one slip went out, and it holds the right match, market, line and side of every leg and nothing else.  
+Where: `tests/book-page.test.mjs`  
+Behaviour test: `tests/book-page.test.mjs`
+
+**#994 Audit issue 627: every test that opens the page is run again**  
+Before: One browser test is not repeated with a full phone.  
+Now: The test sees it now: every test that opens the page is run again.  
+Where: `tests/full-phone-page.test.mjs`  
+Behaviour test: `tests/full-phone-page.test.mjs`
+
+**#995 Audit issue 639: the list has letters enough and can be scrolled, so that the jump is really …**  
+Before: Two browser tests skip checks without a word and end green.  
+Now: The test sees it now: the list has letters enough and can be scrolled, so that the jump is really tried.  
+Where: `tests/twin-checks-page.test.mjs`  
+Behaviour test: `tests/twin-checks-page.test.mjs`
+
+**#996 Audit issue 640: the run that could not load a match list says so on the screen, with the name …**  
+Before: Some checks only look for a sentence in the code.  
+Now: The test sees it now: the run that could not load a match list says so on the screen, with the name of the league, once.  
+Where: `tests/twin-checks-page.test.mjs`  
+Behaviour test: `tests/twin-checks-page.test.mjs`
+
+**#997 Audit issue 646: the second raid ends well too**  
+Before: The second raid in a test may end with FAILED and it still passes.  
+Now: The test sees it now: the second raid ends well too.  
+Where: `tests/raid-page.test.mjs`  
+Behaviour test: `tests/raid-page.test.mjs`
+
+**#998 Audit issue 649: the server file that is tested is the one that is sent to Cloudflare**  
+Before: A test also looks for server files of other sports.  
+Now: The test sees it now: the server file that is tested is the one that is sent to Cloudflare.  
+Where: `tests/app-light-open.test.mjs`  
+Behaviour test: `tests/app-light-open.test.mjs`
+
+**#999 Audit issue 659: every open asks again, also after no connection and after an error page; the …**  
+Before: The test of the error page does not check that it was not saved.  
+Now: The test sees it now: every open asks again, also after no connection and after an error page; the saved copy stays the good one, under every address of the page.  
+Where: `tests/app-light-open.test.mjs`  
+Behaviour test: `tests/app-light-open.test.mjs`
+
+**#1000 Audit issue 666: the code holds these two legs and no third one, and the leg that was changed is …**  
+Before: The booking test does not notice an extra wrong leg.  
+Now: The test sees it now: the code holds these two legs and no third one, and the leg that was changed is named with its old and new line.  
+Where: `tests/book-page.test.mjs`  
+Behaviour test: `tests/book-page.test.mjs`
+
+**#1001 Audit issue 681: each PIN went to the server exactly as it was typed, and nothing else**  
+Before: The page test of the PIN accepts any PIN.  
+Now: The test sees it now: each PIN went to the server exactly as it was typed, and nothing else.  
+Where: `tests/lock-behaviour-page.test.mjs`  
+Behaviour test: `tests/lock-behaviour-page.test.mjs`
+
+**#1002 Audit issue 682: the two questions that waited went out once each**  
+Before: A waiting question sent twice is not noticed.  
+Now: The test sees it now: the two questions that waited went out once each.  
+Where: `tests/lock-ended-page.test.mjs`  
+Behaviour test: `tests/lock-ended-page.test.mjs`
+
+**#1003 Audit issue 683: they are counted as games on the line, not as won ones**  
+Before: The test "meetings exactly on the line say nothing" does not check the count.  
+Now: The test sees it now: they are counted as games on the line, not as won ones.  
+Where: `tests/meetings-all-page.test.mjs`  
+Behaviour test: `tests/meetings-all-page.test.mjs`
+
+**#1004 Audit issue 684: and these are the markets the engine has today, all of them**  
+Before: A test has its own list of markets, so a new market would be forgotten.  
+Now: The test sees it now: and these are the markets the engine has today, all of them.  
+Where: `tests/meetings-all-page.test.mjs`  
+Behaviour test: `tests/meetings-all-page.test.mjs`
+
+**#1005 Audit issue 686: some meetings are known from the players' own lists, but the list of meetings …**  
+Before: The test of missing meetings only tries "none", not "some".  
+Now: The test sees it now: some meetings are known from the players' own lists, but the list of meetings did not come.  
+Where: `tests/meetings-gap-page.test.mjs`  
+Behaviour test: `tests/meetings-gap-page.test.mjs`
+
+**#1006 Audit issue 695: the edges of the count**  
+Before: The border of "thin data" (exactly 5 matches) is not tested.  
+Now: The test sees it now: the edges of the count.  
+Where: `tests/match-open-page.test.mjs`  
+Behaviour test: `tests/match-open-page.test.mjs`
+
+**#1007 Audit issue 709: no error on the page behind a slow source**  
+Before: A page error in the slow raid is not noticed.  
+Now: The test sees it now: no error on the page behind a slow source.  
+Where: `tests/raid-page.test.mjs`  
+Behaviour test: `tests/raid-page.test.mjs`
+
+**#1008 Audit issue 780: a long value is read back whole, from the small storage too**  
+Before: The full-phone test compares only the first letters of a long value.  
+Now: The test sees it now: a long value is read back whole, from the small storage too.  
+Where: `tests/full-phone-page.test.mjs`  
+Behaviour test: `tests/full-phone-page.test.mjs`
+
+**#1009 Audit issue 781: the test sees it now**  
+Before: The full-phone test accepts a test that checks nothing.  
+Now: The test sees it now: the test sees it now.  
+Where: `tests/full-phone-page.test.mjs`  
+Behaviour test: `tests/full-phone-page.test.mjs`
+
+**#1010 Audit issue 782: the page itself found its storage full, and no page had room left**  
+Before: The full-phone test does not check that the phone is really full.  
+Now: The test sees it now: the page itself found its storage full, and no page had room left.  
+Where: `tests/full-phone-page.test.mjs`  
+Behaviour test: `tests/full-phone-page.test.mjs`
+
+**#1011 Audit issue 790: no error of the page in all of this**  
+Before: A page test does not look for page errors.  
+Now: The test sees it now: no error of the page in all of this.  
+Where: `tests/lock-ended-page.test.mjs`  
+Behaviour test: `tests/lock-ended-page.test.mjs`
+
+**#1012 Audit issue 791: all four marks of both rows, without a history and with one**  
+Before: A LOCK test does not check all marks.  
+Now: The test sees it now: all four marks of both rows, without a history and with one.  
+Where: `tests/lock-rank-page.test.mjs`  
+Behaviour test: `tests/lock-rank-page.test.mjs`
+
+**#1013 Audit issue 795: a match of tomorrow is looked for in the list of tomorrow, first and only there**  
+Before: A test does not check which day is loaded.  
+Now: The test sees it now: a match of tomorrow is looked for in the list of tomorrow, first and only there.  
+Where: `tests/match-open-page.test.mjs`  
+Behaviour test: `tests/match-open-page.test.mjs`
+
+**#1014 Audit issue 796: some meetings are known from the players' own lists, but the list of meetings …**  
+Before: A test does not check the list of meetings itself.  
+Now: The test sees it now: some meetings are known from the players' own lists, but the list of meetings did not come.  
+Where: `tests/meetings-gap-page.test.mjs`  
+Behaviour test: `tests/meetings-gap-page.test.mjs`
+
+**#1015 Audit issue 806: the live list is asked for the games that are on, by their own numbers**  
+Before: The live-score test gives every match, whatever was asked.  
+Now: The test sees it now: the live list is asked for the games that are on, by their own numbers.  
+Where: `tests/raid-page.test.mjs`  
+Behaviour test: `tests/raid-page.test.mjs`
+
+**#1016 Audit issue 819: a tapped letter puts the first league of that letter at the top of the list**  
+Before: The test of the letters in the league list only checks that two jumps are the same.  
+Now: The test sees it now: a tapped letter puts the first league of that letter at the top of the list.  
+Where: `tests/twin-checks-page.test.mjs`  
+Behaviour test: `tests/twin-checks-page.test.mjs`
+
+**#1017 Audit issue 820: on a dark phone every text of the slip can be read, whatever its colour is …**  
+Before: The test of dark mode only looks for two colours.  
+Now: The test sees it now: on a dark phone every text of the slip can be read, whatever its colour is called.  
+Where: `tests/twin-checks-page.test.mjs`  
+Behaviour test: `tests/twin-checks-page.test.mjs`
+
+**#1018 Audit issue 822: the check of a full storage is really made in every engine**  
+Before: The test of the status word accepts any other word.  
+Now: The test sees it now: the check of a full storage is really made in every engine.  
+Where: `tests/twin-health-page.test.mjs`  
+Behaviour test: `tests/twin-health-page.test.mjs`
+
+**#1019 Audit issue 878: it is the page itself that is sent, from the address that was asked, and none …**  
+Before: A test does not look at the page that comes back.  
+Now: The test sees it now: it is the page itself that is sent, from the address that was asked, and none where there is none.  
+Where: `tests/app-light-open.test.mjs`  
+Behaviour test: `tests/app-light-open.test.mjs`
+
+**#1020 Audit issue 901: the copy of the server is asked for once more and not downloaded**  
+Before: A test does not count the downloads.  
+Now: The test sees it now: the copy of the server is asked for once more and not downloaded.  
+Where: `tests/app-light-open.test.mjs`  
+Behaviour test: `tests/app-light-open.test.mjs`
+
+**#1021 Audit issue 912: the values of others all stay, each at its full length**  
+Before: A test does not check that other apps' data stay whole.  
+Now: The test sees it now: the values of others all stay, each at its full length.  
+Where: `tests/full-phone-page.test.mjs`  
+Behaviour test: `tests/full-phone-page.test.mjs`
+
+**#1022 Audit issue 917: the unlock is still good after the app was closed and opened**  
+Before: A test does not check that the unlock lasts after a restart.  
+Now: The test sees it now: the unlock is still good after the app was closed and opened.  
+Where: `tests/lock-ended-page.test.mjs`  
+Behaviour test: `tests/lock-ended-page.test.mjs`
+
+**#1023 Audit issue 920: the lock sign stands on the screen, only at the chosen row**  
+Before: The lock sign on the screen is not tested.  
+Now: The test sees it now: the lock sign stands on the screen, only at the chosen row.  
+Where: `tests/lock-rank-page.test.mjs`  
+Behaviour test: `tests/lock-rank-page.test.mjs`
+
+**#1024 Audit issue 921: on each side there are lines that stand and lines that do not**  
+Before: A test passes when no line ever stands.  
+Now: The test sees it now: on each side there are lines that stand and lines that do not.  
+Where: `tests/meetings-all-page.test.mjs`  
+Behaviour test: `tests/meetings-all-page.test.mjs`
+
+**#1025 Audit issue 922: every case of the rule**  
+Before: A test never tries a bad recent form.  
+Now: The test sees it now: every case of the rule.  
+Where: `tests/meetings-gap-page.test.mjs`  
+Behaviour test: `tests/meetings-gap-page.test.mjs`
+
+**#1026 Audit issue 1091: only this engine's own old stores go**  
+Before: Some parts of the app's own storage are never started in the test.  
+Now: The test sees it now: only this engine's own old stores go.  
+Where: `tests/app-light-open.test.mjs`  
+Behaviour test: `tests/app-light-open.test.mjs`
+
+**#1027 Audit issue 1092: a phone may read the page and its version from another address, as a page, and …**  
+Before: The headers of the app copy are not checked.  
+Now: The test sees it now: a phone may read the page and its version from another address, as a page, and nothing on the way keeps it.  
+Where: `tests/app-light-open.test.mjs`  
+Behaviour test: `tests/app-light-open.test.mjs`
+
+**#1028 Audit issue 1093: a request that is none of the app's**  
+Before: A test only sends normal page requests.  
+Now: The test sees it now: a request that is none of the app's.  
+Where: `tests/app-light-open.test.mjs`  
+Behaviour test: `tests/app-light-open.test.mjs`
+
+**#1029 Audit issue 1120: the code holds these two legs and no third one, and the leg that was changed is …**  
+Before: A booking with another line is not checked by name.  
+Now: The test sees it now: the code holds these two legs and no third one, and the leg that was changed is named with its old and new line.  
+Where: `tests/book-page.test.mjs`  
+Behaviour test: `tests/book-page.test.mjs`
+
+**#1030 Audit issue 1147: the name of this engine stands in the page, so its own values are the ones that …**  
+Before: A test could run with an empty name.  
+Now: The test sees it now: the name of this engine stands in the page, so its own values are the ones that are tried.  
+Where: `tests/full-phone-page.test.mjs`  
+Behaviour test: `tests/full-phone-page.test.mjs`
+
+**#1031 Audit issue 1252: each place is asked at its own address, for the page of this engine**  
+Before: A test does not check the server address of the app copy.  
+Now: The test sees it now: each place is asked at its own address, for the page of this engine.  
+Where: `tests/app-light-open.test.mjs`  
+Behaviour test: `tests/app-light-open.test.mjs`
+
+**#1032 Audit issue 1264: exactly the legs that moved are named as moved, with the old and the new line**  
+Before: A move too many in the booking would not be seen.  
+Now: The test sees it now: exactly the legs that moved are named as moved, with the old and the new line.  
+Where: `tests/book-page.test.mjs`  
+Behaviour test: `tests/book-page.test.mjs`
+
+**#1033 Audit issue 1296: no error of the page in all of this**  
+Before: Two PIN tests do not look for page errors.  
+Now: The test sees it now: no error of the page in all of this.  
+Where: `tests/lock-behaviour-page.test.mjs`  
+Behaviour test: `tests/lock-behaviour-page.test.mjs`
+
+**#1034 Audit issue 1297: the name can be reached with the keys, and Enter opens the match; another key …**  
+Before: Opening a match with the keyboard is not tested.  
+Now: The test sees it now: the name can be reached with the keys, and Enter opens the match; another key does not.  
+Where: `tests/match-open-page.test.mjs`  
+Behaviour test: `tests/match-open-page.test.mjs`
+
+**#1035 Audit issue 1299: a whole line inside the reach stands as well**  
+Before: Whole lines are missing in a test of the meetings.  
+Now: The test sees it now: a whole line inside the reach stands as well.  
+Where: `tests/meetings-all-page.test.mjs`  
+Behaviour test: `tests/meetings-all-page.test.mjs`
+
+**#1036 Audit issue 1300: every case of the rule**  
+Before: A failed meetings check is not tested there.  
+Now: The test sees it now: every case of the rule.  
+Where: `tests/meetings-gap-page.test.mjs`  
+Behaviour test: `tests/meetings-gap-page.test.mjs`
+
+**#1037 Audit issue 1310: the raid button stands in the report too**  
+Before: A check skips itself when a button is hidden.  
+Now: The test sees it now: the raid button stands in the report too.  
+Where: `tests/raid-page.test.mjs`  
+Behaviour test: `tests/raid-page.test.mjs`
+
+**#1038 Audit issue 1311: what a test asks of a page reaches the browser**  
+Before: A test tool drops the screen size.  
+Now: The test sees it now: what a test asks of a page reaches the browser.  
+Where: `tests/full-phone-page.test.mjs`  
+Behaviour test: `tests/full-phone-page.test.mjs`
+
+**#1039 Audit issue 1312: a label belongs to the box beside it, not to another one**  
+Before: A label that points to the wrong box would pass.  
+Now: The test sees it now: a label belongs to the box beside it, not to another one.  
+Where: `tests/twin-checks-page.test.mjs`  
+Behaviour test: `tests/twin-checks-page.test.mjs`
+
+**#1040 Audit issue 1348: every test that opens the page is run again**  
+Before: Two page tests are not run on a "full phone".  
+Now: The test sees it now: every test that opens the page is run again.  
+Where: `tests/full-phone-page.test.mjs`  
+Behaviour test: `tests/full-phone-page.test.mjs`
+
+**#1041 Audit issue 1357: the PIN screen comes up by itself within 15 seconds, without a question or a …**  
+Before: The PIN screen that comes by itself is not tested.  
+Now: The test sees it now: the PIN screen comes up by itself within 15 seconds, without a question or a touch.  
+Where: `tests/lock-ended-page.test.mjs`  
+Behaviour test: `tests/lock-ended-page.test.mjs`
+
+**#1042 Audit issue 1358: and these are the markets the engine has today, all of them**  
+Before: A test has its own list of markets.  
+Now: The test sees it now: and these are the markets the engine has today, all of them.  
+Where: `tests/meetings-all-page.test.mjs`  
+Behaviour test: `tests/meetings-all-page.test.mjs`
+
+**#1043 Audit issue 1359: the edges of the count**  
+Before: The limit of 5 matches is not tested.  
+Now: The test sees it now: the edges of the count.  
+Where: `tests/match-open-page.test.mjs`  
+Behaviour test: `tests/match-open-page.test.mjs`
+
+**#1044 Audit issue 1360: with ten known the missing answer does not matter**  
+Before: One case of missing meetings is not tested.  
+Now: The test sees it now: with ten known the missing answer does not matter.  
+Where: `tests/meetings-gap-page.test.mjs`  
+Behaviour test: `tests/meetings-gap-page.test.mjs`
+
+**#1045 Audit issue 1361: without an unlock the PIN screen comes up, however slow the phone is**  
+Before: Some page tests wait a fixed time.  
+Now: The test sees it now: without an unlock the PIN screen comes up, however slow the phone is.  
+Where: `tests/lock-behaviour-page.test.mjs`  
+Behaviour test: `tests/lock-behaviour-page.test.mjs`
+
+**#1046 Audit issue 1406: a full phone**  
+Before: A full phone is not tested for the app copy.  
+Now: The test sees it now: a full phone.  
+Where: `tests/app-light-open.test.mjs`  
+Behaviour test: `tests/app-light-open.test.mjs`
+
+**#1047 Audit issue 1419: the phone is full whatever path playwright is loaded from, and a browser that …**  
+Before: Three tests can run without the "full phone" they should have.  
+Now: The test sees it now: the phone is full whatever path playwright is loaded from, and a browser that can not be made full does not open at all.  
+Where: `tests/full-phone-page.test.mjs`  
+Behaviour test: `tests/full-phone-page.test.mjs`
+
+**#1048 Audit issue 1425: the highest win chance is the lock, not the biggest edge or the best grade**  
+Before: A test of the lock would also pass with the wrong rule.  
+Now: The test sees it now: the highest win chance is the lock, not the biggest edge or the best grade.  
+Where: `tests/lock-rank-page.test.mjs`  
+Behaviour test: `tests/lock-rank-page.test.mjs`
+
+**#1049 Audit issue 1452: a line that was not reached is lost, and one that was hit exactly gives the …**  
+Before: All picks in the raid test win, so "everything wins" would pass.  
+Now: The test sees it now: a line that was not reached is lost, and one that was hit exactly gives the stake back.  
+Where: `tests/raid-page.test.mjs`  
+Behaviour test: `tests/raid-page.test.mjs`
+
+**#1050 Audit issue 1453: only what is still being played is open, and no pick is gone**  
+Before: The end of the raid is not fully checked.  
+Now: The test sees it now: only what is still being played is open, and no pick is gone.  
+Where: `tests/raid-page.test.mjs`  
+Behaviour test: `tests/raid-page.test.mjs`
+
+**#1051 Audit issue 1454: with a good unlock the PIN screen is away by itself**  
+Before: A test takes the PIN screen away by hand.  
+Now: The test sees it now: with a good unlock the PIN screen is away by itself.  
+Where: `tests/raid-page.test.mjs`  
+Behaviour test: `tests/raid-page.test.mjs`
+
+**#1052 Audit issue 1455: and they are different games, not one game asked for again and again**  
+Before: A test counts requests, not matches.  
+Now: The test sees it now: and they are different games, not one game asked for again and again.  
+Where: `tests/raid-page.test.mjs`  
+Behaviour test: `tests/raid-page.test.mjs`
+
+**#1053 Audit issue 1489: and all four chances**  
+Before: Two percentages in the copied slip are not checked.  
+Now: The test sees it now: and all four chances.  
+Where: `tests/twin-checks-page.test.mjs`  
+Behaviour test: `tests/twin-checks-page.test.mjs`
+
+**#1054 Audit issue 1490: each of the two strips has a rule of its own**  
+Before: A test counts two styles but not which.  
+Now: The test sees it now: each of the two strips has a rule of its own.  
+Where: `tests/twin-checks-page.test.mjs`  
+Behaviour test: `tests/twin-checks-page.test.mjs`
+
+**#1055 Audit issue 1491: a pick that was not taken stays unsent, whatever kind of no it was, and that …**  
+Before: A test puts in a new pick instead of sending the refused one again.  
+Now: The test sees it now: a pick that was not taken stays unsent, whatever kind of no it was, and that same pick is sent again later.  
+Where: `tests/twin-health-page.test.mjs`  
+Behaviour test: `tests/twin-health-page.test.mjs`
+
+**#1056 Audit issue 1777: what the raid settled is kept on the phone**  
+Before: The saved tracker and the upload are not read. (Read, not run.)  
+Now: The test sees it now: what the raid settled is kept on the phone.  
+Where: `tests/raid-page.test.mjs`  
+Behaviour test: `tests/raid-page.test.mjs`
+
+**#1057 Audit issue 1778: without a network no pick changes**  
+Before: The picks are not compared in the two scenarios. (Read, not run.)  
+Now: The test sees it now: without a network no pick changes.  
+Where: `tests/raid-page.test.mjs`  
+Behaviour test: `tests/raid-page.test.mjs`
+
+**#1058 Audit issue 1812: the copied slip names the match, the league, the time, the market and the pick …**  
+Before: Only the chances in the slip are read, not the pick or the match. (Read, not run.)  
+Now: The test sees it now: the copied slip names the match, the league, the time, the market and the pick with its line.  
+Where: `tests/twin-checks-page.test.mjs`  
+Behaviour test: `tests/twin-checks-page.test.mjs`
+
+**#1059 Audit issue 1813: the run that could not load a match list says so on the screen, with the name …**  
+Before: The message is only looked for in the text of the code, not on the screen. (Read, not run.)  
+Now: The test sees it now: the run that could not load a match list says so on the screen, with the name of the league, once.  
+Where: `tests/twin-checks-page.test.mjs`  
+Behaviour test: `tests/twin-checks-page.test.mjs`
+
+**#1060 Audit issue 1814: before and after, the word is the same good one, not another warning**  
+Before: "Not SYNC PROBLEM" is enough, so another error word passes. (Read, not run.)  
+Now: The test sees it now: before and after, the word is the same good one, not another warning.  
+Where: `tests/twin-health-page.test.mjs`  
+Behaviour test: `tests/twin-health-page.test.mjs`
+
+**#1061 Audit issue 1843: the phone is full whatever path playwright is loaded from, and a browser that …**  
+Before: Only chromium.launch is changed; no page test of today starts a browser in another way. (Read, not run.)  
+Now: The test sees it now: the phone is full whatever path playwright is loaded from, and a browser that can not be made full does not open at all.  
+Where: `tests/full-phone-page.test.mjs`  
+Behaviour test: `tests/full-phone-page.test.mjs`
+
+**#1062 Audit issue 1844: no error on the page, and none in its console**  
+Before: Errors in the console and failed requests are not collected. (Read, not run.)  
+Now: The test sees it now: no error on the page, and none in its console.  
+Where: `tests/full-phone-page.test.mjs`  
+Behaviour test: `tests/full-phone-page.test.mjs`
+
+**#1063 Audit issue 1852: an unlock the server refuses at the start**  
+Before: I let the page ignore the server's "this unlock is no longer valid": the behaviour tests stayed green (9 of 9, 5 of 5, 94 of 94). Only the alarm "a locked place was changed" went off.  
+Now: The test sees it now: an unlock the server refuses at the start.  
+Where: `tests/lock-behaviour-page.test.mjs`  
+Behaviour test: `tests/lock-behaviour-page.test.mjs`
+
+**#1064 Audit issue 1853: it says why, as if new, and nothing went out with the unlock that is over**  
+Before: The check only sees that the PIN screen is there. (Read, not run.)  
+Now: The test sees it now: it says why, as if new, and nothing went out with the unlock that is over.  
+Where: `tests/lock-ended-page.test.mjs`  
+Behaviour test: `tests/lock-ended-page.test.mjs`
+
+**#1065 Audit issue 1856: the link carries the start of the match, however it is written, so one that has …**  
+Before: The start time in the link is not read. (Read, not run.)  
+Now: The test sees it now: the link carries the start of the match, however it is written, so one that has started is not opened by a tap.  
+Where: `tests/match-open-page.test.mjs`  
+Behaviour test: `tests/match-open-page.test.mjs`
+
+**#1066 Audit issue 1857: a team with only four games is not known well enough**  
+Before: I let the rule accept a form that is not there: all three tests of the 60% rule stayed green (20, 3 and 41). The engine itself is right today.  
+Now: The test sees it now: a team with only four games is not known well enough.  
+Where: `tests/meetings-all-page.test.mjs`  
+Behaviour test: `tests/meetings-all-page.test.mjs`
+
+**#1067 Audit issue 1859: a copy that is older, just as old, or of a pick that is settled changes not one …**  
+Before: I broke this on a copy and the one-pick test stayed green (19 of 19). The engine itself is right today.  
+Now: The test sees it now: a copy that is older, just as old, or of a pick that is settled changes not one field; a newer one brings all of its own.  
+Where: `tests/one-pick-page.test.mjs`  
+Behaviour test: `tests/one-pick-page.test.mjs`
+
+**#1068 Audit issue 1878: the letters of the message can be seen**  
+Before: A message that can not be seen (no colour, no size) would pass. (Read, not run.)  
+Now: The test sees it now: the letters of the message can be seen.  
+Where: `tests/raid-page.test.mjs`  
+Behaviour test: `tests/raid-page.test.mjs`
+
+**#1069 Audit issue 1879: no other word flashed up between the start and the end**  
+Before: The watcher looks a moment later, so a message that flashes by is missed. (Read, not run.)  
+Now: The test sees it now: no other word flashed up between the start and the end.  
+Where: `tests/raid-page.test.mjs`  
+Behaviour test: `tests/raid-page.test.mjs`
+
+**#1070 Audit issue 1916: the red button stands there and can be tapped while the alarm is on, and is …**  
+Before: The red button itself is not looked at. (Read, not run.)  
+Now: The test sees it now: the red button stands there and can be tapped while the alarm is on, and is quiet before and after.  
+Where: `tests/twin-health-page.test.mjs`  
+Behaviour test: `tests/twin-health-page.test.mjs`
+
+**#1071 Audit issue 1997: the saved copy is shown when the new page takes longer than a second and a half**  
+Before: With a wait of 0.2 instead of 1.5 seconds the test stayed green (14 of 14).  
+Now: The test sees it now: the saved copy is shown when the new page takes longer than a second and a half.  
+Where: `tests/app-light-open.test.mjs`  
+Behaviour test: `tests/app-light-open.test.mjs`
+
+**#1072 Audit issue 2015: a value that was in the large storage already and was then taken away does not …**  
+Before: The value is deleted before it was ever stored in the large storage. (It matters: 2277 is a real fault close to this place.) (Read, not run.)  
+Now: The test sees it now: a value that was in the large storage already and was then taken away does not come back either.  
+Where: `tests/full-phone-page.test.mjs`  
+Behaviour test: `tests/full-phone-page.test.mjs`
+
+**#1073 Audit issue 2016: a value that never reached the large storage is not there, and the start has …**  
+Before: The value is never read back and up to three starts pass. (2283, a real fault, hides behind this.) (Read, not run.)  
+Now: The test sees it now: a value that never reached the large storage is not there, and the start has waited once for it.  
+Where: `tests/full-phone-page.test.mjs`  
+Behaviour test: `tests/full-phone-page.test.mjs`
+
+**#1074 Audit issue 2021: it is the new value that is kept, not the one of before that has the same length**  
+Before: The second text is the same as the first one, so a lost write is not seen. (Read, not run.)  
+Now: The test sees it now: it is the new value that is kept, not the one of before that has the same length.  
+Where: `tests/full-phone-page.test.mjs`  
+Behaviour test: `tests/full-phone-page.test.mjs`
+
+**#1075 Audit issue 2041: a question with a body waits, and then goes out once with its own method, body …**  
+Before: The held request is only checked by its address; a POST that comes back as a GET passes. (Read, not run.)  
+Now: The test sees it now: a question with a body waits, and then goes out once with its own method, body and headers.  
+Where: `tests/lock-ended-page.test.mjs`  
+Behaviour test: `tests/lock-ended-page.test.mjs`
+
+**#1076 Audit issue 2042: a NO PLAY never gets the lock, however high its number and however well its …**  
+Before: There is no NO PLAY row in that example. (Read, not run.)  
+Now: The test sees it now: a NO PLAY never gets the lock, however high its number and however well its market did.  
+Where: `tests/lock-rank-page.test.mjs`  
+Behaviour test: `tests/lock-rank-page.test.mjs`
+
+**#1077 Audit issue 2050: the count carries the past meetings with it**  
+Before: The meetings sign is never expected to be on. (Read, not run.)  
+Now: The test sees it now: the count carries the past meetings with it.  
+Where: `tests/match-open-page.test.mjs`  
+Behaviour test: `tests/match-open-page.test.mjs`
+
+**#1078 Audit issue 2053: a copy that is older, just as old, or of a pick that is settled changes not one …**  
+Before: Only the line and the pick are compared. (Read, not run.)  
+Now: The test sees it now: a copy that is older, just as old, or of a pick that is settled changes not one field; a newer one brings all of its own.  
+Where: `tests/one-pick-page.test.mjs`  
+Behaviour test: `tests/one-pick-page.test.mjs`
+
+**#1079 Audit issue 2063: no needless question for a game, and no list more than twice**  
+Before: The requests are not counted. (Read, not run.)  
+Now: The test sees it now: no needless question for a game, and no list more than twice.  
+Where: `tests/raid-page.test.mjs`  
+Behaviour test: `tests/raid-page.test.mjs`
+
+**#1080 Audit issue 2120: a note may name only a file of tests**  
+Before: True: a locked note may name any file as "its test", even itself. The guard would then guard nothing. No note does it now.  
+Now: The test sees it now: a note may name only a file of tests.  
+Where: `tests/locked-notes.test.mjs`  
+Behaviour test: `tests/locked-notes.test.mjs`
+
+**#1081 Audit issue 2131: the text to break is not there**  
+Before: True: four locked notes are guarded by a word only, so the fix could be taken out and the guard would stay green.  
+Now: The test sees it now: the text to break is not there.  
+Where: `tests/locked-notes.test.mjs`  
+Behaviour test: `tests/locked-notes.test.mjs`
+
+**#1082 Audit issue 2164: every open asks again, also after no connection and after an error page; the …**  
+Before: I read the test of today and it does not look at this. Read only, I did not run a fault for it.  
+Now: The test sees it now: every open asks again, also after no connection and after an error page; the saved copy stays the good one, under every address of the page.  
+Where: `tests/app-light-open.test.mjs`  
+Behaviour test: `tests/app-light-open.test.mjs`
+
+**#1083 Audit issue 2172: exactly the legs that moved are named as moved, with the old and the new line**  
+Before: I read the test of today and it does not look at this. Read only, I did not run a fault for it.  
+Now: The test sees it now: exactly the legs that moved are named as moved, with the old and the new line.  
+Where: `tests/book-page.test.mjs`  
+Behaviour test: `tests/book-page.test.mjs`
+
+**#1084 Audit issue 2185: a page whose name has a blank, a per cent sign or an accent opens**  
+Before: I read the test of today and it does not look at this. Read only, I did not run a fault for it.  
+Now: The test sees it now: a page whose name has a blank, a per cent sign or an accent opens.  
+Where: `tests/full-phone-page.test.mjs`  
+Behaviour test: `tests/full-phone-page.test.mjs`
+
+**#1085 Audit issue 2194: each kind of no has its own words**  
+Before: I broke the three messages and every check of the messages stayed green; only "the page runs this same script" saw a change.  
+Now: The test sees it now: each kind of no has its own words.  
+Where: `tests/lock-behaviour-page.test.mjs`  
+Behaviour test: `tests/lock-behaviour-page.test.mjs`
+
+**#1086 Audit issue 2195: each badge has the class and the letter of its level, LOW too**  
+Before: I gave the LOW badge the class of HIGH and the test stayed green.  
+Now: The test sees it now: each badge has the class and the letter of its level, LOW too.  
+Where: `tests/match-open-page.test.mjs`  
+Behaviour test: `tests/match-open-page.test.mjs`
+
+**#1087 Audit issue 2220: each game that is on stands there with the score of now**  
+Before: I read the test of today and it does not look at this. Read only, I did not run a fault for it.  
+Now: The test sees it now: each game that is on stands there with the score of now.  
+Where: `tests/raid-page.test.mjs`  
+Behaviour test: `tests/raid-page.test.mjs`
+
+**#1088 Audit issue 2232: a pick that was not taken stays unsent, whatever kind of no it was, and that …**  
+Before: No check answers with HTTP 200 and ok: false.  
+Now: The test sees it now: a pick that was not taken stays unsent, whatever kind of no it was, and that same pick is sent again later.  
+Where: `tests/twin-health-page.test.mjs`  
+Behaviour test: `tests/twin-health-page.test.mjs`
+
+**#1089 Audit issue 2313: and its explanation says how many games there were and whether they have met**  
+Before: I took the reason out of the badge and the test stayed green (21 of 21).  
+Now: The test sees it now: and its explanation says how many games there were and whether they have met.  
+Where: `tests/match-open-page.test.mjs`  
+Behaviour test: `tests/match-open-page.test.mjs`
+
+**#1090 Audit issue 2314: the screen shows the pick and the grade of each row itself**  
+Before: I read the test of today and it does not look at this. Read only, I did not run a fault for it.  
+Now: The test sees it now: the screen shows the pick and the grade of each row itself.  
+Where: `tests/lock-rank-page.test.mjs`  
+Behaviour test: `tests/lock-rank-page.test.mjs`
+
+**#1091 Audit issue 2330: a finger that slides over the letters, and a mouse, lead to the same places, …**  
+Before: I read the test of today and it does not look at this. Read only, I did not run a fault for it.  
+Now: The test sees it now: a finger that slides over the letters, and a mouse, lead to the same places, and nothing moves after they let go.  
+Where: `tests/twin-checks-page.test.mjs`  
+Behaviour test: `tests/twin-checks-page.test.mjs`
+
+**#1092 Audit issue 2331: a pick that was not taken stays unsent, whatever kind of no it was, and that …**  
+Before: I read the test of today and it does not look at this. Read only, I did not run a fault for it.  
+Now: The test sees it now: a pick that was not taken stays unsent, whatever kind of no it was, and that same pick is sent again later.  
+Where: `tests/twin-health-page.test.mjs`  
+Behaviour test: `tests/twin-health-page.test.mjs`
+
+**#1093 Audit issue 2379: every open asks again, also after no connection and after an error page; the …**  
+Before: Nothing shows that the app asks again after a bad answer. (Read, not run.)  
+Now: The test sees it now: every open asks again, also after no connection and after an error page; the saved copy stays the good one, under every address of the page.  
+Where: `tests/app-light-open.test.mjs`  
+Behaviour test: `tests/app-light-open.test.mjs`
