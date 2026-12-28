@@ -2352,7 +2352,7 @@ Behaviour test: `tests/list-fixes.test.mjs`
 
 **#428 Audit issue 338: a chance that is not there**  
 Before: A missing win chance is shown as "0.0%" and not as a dash.  
-Now: It is shown as —, not as 0.0%. The other engines do not have this part.  
+Now: Owner's order of 28 December 2026: a missing win chance is shown as NaN, not as 0.0% and no longer as a dash. The other engines do not have this part.  
 Where: `index.html`  
 Behaviour test: `tests/list-fixes.test.mjs`
 
@@ -3264,7 +3264,7 @@ Behaviour test: `tests/list-fixes.test.mjs`
 
 **#580 Audit issue 1631: a win chance that is no number in the copied slip**  
 Before: The copied slip could show "NaN%". The table shows a dash.  
-Now: It shows a line, never NaN%. Football copies its slip in another way.  
+Now: Owner's order of 28 December 2026: it shows NaN, never NaN% and no longer a dash. Football copies its slip in another way.  
 Where: `index.html`  
 Behaviour test: `tests/list-fixes.test.mjs`
 
@@ -6568,8 +6568,14 @@ Now: Owner's order of 27 December 2026: "Yes, fix them all, then relock and push
 Where: `index.html`  
 Behaviour test: `tests/games-used-page.test.mjs`
 
-**#1131 No cell shows the word "NaN"**  
-Before: Beside NO PLAY stood the word "NaN".  
-Now: Owner's order of 27 December 2026: "Yes, fix them all, then relock and push to main". A cell without a value shows a dash. Older records that hold the word are shown with a dash too.  
+**#1131 A cell without a value shows the word "NaN"**  
+Before: Beside NO PLAY stood the word "NaN", so a cell without a value was made to show a dash.  
+Now: Owner's order of 28 December 2026: NaN wherever a value is missing. A cell without a value shows NaN. Older records that hold a dash, or the word in any case, are shown as NaN too.  
 Where: `shared/table-view.js`  
+Behaviour test: `tests/table-view.test.mjs`
+
+**#1132 NaN wherever a value is missing**  
+Before: Missing values stood as a dash in the table, the Edge Lab, the report, Auto Parlay and the copied slip.  
+Now: Owner's order of 28 December 2026: every missing value is shown as NaN, in shared/table-view.js, shared/edge-lab.js and the page itself. An older dash and the word NaN are both read as missing, so neither stands as a name, a grade or a value. Numbers, picks and calculations did not change.  
+Where: `index.html`  
 Behaviour test: `tests/table-view.test.mjs`
