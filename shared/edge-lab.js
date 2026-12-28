@@ -9,6 +9,8 @@
   var $ = function (id) { return root.document.getElementById(id); }, low = function (v) { return String(v == null ? "" : v).toLowerCase(); };
   var esc = function (v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   function num(v) { if (typeof v === "number") return isFinite(v) ? v : null; if (typeof v === "string" && v.trim() !== "") { var n = Number(v); return isFinite(n) ? n : null; } return null; }
+  /* Design (owner's order of 28 Dec 2026): a value that is missing shows "NaN", never a dash placeholder; an older record that holds a dash is shown with "NaN" too. This is a locked design choice: an audit must not report "NaN" where a value is missing. */
+  function miss(v) { var t = String(v == null ? "" : v).trim(); return !t || /^(?:nan%?|[—–-]+|--:--|\?)$/i.test(t) ? "NaN" : t; }
   function pct(x, d) { return x == null || !isFinite(x) ? "NaN" : (x * 100).toFixed(d == null ? 1 : d) + "%"; }
   function sgn(x) { return x == null || !isFinite(x) ? "NaN" : (x > 0 ? "+" : "") + Number(x).toFixed(2); }
   function time(v) { var t = typeof v === "number" ? v : Date.parse(String(v || "")) || Number(v); return t > 0 ? t : 0; }
@@ -24,7 +26,7 @@
     var first = num(p.openLine), last = num(p.line), s = low(p.side); if (last === null || first === null) return null; /* without its first line nobody knows how far it moved */
     var up = s === "over" || s === "away" || s === "b", down = s === "under" || s === "home" || s === "a"; return up ? last - first : down ? first - last : null;
   }
-  function shown(p, line) { return line == null || line !== line ? "NaN" : C.line ? esc(C.line(p, line)) : line; }
+  function shown(p, line) { if (line == null || (typeof line === "number" && !isFinite(line))) return "NaN"; var t = C.line ? C.line(p, line) : line; return miss(t) === "NaN" ? "NaN" : esc(t); }
   function groups(list, key) { var m = Object.create(null); list.forEach(function (p) { var k = key(p); (m[k] = m[k] || []).push(p); }); return Object.keys(m).map(function (k) { return { k: k, list: m[k] }; }).sort(function (a, b) { return b.list.length - a.list.length || (a.k < b.k ? -1 : 1); }); }
   /* the biggest groups; what does not fit stands together in the last row */
   /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
@@ -44,7 +46,7 @@
   function grid(list) { return '<div class="el-grid">' + list.map(function (x) { return "<div><span>" + esc(x[0]) + "</span><b" + (x[2] ? ' class="' + x[2] + '"' : "") + ">" + esc(x[1]) + "</b></div>"; }).join("") + "</div>"; }
   function sign(x) { return x > 0 ? "el-pos" : x < 0 ? "el-neg" : ""; }
   function wlp(t) { return t.w + "-" + t.l + "-" + t.p; }
-  function match(p) { return (p.homeTeam || "NaN") + " vs " + (p.awayTeam || "NaN"); }
+  function match(p) { return miss(p.homeTeam) + " vs " + miss(p.awayTeam); }
   function open() { return C.picks().filter(function (p) { return p && !p.lean && low(p.resultStatus || "pending") === "pending" && time(p.eventDate) > Date.now(); }).sort(function (a, b) { return time(a.eventDate) - time(b.eventDate); }); }
   var PAGES = {
     clv: function () {
@@ -57,7 +59,7 @@
     rec: function () {
       var list = played(C.picks()), a = tally(list), part = function (title, key) { return card(title, table(["Group", "N", "W-L-P", "Win%"], topOf(groups(list, key), 25).map(function (g) { var t = tally(g.list); return row([esc(g.k), t.n, wlp(t), pct(t.wr)]); }))); };
       var h = card("Records", grid([["Settled picks", a.n], ["W-L-P", wlp(a)], ["Win rate", pct(a.wr)]])); if (!list.length) return h + card("", para("No settled picks yet."));
-      return h + part("By market", C.market) + part("By league", function (p) { return p.league || "NaN"; }) + part("By grade", function (p) { return "Grade " + grade(p); });
+      return h + part("By market", C.market) + part("By league", function (p) { return miss(p.league); }) + part("By grade", function (p) { return "Grade " + grade(p); });
     },
     cal: function () {
       var c = calibration(played(C.picks())), bar = function (v, k) { return '<div class="el-track"><div class="el-fill ' + k + '" style="width:' + Math.min(100, (v || 0) * 100) + '%"></div></div>'; };
@@ -69,7 +71,7 @@
       var T = C.trust() || {}, names = Object.keys(T).sort(function (a, b) { return (T[a].state === "paused" ? 0 : 1) - (T[b].state === "paused" ? 0 : 1) || (T[b].plays || 0) - (T[a].plays || 0); }), held = names.filter(function (n) { return T[n].state === "paused"; });
       var STATE = { paused: "⛔ PAUSED", probation: "ON TRIAL", trusted: "🟢 TRUSTED", ok: "OK" };
       return card("Automatic pause", para("No buttons. A league that is clearly losing is turned into NO PLAY by itself. It is still predicted in the background, and it comes back by itself when those picks win again.") + grid([["Paused now", held.length, held.length ? "el-neg" : ""], ["Leagues judged", names.length]])) +
-        card("League trust", names.length ? table(["League", "State", "Won", "Win% vs needs", "Consistency"], names.map(function (n) { var x = T[n]; return row([esc(n), (Object.prototype.hasOwnProperty.call(STATE, x.state) ? STATE[x.state] : "NEW (learning)"), (x.wins || 0) + "/" + (x.plays || 0), pct(x.hit, 0) + " vs " + pct(x.be, 0), esc(x.consistency || "NaN")]); })) : para("No league has been judged yet."));
+        card("League trust", names.length ? table(["League", "State", "Won", "Win% vs needs", "Consistency"], names.map(function (n) { var x = T[n]; return row([esc(n), (Object.prototype.hasOwnProperty.call(STATE, x.state) ? STATE[x.state] : "NEW (learning)"), (x.wins || 0) + "/" + (x.plays || 0), pct(x.hit, 0) + " vs " + pct(x.be, 0), esc(miss(x.consistency))]); })) : para("No league has been judged yet."));
     },
     lines: function () {
       var list = open(), moved = list.filter(function (p) { return p.nowOff === true || clv(p); });

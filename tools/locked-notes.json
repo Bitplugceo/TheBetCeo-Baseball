@@ -463,7 +463,7 @@
   "now": "Every pick carries DQ H, M or L in Tracked Picks and in every Auto Parlay row, main and backup, with the same rule in all engines (shared/data-quality.js): how many recent games of both sides there were to look at, and whether they met before. It is saved with the prediction.",
   "file": "index.html",
   "has": [
-   "<td class=\"conf-none\">${escapeHtml(TableView.shown(p.grade).toUpperCase())}${DataQuality.html({ dq: bzDqOf(p) })}</td>"
+   "<td class=\"conf-none\">${escapeHtml(TableView.shown(p.grade) === \"NaN\" ? \"NaN\" : TableView.shown(p.grade).toUpperCase())}${DataQuality.html({ dq: bzDqOf(p) })}</td>"
   ]
  },
  {
@@ -1579,7 +1579,7 @@
   "now": "Fixed in baseball as described above; the guard text below is the fix standing in the code, proven with made-up data in tests/phase5-bz-r1.test.mjs.",
   "file": "shared/match-open.js",
   "has": [
-   "var t = shown == null ? (x ? name(x) : \"? vs ?\") : shown; if (!x || !x.league || !(x.id || x.home && x.away)) return esc(t);"
+   "var t = shown == null ? (x ? name(x) : \"NaN vs NaN\") : shown; if (!x || !x.league || !(x.id || x.home && x.away)) return esc(t);"
   ],
   "test": "tests/phase5-locked-behaviour.test.mjs"
  },

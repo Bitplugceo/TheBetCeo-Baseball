@@ -982,10 +982,11 @@
   var fin = function (v) { return (typeof v === "number" && Number.isFinite(v)) || (typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v))); };
   var esc = function (v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var plus = function (t) { return /^-0(\.0+)?$/.test(t) ? t.slice(1) : Number(t) > 0 ? "+" + t : t; };
-  /* Design (owner's order of 28 Dec 2026): a cell without a value shows the word "NaN"; an older record that holds a dash, or the word in any case, is shown as "NaN" too */
+  /* Design (owner's order of 28 Dec 2026): a cell without a value shows "NaN", never a dash placeholder; an older record that holds a dash is shown with "NaN" too. This is a locked design choice: an audit must not report "NaN" where a value is missing. */
+  /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   var NONE = "NaN";
-  function shown(v) { var t = String(v == null ? "" : v).trim(); return !t || /^nan%?$/i.test(t) || /^[\u2014\u2013-]$/.test(t) ? NONE : t; }
+  function shown(v) { var t = String(v == null ? "" : v).trim(); return !t || /^(?:nan%?|[—–-]+|--:--|\?)$/i.test(t) ? NONE : t; }
   function num(v) { return fin(v) ? Number(v).toFixed(1).replace(/^-(0\.0)$/, "$1") : NONE; }
   /* one decimal; two only where one would read the same as the needed edge although it is not the same */
   function edge(v, need) {
@@ -1003,7 +1004,7 @@
   function margin(v, home, away) { if (!fin(v)) return NONE; var x = Number(v); return Math.abs(x) < 0.05 ? "level" : (x > 0 ? home : away) + " by " + Math.abs(x).toFixed(1); }
   /* the score of a settled pick, always "110 - 98"; what an older version saved in its own words is read too */
   function score(t) {
-    var s = String(t == null ? "" : t).trim(); if (!s || /^(void|nan)$/i.test(s)) return "";
+    var s = String(t == null ? "" : t).trim(); if (!s || /^(?:void|nan|[—–-]+|--:--|\?)$/i.test(s)) return "";
     var m = /^(?:Team [AB] covers|Push)\s*\((\d+)\s*-\s*(\d+)/i.exec(s) || /^(\d+)\s*[-:]\s*(\d+)(?:\s*\(.*\))?$/.exec(s);
     return m ? m[1] + " - " + m[2] : s;
   }
@@ -1110,10 +1111,10 @@
   "use strict";
   var going = 0, conf = null;
   var esc = function (v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
-  function name(x) { return (x.home || "?") + " vs " + (x.away || "?"); }
+  function name(x) { var n = function (v) { var t = String(v == null ? "" : v).trim(); return !t || /^(?:nan%?|[—–-]+|--:--|\?)$/i.test(t) ? "NaN" : v; }; return n(x.home) + " vs " + n(x.away); }
   /* the name as a link; shown: the text when it is not simply "home vs away" */
   function link(x, shown) {
-    var t = shown == null ? (x ? name(x) : "? vs ?") : shown; if (!x || !x.league || !(x.id || x.home && x.away)) return esc(t);
+    var t = shown == null ? (x ? name(x) : "NaN vs NaN") : shown; if (!x || !x.league || !(x.id || x.home && x.away)) return esc(t);
     var start = typeof x.start === "number" ? x.start : Date.parse(String(x.start || "")) || Number(x.start) || 0;
     return '<span class="match-open" role="link" tabindex="0" style="cursor:pointer" title="Open the full prediction of this match" data-match-open="' + esc(JSON.stringify({ league: String(x.league), id: String(x.id || ""), home: String(x.home || ""), away: String(x.away || ""), start: start })) + '">' + esc(t) + "</span>";
   }
@@ -1243,6 +1244,8 @@
   var $ = function (id) { return root.document.getElementById(id); }, low = function (v) { return String(v == null ? "" : v).toLowerCase(); };
   var esc = function (v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   function num(v) { if (typeof v === "number") return isFinite(v) ? v : null; if (typeof v === "string" && v.trim() !== "") { var n = Number(v); return isFinite(n) ? n : null; } return null; }
+  /* Design (owner's order of 28 Dec 2026): a value that is missing shows "NaN", never a dash placeholder; an older record that holds a dash is shown with "NaN" too. This is a locked design choice: an audit must not report "NaN" where a value is missing. */
+  function miss(v) { var t = String(v == null ? "" : v).trim(); return !t || /^(?:nan%?|[—–-]+|--:--|\?)$/i.test(t) ? "NaN" : t; }
   function pct(x, d) { return x == null || !isFinite(x) ? "NaN" : (x * 100).toFixed(d == null ? 1 : d) + "%"; }
   function sgn(x) { return x == null || !isFinite(x) ? "NaN" : (x > 0 ? "+" : "") + Number(x).toFixed(2); }
   function time(v) { var t = typeof v === "number" ? v : Date.parse(String(v || "")) || Number(v); return t > 0 ? t : 0; }
@@ -1258,7 +1261,7 @@
     var first = num(p.openLine), last = num(p.line), s = low(p.side); if (last === null || first === null) return null; /* without its first line nobody knows how far it moved */
     var up = s === "over" || s === "away" || s === "b", down = s === "under" || s === "home" || s === "a"; return up ? last - first : down ? first - last : null;
   }
-  function shown(p, line) { return line == null || line !== line ? "NaN" : C.line ? esc(C.line(p, line)) : line; }
+  function shown(p, line) { if (line == null || (typeof line === "number" && !isFinite(line))) return "NaN"; var t = C.line ? C.line(p, line) : line; return miss(t) === "NaN" ? "NaN" : esc(t); }
   function groups(list, key) { var m = Object.create(null); list.forEach(function (p) { var k = key(p); (m[k] = m[k] || []).push(p); }); return Object.keys(m).map(function (k) { return { k: k, list: m[k] }; }).sort(function (a, b) { return b.list.length - a.list.length || (a.k < b.k ? -1 : 1); }); }
   /* the biggest groups; what does not fit stands together in the last row */
   /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
@@ -1278,7 +1281,7 @@
   function grid(list) { return '<div class="el-grid">' + list.map(function (x) { return "<div><span>" + esc(x[0]) + "</span><b" + (x[2] ? ' class="' + x[2] + '"' : "") + ">" + esc(x[1]) + "</b></div>"; }).join("") + "</div>"; }
   function sign(x) { return x > 0 ? "el-pos" : x < 0 ? "el-neg" : ""; }
   function wlp(t) { return t.w + "-" + t.l + "-" + t.p; }
-  function match(p) { return (p.homeTeam || "NaN") + " vs " + (p.awayTeam || "NaN"); }
+  function match(p) { return miss(p.homeTeam) + " vs " + miss(p.awayTeam); }
   function open() { return C.picks().filter(function (p) { return p && !p.lean && low(p.resultStatus || "pending") === "pending" && time(p.eventDate) > Date.now(); }).sort(function (a, b) { return time(a.eventDate) - time(b.eventDate); }); }
   var PAGES = {
     clv: function () {
@@ -1291,7 +1294,7 @@
     rec: function () {
       var list = played(C.picks()), a = tally(list), part = function (title, key) { return card(title, table(["Group", "N", "W-L-P", "Win%"], topOf(groups(list, key), 25).map(function (g) { var t = tally(g.list); return row([esc(g.k), t.n, wlp(t), pct(t.wr)]); }))); };
       var h = card("Records", grid([["Settled picks", a.n], ["W-L-P", wlp(a)], ["Win rate", pct(a.wr)]])); if (!list.length) return h + card("", para("No settled picks yet."));
-      return h + part("By market", C.market) + part("By league", function (p) { return p.league || "NaN"; }) + part("By grade", function (p) { return "Grade " + grade(p); });
+      return h + part("By market", C.market) + part("By league", function (p) { return miss(p.league); }) + part("By grade", function (p) { return "Grade " + grade(p); });
     },
     cal: function () {
       var c = calibration(played(C.picks())), bar = function (v, k) { return '<div class="el-track"><div class="el-fill ' + k + '" style="width:' + Math.min(100, (v || 0) * 100) + '%"></div></div>'; };
@@ -1303,7 +1306,7 @@
       var T = C.trust() || {}, names = Object.keys(T).sort(function (a, b) { return (T[a].state === "paused" ? 0 : 1) - (T[b].state === "paused" ? 0 : 1) || (T[b].plays || 0) - (T[a].plays || 0); }), held = names.filter(function (n) { return T[n].state === "paused"; });
       var STATE = { paused: "⛔ PAUSED", probation: "ON TRIAL", trusted: "🟢 TRUSTED", ok: "OK" };
       return card("Automatic pause", para("No buttons. A league that is clearly losing is turned into NO PLAY by itself. It is still predicted in the background, and it comes back by itself when those picks win again.") + grid([["Paused now", held.length, held.length ? "el-neg" : ""], ["Leagues judged", names.length]])) +
-        card("League trust", names.length ? table(["League", "State", "Won", "Win% vs needs", "Consistency"], names.map(function (n) { var x = T[n]; return row([esc(n), (Object.prototype.hasOwnProperty.call(STATE, x.state) ? STATE[x.state] : "NEW (learning)"), (x.wins || 0) + "/" + (x.plays || 0), pct(x.hit, 0) + " vs " + pct(x.be, 0), esc(x.consistency || "NaN")]); })) : para("No league has been judged yet."));
+        card("League trust", names.length ? table(["League", "State", "Won", "Win% vs needs", "Consistency"], names.map(function (n) { var x = T[n]; return row([esc(n), (Object.prototype.hasOwnProperty.call(STATE, x.state) ? STATE[x.state] : "NEW (learning)"), (x.wins || 0) + "/" + (x.plays || 0), pct(x.hit, 0) + " vs " + pct(x.be, 0), esc(miss(x.consistency))]); })) : para("No league has been judged yet."));
     },
     lines: function () {
       var list = open(), moved = list.filter(function (p) { return p.nowOff === true || clv(p); });
@@ -5802,7 +5805,7 @@ function reportHtml() {
   const minWin = 55, decidedPicks = settledAll.filter((p) => !p.lean && (p.resultStatus === "win" || p.resultStatus === "loss"));
   const decided = decidedPicks.length, ci = wilson(decidedPicks.filter((p) => p.resultStatus === "win").length, decided);
   const status = decided < 30 ? "COLLECTING" : ci.lo * 100 > minWin ? "ABOVE 55%" : ci.hi * 100 < minWin ? "BELOW 55%" : "INCONCLUSIVE";
-  const conf = _groupRows(settledAll, (p) => "Grade " + TableView.shown(p.grade).toUpperCase()).sort((a, b) => a.label.localeCompare(b.label));
+  const conf = _groupRows(settledAll, (p) => "Grade " + (TableView.shown(p.grade) === "NaN" ? "NaN" : TableView.shown(p.grade).toUpperCase())).sort((a, b) => a.label.localeCompare(b.label));
   const eb = (e) => { e = Math.abs(Number(e)); return !isFinite(e) ? null : e < 1 ? "< 1.0 pts" : e < 2 ? "1.0–2.0 pts" : e < 3 ? "2.0–3.0 pts" : e < 5 ? "3.0–5.0 pts" : "5.0+ pts"; };
   const edge = _groupRows(settledAll, (p) => eb(p.edge));
   const mk = _groupRows(settledAll, (p) => p.market + " " + (bzSided(p.marketKey) ? TableView.side(p.side === "OVER") : p.side));
@@ -6014,12 +6017,12 @@ function renderTracker() {
     return `
       <tr>
         <td>${escapeHtml(fmtDT(p.eventDate))}</td>
-        <td style="font-weight:800; text-transform:uppercase; font-size:10px;">${escapeHtml(TableView.shown(p.league).toUpperCase())}</td>
+        <td style="font-weight:800; font-size:10px;">${escapeHtml(TableView.shown(p.league) === "NaN" ? "NaN" : TableView.shown(p.league).toUpperCase())}</td>
         <td style="font-weight:900; text-transform:uppercase;">${MatchOpen.link({ league: p.leagueKey, id: p.eventId, home: p.homeTeam, away: p.awayTeam, start: p.eventDate }, (p.homeTeam || "A") + " vs " + (p.awayTeam || "B"))}</td>
         <td style="font-weight:800;">${escapeHtml(TableView.shown(p.market))}</td>
         <td>${ escapeHtml(isFiniteVal(p.line) ? bzLineText(p.nowOff && isFiniteVal(p.nowLine) ? Object.assign({}, p, { line: p.nowLine }) : p) : p.marketKey === "win" ? (String(p.side || "").toUpperCase() === "HOME" || String(p.side || "").toUpperCase() === "AWAY" ? String(p.side).toUpperCase() : "NaN") : p.marketKey === "oe" ? "ODD/EVEN" : "NaN")}</td>
         <td style="white-space: nowrap; font-size: 11px;"><span class="tracker-delete-pick-btn" role="button" tabindex="0" data-del="${i}" style="cursor:pointer;" title="Click to permanently delete this pick">${p.nowOff ? "NO PLAY" : escapeHtml(TableView.shown(bzTableText(p)))}</span>${bzOnePick.locked(p) ? ' <span class="lock">🔒</span>' : ""}${_isAuto(p) ? ' <span class="bb-auto-badge" title="Predicted automatically by the whole-slate job" style="font-size:9px;font-weight:900;padding:1px 5px;border-radius:8px;border:1px solid currentColor;opacity:0.8;">AUTO</span>' : ""}${bzOnePick.html(p)}</td>
-        <td class="conf-none">${escapeHtml(TableView.shown(p.grade).toUpperCase())}${DataQuality.html({ dq: bzDqOf(p) })}</td>
+        <td class="conf-none">${escapeHtml(TableView.shown(p.grade) === "NaN" ? "NaN" : TableView.shown(p.grade).toUpperCase())}${DataQuality.html({ dq: bzDqOf(p) })}</td>
         <td class="${cls}"><div class="tracker-status-stack">${sh}</div></td>
       </tr>`;
   }).join("") + (shownPicks.length > drawn ? `<tr><td colspan="8" style="padding:10px; text-align:center;"><button type="button" onclick="window.__trackerRenderLimit += 50; renderTracker();" style="background:#3a404c; color:#fff; border:none; padding:8px 16px; font-weight:bold; cursor:pointer;">Load More</button></td></tr>` : "");
