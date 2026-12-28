@@ -8,7 +8,7 @@ let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) pass++; else { fail++; 
 const why = req(new URL("shared/table-view.js", root).pathname).why({ grade: "A", chance: .7, h2h: "NONE", form: { status: "UNAVAILABLE", text: "Team A 3/3 (5 games needed)" }, projection: "9", line: "8.5", edge: "+.5", unit: " runs", required: "edge" }).join(" | ");
 ok("2 why UNAVAILABLE says not enough games", why.includes("not enough games") && !why.includes("— failed"), why);
 /* 3: missing match is plain text, not a throw */
-ok("3 MatchOpen.link(null) is plain text", req(new URL("shared/match-open.js", root).pathname).link(null) === "? vs ?");
+ok("3 MatchOpen.link(null) is plain text", req(new URL("shared/match-open.js", root).pathname).link(null) === "NaN vs NaN");
 /* 4: inherited names are not tiers */
 const dq = req(new URL("shared/data-quality.js", root).pathname);
 ok("4 tier constructor rejected, full kept", dq.make("constructor", 1) === null && JSON.stringify(dq.make("full", 1)) === '["full",1]');

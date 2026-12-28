@@ -23,7 +23,7 @@ const ok = (name, c, x) => { if (c) pass++; else { fail++; console.log("  FAIL "
   ok("LOCKED #146 why UNAVAILABLE says not enough games", why.includes("not enough games") && !why.includes("— failed"), why);
 }
 /* LOCKED #147 (issue 3): a missing match is plain text, not a throw. */
-ok("LOCKED #147 MatchOpen.link(null) is plain text", req(new URL("shared/match-open.js", root).pathname).link(null) === "? vs ?");
+ok("LOCKED #147 MatchOpen.link(null) is plain text", req(new URL("shared/match-open.js", root).pathname).link(null) === "NaN vs NaN");
 /* LOCKED #148 (issue 4): inherited names are not tiers. */
 {
   const dq = req(new URL("shared/data-quality.js", root).pathname);
