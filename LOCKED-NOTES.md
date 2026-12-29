@@ -6840,7 +6840,7 @@ Where: `index.html`
 
 **#1184 Basketball round 2, issue 720: Only the engines' own pages may read the server's answers in a browser**  
 Before: Any website could read them if it had the key.  
-Now: The server names the page that asks, and only when it is one of the engines' pages. The public copy of the app stays open to all.  
+Now: The server names the page that asks, and only when it is one of the engines' pages. The hourly robots, which open the page on their own machine (127.0.0.1), count as our own. The public copy of the app stays open to all.  
 Where: `worker/bz-worker.js`
 
 **#1185 Basketball round 2, issue 1097: The filter buttons react on a finger's width**  
