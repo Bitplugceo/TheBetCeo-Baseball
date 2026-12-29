@@ -13061,5 +13061,17 @@
    "export const GAP_MS = 10 * 60e3;"
   ],
   "test": "tests/order2.test.mjs"
+ },
+ {
+  "n": 1193,
+  "title": "The recent form counts games of this season and the last one, nothing older",
+  "was": "The last ten games were filled up from any older season.",
+  "now": "Owner's order of 29 December 2026: \"Anything older than last season should be counted out but if it's still within the range of this current season and last then it's acceptable\". One shared rule in all engines: a game of the last twelve months always counts, one older than two years never, and between them the breaks between seasons are counted (tennis: calendar years). The meetings of the two teams have their own rule, and the team ratings weigh old games down by themselves.",
+  "file": "index.html",
+  "has": [
+   "return { gH: GamesUsed.recent(own.gH, f.start || asOf), gA: GamesUsed.recent(own.gA, f.start || asOf)",
+   "GamesUsed.recent((Array.isArray(rows) ? rows : [])"
+  ],
+  "test": "tests/order2.test.mjs"
  }
 ]

@@ -1,4 +1,4 @@
-/* LOCKED NOTES: LOCKED NOTE #1189 (LOCKED #1189), LOCKED NOTE #1190 (LOCKED #1190), LOCKED NOTE #1191 (LOCKED #1191), LOCKED NOTE #1192 (LOCKED #1192) */
+/* LOCKED NOTES: LOCKED NOTE #1189 (LOCKED #1189), LOCKED NOTE #1190 (LOCKED #1190), LOCKED NOTE #1191 (LOCKED #1191), LOCKED NOTE #1192 (LOCKED #1192), LOCKED NOTE #1193 (LOCKED #1193) */
 /* The checks for the owner's order of 29 December 2026. Each one runs the engine's own code on made-up data; nothing is fetched. */
 import fs from "node:fs";
 const file = (f) => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8"), page = file("index.html");
@@ -16,5 +16,10 @@ await group("a blocked robot", async () => { const { createRequire } = await imp
   const on = {}, q = (u, e, m) => ({ url: () => u, method: () => m || "GET", failure: () => ({ errorText: e }) }), c = watchOwn({ on: (n, g) => { on[n] = g; } }, (u) => /own/.test(u)), a = (u, s) => ({ status: () => s, request: () => q(u) });
   for (const x of [q("own/1"), q("own/2"), q("own/3", "", "OPTIONS"), q("other")]) on.request(x); on.requestfailed(q("own/1", "net::ERR_FAILED")); on.requestfailed(q("own/2", "net::ERR_ABORTED")); on.requestfailed(q("other", "net::ERR_FAILED")); [401, 403, 404, 200, 429, 502].forEach((s) => on.response(a("own/2", s))); on.response(a("other", 500)); same("what counts as lost", c, { asked: 2, lost: 5 });
   same("the robot hands both numbers over", /lost: (own|asked)\.lost, useful: /.test(file("tools/shadow-run.js")), true); });
+await group("LOCKED #1193", async () => { const { createRequire } = await import("node:module"), { recent } = createRequire(import.meta.url)("../shared/games-used.js"), D = 864e5, now = Date.UTC(2026, 11, 29), ago = (...d) => d.map((x) => ({ t: now - x * D })), days = (l) => l.map((g) => Math.round((now - g.t) / D));
+  same("LOCKED #1193 this season and the last one count, the one before does not", days(recent(ago(5, 60, 250, 300, 420, 620, 640), now)), [5, 60, 250, 300, 420]);
+  same("LOCKED #1193 a team that left out a season has none of the season before last", days(recent(ago(2, 30, 600, 610), now)), [2, 30]);
+  same("LOCKED #1193 national teams have long breaks: a year always counts, two years never", days(recent(ago(40, 130, 260, 364, 500, 731), now)), [40, 130, 260, 364]);
+  same("LOCKED #1193 tennis: this year and the last one", days(recent(ago(3, 100, 400, 727, 730), now, null, true)), [3, 100, 400, 727]); });
 /* CHECKS */
 console.log("the order of 29 December: " + good + " passed, " + bad + " failed"); process.exit(bad ? 1 : 0);
