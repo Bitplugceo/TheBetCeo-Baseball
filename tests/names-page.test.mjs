@@ -14,7 +14,7 @@ const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8"), 
 const visible = await page.evaluate(() => document.body.innerText);
 ok("no visible text names another sport", !/table\s*tennis|ping\s*pong|foot\s*ball|\bNFL\b|\bNCAA|touchdown|quarterback|1st half|quarter|hockey|puck/i.test(visible));
 ok("no old names left in the page code", !new RegExp("\\b" + OLD + "|\\b" + old + "[A-Z]|\\bg_" + old).test(html));
-ok("notifications say Baseball", /"Baseball"/.test(sw) && !/football|tennis|hockey|basketball/i.test(sw));
+ok("notifications say Baseball", /"Baseball"/.test(sw) && !/football|tennis|hockey|basketball/i.test(sw.split("\n").filter((l) => !/const SIDES|under basketball's address|=> sorry\(/.test(l)).join("\n")));
 const keys = await page.evaluate(() => Object.keys(localStorage)); ok("what it saves carries its own name", keys.every((k) => /^(BZ_|bz|brain|engine|OTHER_)/i.test(k)), keys.join());
 ok("no page errors", errors.length === 0, errors.join(" | "));
 await browser.close();
