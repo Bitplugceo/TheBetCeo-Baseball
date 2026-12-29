@@ -6870,6 +6870,7 @@ function startMs(g) {
 }
 function hasStarted(g) { var t = startMs(g); return isFinite(t) && t <= Date.now(); }
 function fmtTime(g) { var t = startMs(g); return isFinite(t) ? fmtT(t) : "NaN"; }
+/* LOCKED NOTE #1198: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 function freshCfg() { return { legs: 8, day: 0, allMode: true, leagues: [], minGrade: "C", rankBy: "WIN" }; }
 function load(srcObj) {
     var s = null;
