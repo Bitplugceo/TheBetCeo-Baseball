@@ -18,7 +18,21 @@ export const BUILD = "bz-worker-v1.0.0";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, X-BZ-Admin, X-BZ-Key, X-Engine-Proxy-Token" };
 const json = (body, status) => new Response(JSON.stringify(body), { status: status || 200, headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, CORS) });
 
+/* LOCKED NOTE #1184: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+/* in a browser only the engines' own pages may read the answers; the public copy of the app stays open to all */
+const OWN_PAGE = /^https:\/\/(([a-z0-9-]+\.)?thebetceo-(basketball|ice-hockey|american-football|tennis|baseball|football)\.pages\.dev|bitplugceo\.github\.io)$/;
+export function ownPagesOnly(request, res) {
+  const from = request.headers.get("Origin");
+  if (!from || res.headers.get("Access-Control-Allow-Origin") !== "*") return res;
+  const own = OWN_PAGE.test(from) || from === new URL(request.url).origin;
+  const put = (r) => { if (own) r.headers.set("Access-Control-Allow-Origin", from); else r.headers.delete("Access-Control-Allow-Origin"); r.headers.append("Vary", "Origin"); return r; };
+  try { return put(res); } catch (_e) { return put(new Response(res.body, res)); } /* an answer of another server can not be changed itself */
+}
 export default {
+  async fetch(request, env, ctx) { const res = await engine.fetch(request, env, ctx); return new URL(request.url).pathname.startsWith("/app-mirror/") ? res : ownPagesOnly(request, res); },
+  scheduled: (event, env, ctx) => engine.scheduled(event, env, ctx),
+};
+const engine = {
   async fetch(request, env, ctx) {
     { const _mu = new URL(request.url); if (_mu.pathname.startsWith("/app-mirror/")) return await appMirrorRoute(request, _mu, "/TheBetCeo-Baseball/"); }
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });

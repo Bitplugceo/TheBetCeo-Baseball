@@ -15,4 +15,5 @@ export function bring(all) {
 }
 const load = async (store) => { const { games } = await allGames(store, Date.now()); return games.length ? bring(games) : null; };
 const plan = async () => ({ list: ["mlb"], parts: PARTS, valid: Date.UTC(2024, 0, 1) / 1000, later: Date.UTC(2025, 0, 1) / 1000, groups: {}, scale: 0.2, detail: [] });
-if (!isMainThread && workerData && workerData.settings) await thread(load); else if (isMainThread && process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) main(fileURLToPath(import.meta.url), plan).catch((e) => { console.log("::error::Settings: " + ((e && e.stack) || e)); process.exit(1); });
+if (!isMainThread && workerData && workerData.settings) await thread(load); else /* LOCKED NOTE #1173: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+if (isMainThread && process.argv[1] && fs.existsSync(process.argv[1]) && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) main(fileURLToPath(import.meta.url), plan).catch((e) => { console.log("::error::Settings: " + ((e && e.stack) || e)); process.exit(1); });

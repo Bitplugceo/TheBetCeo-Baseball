@@ -81,8 +81,8 @@
     dq: function () {
       var list = played(C.picks()), m = { HIGH: [], MEDIUM: [], LOW: [], "": [] }; list.forEach(function (p) { m[root.DataQuality.level({ dq: C.dq(p) })].push(p); }); var hi = tally(m.HIGH), lo = tally(m.LOW), c = root.DATA_QUALITY_CFG || {};
       return card("Data quality", para("Every pick carries a badge: <b>DQ H / M / L</b>. It says how much there was to look at: recent games of both sides (" + esc(c.full || "8 or more for each") + " is full), and whether they met before.")) +
-        card("", table(["Quality", "Picks", "W-L", "Win%"], ["HIGH", "MEDIUM", "LOW", ""].map(function (k) { var t = tally(m[k]); return row([k || "Older picks (not saved)", m[k].length, t.w + "-" + t.l, pct(t.wr)]); }))) +
-        card("", para(hi.dec >= 20 && lo.dec >= 20 ? "<b>" + (hi.wr > lo.wr + .03 ? "The badge works: picks with much data win more often." : "The badge does not separate winners yet.") + "</b>" : "It needs 20 settled picks in both HIGH and LOW to judge."));
+        card("", table(["Quality", "Picks", "W-L-P", "Win%"], ["HIGH", "MEDIUM", "LOW", ""].map(function (k) { var t = tally(m[k]); return row([k || "Older picks (not saved)", m[k].length, t.w + "-" + t.l + "-" + t.p, pct(t.wr)]); }))) +
+        card("", para(hi.dec >= 20 && lo.dec >= 20 ? "<b>" + (hi.wr - lo.wr > 1.645 * Math.sqrt(hi.wr * (1 - hi.wr) / hi.dec + lo.wr * (1 - lo.wr) / lo.dec) /* more than luck gives */ ? "The badge works: picks with much data win more often." : "The badge does not separate winners yet.") + "</b>" : "It needs 20 settled picks in both HIGH and LOW to judge."));
     },
     tools: function () {
       var f = print();

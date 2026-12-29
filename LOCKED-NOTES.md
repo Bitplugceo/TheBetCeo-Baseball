@@ -6579,3 +6579,281 @@ Before: Missing values stood as a dash in the table, the Edge Lab, the report, A
 Now: Owner's order of 28 December 2026: every missing value is shown as NaN, in shared/table-view.js, shared/edge-lab.js and the page itself. An older dash and the word NaN are both read as missing, so neither stands as a name, a grade or a value. Numbers, picks and calculations did not change.  
 Where: `index.html`  
 Behaviour test: `tests/table-view.test.mjs`
+
+**#1133 Basketball round 2, issue 186: A moved handicap the engine does not believe in**  
+Before: A handicap whose line had moved could be booked on a line that the engine's own number does not reach.  
+Now: The engine's own number must stand on the right side of the new handicap line too; else the game is left out.  
+Where: `shared/slip-book.js`
+
+**#1134 Basketball round 2, issue 762: The settings report uses the right sums**  
+Before: The report that compares settings learnt the weights of every setting from the first piece of the sums, whatever setting it named.  
+Now: Every setting gets the weights of its own sums.  
+Where: `tools/settings-core.mjs`
+
+**#1135 Basketball round 2, issue 213: Two runs can never both open the private brain**  
+Before: Two runs at the same moment could both read the mark as free, and two first runs could each make a key.  
+Now: Every run first writes a mark of its own, before the key is read or made. The oldest mark wins, the others wait or leave. The older mark (note #1005) stays as well.  
+Where: `tools/brain-open.mjs`
+
+**#1136 Basketball round 2, issue 1107: The first screen does not wait for the title font**  
+Before: The page waited for a font of another site before it showed anything.  
+Now: The font of the title comes in afterwards. The other steps (loading parts of the page only when they are opened) were not done: they would cut the page in pieces, which this product does not do.  
+Where: `index.html`
+
+**#1137 Basketball round 2, issue 511: The hint for random slips knows which games were used**  
+Before: It looked at the wrong place and never warned.  
+Now: It counts the unused games.  
+Where: `index.html`
+
+**#1138 Basketball round 2, issue 513: "Clear" clears only the leagues that are shown**  
+Before: It also cleared leagues hidden by the search.  
+Now: Hidden ones stay as they are, as with "Select all shown".  
+Where: `index.html`
+
+**#1139 Basketball round 2, issue 855: On a small phone the words of the top line do not lie on each other**  
+Before: The middle part could cover the name and the buttons.  
+Now: On narrow screens the parts stand beside each other.  
+Where: `index.html`  
+Behaviour test: `tests/round2.test.mjs`
+
+**#1140 Basketball round 2, issue 857: Three empty style rules are gone**  
+Before: They did nothing.  
+Now: They are taken out.  
+Where: `index.html`
+
+**#1141 Basketball round 2, issue 865: The hidden screens of the siren are written on the page**  
+Before: Only a mouse could see that two taps open more.  
+Now: A small line under the title says it.  
+Where: `index.html`
+
+**#1142 Basketball round 2, issue 908: A market without a win has an empty bar**  
+Before: The bar was a little filled.  
+Now: Zero is zero.  
+Where: `index.html`
+
+**#1143 Basketball round 2, issue 953: The leagues stand in the order of the alphabet**  
+Before: Inside a letter they stood as they were typed.  
+Now: They are sorted by name.  
+Where: `index.html`
+
+**#1144 Basketball round 2, issue 955: A pick shows one line, not two**  
+Before: When the text held an older line, the new one was put behind it.  
+Now: The new one takes its place; a number inside a team name stays.  
+Where: `index.html`
+
+**#1145 Basketball round 2, issue 963: One pick is "1 leg"**  
+Before: It said "1 legs".  
+Now: The word fits the number.  
+Where: `index.html`
+
+**#1146 Basketball round 2, issue 965: Used games are counted once**  
+Before: Each stood under two names and counted twice.  
+Now: Only one of the names counts.  
+Where: `index.html`
+
+**#1147 Basketball round 2, issue 1003: The round refresh button lies in the corner**  
+Before: It lay over the text in the middle of the right side.  
+Now: It starts at the bottom right, and the pages end a little higher so that it covers nothing.  
+Where: `index.html`
+
+**#1148 Basketball round 2, issue 1013: A refused bet is remembered, however its line is written**  
+Before: "164.50" and "164.5" counted as two, so it was asked again.  
+Now: The number counts, not the way it is written.  
+Where: `shared/slip-book.js`
+
+**#1149 Basketball round 2, issue 1099: Files with keys can not be uploaded by mistake**  
+Before: Only one kind of them was on the list.  
+Now: .env files are on it too.  
+Where: `.gitignore`  
+Behaviour test: `tests/round2.test.mjs`
+
+**#1150 Basketball round 2, issue 267: The PIN screen can be scrolled on a short screen**  
+Before: With the keyboard open a part of the card was cut off.  
+Now: The screen scrolls, and the card stays in the middle when it fits.  
+Where: `index.html`  
+Behaviour test: `tests/round2-page.test.mjs`
+
+**#1151 Basketball round 2, issue 510: A long booking code says how many games it has, also after a reload**  
+Before: It showed 60 games before and 51 after.  
+Now: It shows 50 and "+10 more" both times.  
+Where: `index.html`
+
+**#1152 Basketball round 2, issue 512: "Clear" clears the games too**  
+Before: They came back as soon as a league was chosen.  
+Now: They are gone. Booking codes and the tracker stay.  
+Where: `index.html`
+
+**#1153 Basketball round 2, issue 964: Two games of a slip are the same only with the same number**  
+Before: The same last figures were enough.  
+Now: The whole number counts.  
+Where: `index.html`
+
+**#1154 Basketball round 2, issue 1005: The look for a new version leaves nothing behind**  
+Before: After each one without an answer an ear stayed open.  
+Now: It is closed each time.  
+Where: `index.html`
+
+**#1155 Basketball round 2, issue 725: The keys for the notifications are tried before they are trusted**  
+Before: A pair of two halves that do not belong together was kept, and no notification could be signed.  
+Now: The pair signs a test word; when that fails a new pair takes its place.  
+Where: `worker/push.js`
+
+**#1156 Basketball round 2, issue 728: A new phone does not push another one out of the notifications**  
+Before: The seventh phone took the place of the oldest without a word.  
+Now: It is refused, and the app says why. A phone that signs up again is no new one.  
+Where: `worker/push.js`
+
+**#1157 Basketball round 2, issue 1020: The reason of a refused booking names what really happened**  
+Before: A message with several words named the wrong one.  
+Now: A game that is over and odds that changed come first.  
+Where: `worker/book.js`
+
+**#1158 Basketball round 2, issue 1038: A phone whose keys are damaged is taken off the list of notifications**  
+Before: It was tried again with every message and never removed.  
+Now: It goes when it is read or when its keys can not be used. A fault of the server's own key takes no phone off.  
+Where: `worker/push.js`
+
+**#1159 Basketball round 2, issue 730: One damaged part of an answer does not lose all the lines of that hour**  
+Before: One empty entry stopped the whole reading.  
+Now: What can not be read is left out, the rest is kept.  
+Where: `tools/lines-core.mjs`
+
+**#1160 Basketball round 2, issue 736: A missing number of requests is not taken for nothing used**  
+Before: An empty number was read as zero, so the jobs thought the whole day was left.  
+Now: It is said that the count can not be read.  
+Where: `worker/usage.js`
+
+**#1161 Basketball round 2, issue 655: Impossible numbers of the brain are not shown as true**  
+Before: A count below zero, half a game or more wins than picks was shown.  
+Now: Such a file is refused.  
+Where: `shared/brain-watch.js`
+
+**#1162 Basketball round 2, issue 656: One game has one lock, also when its picks carry different numbers**  
+Before: Two groups of picks that a third one joined kept a lock each.  
+Now: The groups are put together.  
+Where: `shared/line-watch.js`
+
+**#1163 Basketball round 2, issue 657: A copy that does not count carries no lock**  
+Before: A lean, a test or a replaced copy of the strongest pick showed the lock too.  
+Now: Only a pick that counts can carry it.  
+Where: `shared/line-watch.js`
+
+**#1164 Basketball round 2, issue 659: A closed door is not taken for a refused game**  
+Before: When the server said locked or limit in another place of its answer, the slip was searched for a bad game.  
+Now: Both places are read.  
+Where: `shared/slip-book.js`
+
+**#1165 Basketball round 2, issue 660: Only the game that was left out is taken off the slip**  
+Before: Another game whose number ended the same could go too.  
+Now: The whole number is compared.  
+Where: `shared/slip-book.js`
+
+**#1166 Basketball round 2, issue 661: Another line is only offered when it is open and has a price**  
+Before: Lines without a price, or closed ones written as words, were offered.  
+Now: They are left out.  
+Where: `shared/slip-book.js`
+
+**#1167 Basketball round 2, issue 662: An empty booking code is no code**  
+Before: It was shown as if the slip had been booked.  
+Now: The app says that no code was made.  
+Where: `shared/slip-book.js`
+
+**#1168 Basketball round 2, issue 663: A handicap side that is not known is shown without a team**  
+Before: It was shown as the away team.  
+Now: Only the line stands there then.  
+Where: `shared/table-view.js`
+
+**#1169 Basketball round 2, issue 1015: The box with the reasons shows real numbers only**  
+Before: It could print NaN, undefined and a chance above 100%.  
+Now: A chance that can not be is left out; without a count of meetings it says that there were none to check.  
+Where: `shared/table-view.js`
+
+**#1170 Basketball round 2, issue 1014: One moved line is tried once**  
+Before: The same line in other writings was tried again and again.  
+Now: Each line stands in the list once.  
+Where: `shared/slip-book.js`
+
+**#1171 Basketball round 2, issue 217: One damaged piece of the line recorder does not stop the others**  
+Before: The whole job ended there.  
+Now: It is counted as unreadable and stays where it is.  
+Where: `tools/lines-core.mjs`
+
+**#1172 Basketball round 2, issue 764: The job that studies the settings ends when no competition has games**  
+Before: It waited for ever.  
+Now: It says so and ends with a fault.  
+Where: `tools/settings-run.mjs`
+
+**#1173 Basketball round 2, issue 1044: A tool can be read by another program that has no file of its own**  
+Before: It broke off at the question whether it was started itself.  
+Now: It is read and starts nothing.  
+Where: `tools/settings-job.mjs`
+
+**#1174 Basketball round 2, issue 220: A pick that ended on the line gives the stake back in the count of money**  
+Before: It was missing there.  
+Now: It counts as a played pick that brought back its stake.  
+Where: `tools/money-core.mjs`
+
+**#1175 Basketball round 2, issue 596: The quality badge is judged by a real difference**  
+Before: One more win in twenty was called proof.  
+Now: The difference must be bigger than luck.  
+Where: `shared/edge-lab.js`
+
+**#1176 Basketball round 2, issue 995: The quality table shows the draws with the line**  
+Before: The number of picks was larger than wins and losses together.  
+Now: Pushes stand there as the third number.  
+Where: `shared/edge-lab.js`
+
+**#1177 Basketball round 2, issue 631: The history behind the locks is renewed when its numbers change**  
+Before: A changed chance, closing line or grade was not seen.  
+Now: They are part of the sign that is compared.  
+Where: `index.html`
+
+**#1178 Basketball round 2, issue 853: A name of blanks reads "Team A"**  
+Before: The box of the earlier meetings showed the blanks.  
+Now: They count as no name.  
+Where: `index.html`
+
+**#1179 Basketball round 2, issue 856: The words in the report tables can be read**  
+Before: They were 8 points small.  
+Now: They are 11 points; a wide table moves sideways on a phone.  
+Where: `index.html`
+
+**#1180 Basketball round 2, issue 866: Small clocks rest while the page is not seen**  
+Before: Four of them went on in the background and used the battery.  
+Now: They wait until the page is seen again.  
+Where: `index.html`
+
+**#1181 Basketball round 2, issue 954: The 30th of February is no day**  
+Before: It was read as a day in March.  
+Now: It is refused.  
+Where: `index.html`
+
+**#1182 Basketball round 2, issue 864: The window of tracked picks is a window for a screen reader too**  
+Before: It had no name, and the keyboard stayed behind it.  
+Now: It has a name; the keyboard goes in and comes back out.  
+Where: `index.html`
+
+**#1183 Basketball round 2, issue 903: The keyboard keeps its place when the list is drawn again**  
+Before: Every new drawing threw it back to the top of the page.  
+Now: The buttons above the list stay, and in the list the same button is chosen again.  
+Where: `index.html`
+
+**#1184 Basketball round 2, issue 720: Only the engines' own pages may read the server's answers in a browser**  
+Before: Any website could read them if it had the key.  
+Now: The server names the page that asks, and only when it is one of the engines' pages. The public copy of the app stays open to all.  
+Where: `worker/bz-worker.js`
+
+**#1185 Basketball round 2, issue 1097: The filter buttons react on a finger's width**  
+Before: The room to tap was given to a row of another name, so All, My picks and Auto were too low for a finger; the check passed over a button that it did not find.  
+Now: The room belongs to the row that is there, and the check tells when a button is missing.  
+Where: `index.html`
+
+**#1186 Basketball round 2, issue 607: A date in the future does not keep old data for ever**  
+Before: After a wrong clock the settings, tables and special picks were never asked for again.  
+Now: Only an age between nothing and the limit counts as fresh.  
+Where: `index.html`
+
+**#1187 Basketball round 2, issue 266: White words on green and orange can be read**  
+Before: White on those colours was too weak to read well.  
+Now: The greens and the orange behind white words are darker; their meaning is the same.  
+Where: `index.html`
