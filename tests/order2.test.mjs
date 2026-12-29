@@ -1,4 +1,5 @@
 /* LOCKED NOTES: LOCKED NOTE #1189 (LOCKED #1189), LOCKED NOTE #1190 (LOCKED #1190), LOCKED NOTE #1191 (LOCKED #1191), LOCKED NOTE #1192 (LOCKED #1192), LOCKED NOTE #1193 (LOCKED #1193), LOCKED NOTE #1194 (LOCKED #1194), LOCKED NOTE #1195 (LOCKED #1195), LOCKED NOTE #1196 (LOCKED #1196), LOCKED NOTE #1197 (LOCKED #1197), LOCKED NOTE #1198 (LOCKED #1198) */
+/* LOCKED NOTE #1201 (LOCKED #1201) */
 /* The checks for the owner's order of 29 December 2026. Each one runs the engine's own code on made-up data; nothing is fetched. */
 import fs from "node:fs";
 const file = (f) => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8"), page = file("index.html");
@@ -46,4 +47,6 @@ await group("LOCKED #1197: a wide range is a line", async () => { let v = ""; co
   same("the middle is the line", ["34.5-54.5", "54.5 \u2013 34.5", "44.5-45", "44.5", "abc", "0-5"].map((x) => { const n = go(x); return Number.isNaN(n) ? "none" : n; }), [44.5, 44.5, 45, 44.5, "none", "none"]); same("a handicap is a plain number", [go("-3.5", "hcp"), Number.isNaN(go("1-2", "hcp"))], [3.5, true]); });
 same("LOCKED #1198 stands as the owner chose it", file("index.html").split("freshCfg() { return { legs: 8,").length > 1, true);
 /* CHECKS */
+await group("the lines of all open picks", async () => { const { createRequire } = await import("node:module"), W = createRequire(import.meta.url)("../shared/line-watch.js"), on = [], P = (step) => W.page({ picks: () => [{ id: 1 }, { id: 2 }], open: step, move: () => {}, hold: (v) => on.push(v), quiet: () => false, start: () => 0, off: () => false, ids: () => [], market: () => "ft", side: () => "over", line: () => 1, at: () => 0, steps: () => [1], newest: () => null, now: () => null, drop: () => {}, save: () => {} });
+  P(() => false).follow(); same("the page may weigh its lists once for all picks", on, [true, false]); on.length = 0; let threw = false; try { P(() => { throw new Error("x"); }).follow(); } catch (_e) { threw = true; } same("and never keeps them after a fault", [threw, on], [true, [true, false]]); });
 console.log("the order of 29 December: " + good + " passed, " + bad + " failed"); process.exit(bad ? 1 : 0);

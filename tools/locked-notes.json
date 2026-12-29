@@ -13161,5 +13161,17 @@
    "mode = \"legacy\""
   ],
   "test": "tests/lock-check-page.test.mjs"
+ },
+ {
+  "n": 1201,
+  "title": "The round over all open picks can weigh the predictions once",
+  "was": "The shared file asked the page's lists again for each open pick.",
+  "now": "The page can keep its lists for the round (hold in shared/line-watch.js, the same text in five engines); they are let go after it, also after a fault. Basketball uses it. The other cures of 29 December 2026 against a slow app (saving, joining and learning in short pieces) belong to basketball and ice hockey: this engine does not have that heavy work and had no frozen picture when it was measured.",
+  "file": "shared/line-watch.js",
+  "has": [
+   "if (c.hold) c.hold(true);",
+   "finally { if (c.hold) c.hold(false); }"
+  ],
+  "test": "tests/order2.test.mjs"
  }
 ]
