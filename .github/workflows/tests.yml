@@ -145,6 +145,7 @@ jobs:
           node tests/match-open-page.test.mjs || bad="$bad match-open-page.test.mjs"
           node tests/table-view.test.mjs || bad="$bad table-view.test.mjs"
           node tests/touch-area-page.test.mjs || bad="$bad touch-area-page.test.mjs"
+          node tests/look-page.test.mjs || bad="$bad look-page.test.mjs"
           node tests/same-look-page.test.mjs || bad="$bad same-look-page.test.mjs"
           node tests/edge-lab-page.test.mjs || bad="$bad edge-lab-page.test.mjs"
           node tests/league-hold-page.test.mjs || bad="$bad league-hold-page.test.mjs"
