@@ -1,7 +1,12 @@
-/* LOCKED NOTES: LOCKED NOTE #1189 (LOCKED #1189), LOCKED NOTE #1190 (LOCKED #1190), LOCKED NOTE #1191 (LOCKED #1191) */
+/* LOCKED NOTES: LOCKED NOTE #1189 (LOCKED #1189), LOCKED NOTE #1190 (LOCKED #1190), LOCKED NOTE #1191 (LOCKED #1191), LOCKED NOTE #1192 (LOCKED #1192) */
 /* The checks for the owner's order of 29 December 2026. Each one runs the engine's own code on made-up data; nothing is fetched. */
 import fs from "node:fs";
 const file = (f) => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8"), page = file("index.html");
+const worker = file("worker/bz-worker.js"), finite = (v) => typeof v === "number" && Number.isFinite(v);
+/* one function out of a file, by its name */
+const cut = (name, src = page, from = "") => { const s = from ? src.indexOf(from) : 0, re = new RegExp("(?:async\\s+)?function\\s*\\*?\\s*" + name.replace(/\$/g, "\\$") + "\\s*\\(", "g"); re.lastIndex = Math.max(0, s); const m = re.exec(src); if (!m || s < 0) throw new Error("no function " + name); for (let e = src.indexOf("}", m.index); e > 0 && e < m.index + 400000; e = src.indexOf("}", e + 1)) { const t = src.slice(m.index, e + 1); try { new Function("return (" + t + ")"); return t; } catch (_e) { /* not the end yet */ } } throw new Error("no end of " + name); };
+/* the named functions together, with stand-ins for what they use */
+const make = (names, env = {}, src = page, more = "") => new Function(...Object.keys(env), names.map((n) => cut(n, src)).join("\n") + "\n" + more + "\nreturn {" + names.join(",") + "};")(...Object.values(env));
 let good = 0, bad = 0; const same = (n, a, b) => { if (JSON.stringify(a) === JSON.stringify(b)) good++; else { bad++; console.log("  FAIL " + n + "\n    got  " + JSON.stringify(a) + "\n    want " + JSON.stringify(b)); } };
 const group = async (n, f) => { try { await f(); } catch (e) { bad++; console.log("  FAIL " + n + " threw " + (e && e.stack || e)); } };
 await group("games used, siren line", async () => { const { createRequire } = await import("node:module"), G = createRequire(import.meta.url)("../shared/games-used.js"); G.show({}, { sides: [{ name: "Alpha", rows: [] }], marks: { a: { all: 6 } } });

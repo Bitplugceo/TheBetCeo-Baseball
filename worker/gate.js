@@ -3,11 +3,12 @@
    tests/locked-inputs.test.mjs fails, and the worker is not deployed, when it is changed. */
 /* Design: This is the only door to SportyBet for this worker; every request waits its turn here. */
 
-/* one line page every 30 minutes (owner's order of 24 Dec 2026): the lines come from Cloudbet. Booking has its own lane and does not wait for it */
-export const GAP_MS = 30 * 60e3;
+/* LOCKED NOTE #1192: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+/* one line page every 10 minutes (owner's order of 29 Dec 2026), so that every page of lines is new within 30 minutes to an hour. The lines still come from Cloudbet first. Booking has its own lane and does not wait for it */
+export const GAP_MS = 10 * 60e3;
 export const BOOK_GAP_MS = 10000;
 export const DAILY_CAP = 400;
-const PAUSE_MIN_MS = 10 * 60e3, PAUSE_MAX_MS = 4 * 3600e3;
+const PAUSE_MIN_MS = 10 * 60e3, PAUSE_MAX_MS = 30 * 60e3;
 const SB_BASE = "https://www.sportybet.com/api/ng/";
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 export const READ_HEADERS = { "User-Agent": UA, Accept: "application/json", Referer: "https://www.sportybet.com/ng/", clientid: "web", operid: "2", platform: "web" };

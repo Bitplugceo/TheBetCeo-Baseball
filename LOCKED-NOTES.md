@@ -236,7 +236,7 @@ Where: `shared/phone-room.js`
 
 **#47 Cloudbet's line first, SportyBet asked less often**  
 Before: SportyBet's copy of a game took the place of Cloudbet's line while it was at most 45 minutes old.  
-Now: By the owner's order of 24 Dec 2026 Cloudbet's line stands before SportyBet's in all five engines, whatever number a game is asked by. The main line is the pair closest to 50/50; where Cloudbet shows no price it is the line it lists first. SportyBet's stored copy gives the games Cloudbet does not list, and for 90 minutes a market Cloudbet does not list. SportyBet is asked for one page every 30 minutes, not every 10, because it refused about every second read. Booking has its own lane and does not wait for it.  
+Now: By the owner's order of 24 Dec 2026 Cloudbet's line stands before SportyBet's in all five engines, whatever number a game is asked by. The main line is the pair closest to 50/50; where Cloudbet shows no price it is the line it lists first. SportyBet's stored copy gives the games Cloudbet does not list, and for 90 minutes a market Cloudbet does not list. SportyBet is asked for one page every 30 minutes, not every 10, because it refused about every second read. Booking has its own lane and does not wait for it. Since 29 December 2026, by the owner's order, every page is read again after 30 minutes, one page every ten minutes.  
 Where: `worker/cb-fallback.js`
 
 **#48 A pick shows one line, the one that is bet on**  
@@ -6880,4 +6880,10 @@ Behaviour test: `tests/order2.test.mjs`
 Before: Basketball's robot was shut out by its own server for hours, predicted nothing and still showed a green mark.  
 Now: When at least half of its questions to the engine's own server are refused or lost and no game gets a usable prediction, the run ends as failed and says why. A quiet day stays green.  
 Where: `tools/run-end.js`  
+Behaviour test: `tests/order2.test.mjs`
+
+**#1192 Basketball round 2, issue 176: Stored SportyBet lines are renewed every 30 minutes to an hour**  
+Before: One page of lines was asked for every 30 minutes for all pages together, so a line could be hours old, and after refusals the wait grew to four hours.  
+Now: One page is asked for every ten minutes, so every page is new within 30 minutes to an hour; after refusals the wait is 30 minutes at most.  
+Where: `worker/gate.js`  
 Behaviour test: `tests/order2.test.mjs`
