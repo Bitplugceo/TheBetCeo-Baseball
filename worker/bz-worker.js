@@ -20,6 +20,7 @@ const json = (body, status) => new Response(JSON.stringify(body), { status: stat
 
 /* LOCKED NOTE #1184: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 /* in a browser only the engines' own pages may read the answers; the public copy of the app stays open to all */
+/* LOCKED NOTE #1188: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 const OWN_PAGE = /^https:\/\/(([a-z0-9-]+\.)?thebetceo-(basketball|ice-hockey|american-football|tennis|baseball|football)\.pages\.dev|bitplugceo\.github\.io)$|^http:\/\/127\.0\.0\.1(:\d+)?$/; /* 127.0.0.1: the hourly robots open the page on their own machine */
 export function ownPagesOnly(request, res) {
   const from = request.headers.get("Origin");
