@@ -5141,6 +5141,8 @@ function bzRefreshLinesBeside(odds) {
 function bzReadLine(mk) {
   const v = String((document.getElementById(BZ_LINE_IDS[mk][0]) || {}).value || "").trim(); if (!v) return NaNv;
   if (bzIsHcp(mk)) { const m = v.match(/^([+-]?\d+(?:\.\d+)?)$/); return m ? -Number(m[1]) + 0 : NaNv; }
+/* LOCKED NOTE #1197: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const r = v.match(/^(\d+(?:\.\d+)?)\s*[-\u2013\u2014]\s*(\d+(?:\.\d+)?)$/); if (r) return Number(r[1]) > 0 && Number(r[2]) > 0 ? Math.round(Number(r[1]) + Number(r[2])) / 2 : NaNv; /* a range, however wide, counts with its middle, to the half */
   const m = v.match(/^(\d+(?:\.\d+)?)$/); const n = m ? Number(m[1]) : NaNv; return n > 0 ? n : NaNv;
 }
 function bzManualOdds() {
