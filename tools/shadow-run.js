@@ -2,7 +2,7 @@
 "use strict";
 const http = require("http"), fs = require("fs"), path = require("path");
 const { chromium } = require("playwright");
-const { endRun } = require("./run-end.js");
+const { endRun, watchOwn } = require("./run-end.js");
 /* a number from the start form: left empty it is the usual one, anything else that is no whole number ends the run */
 const numberOf = (name, usual, least) => { const v = String(process.env[name] == null ? "" : process.env[name]).trim(); if (v === "") return usual; if (!/^\d{1,6}$/.test(v) || Number(v) < least) { console.log("::error::" + name + " must be a whole number from " + least + " up, not: " + v.slice(0, 20)); process.exit(1); } return Number(v); };
 /* only reading: SHADOW_DRY=1 or true, or --dry. 0, false or nothing is a real run; anything else ends it before a question */
@@ -40,6 +40,7 @@ function serve() {
   { const ask = page.evaluate.bind(page); page.evaluate = (fn, arg) => { let timer = 0; return Promise.race([ask(fn, arg), new Promise((_y, no) => { timer = setTimeout(() => no(new Error("no answer from the page within ten minutes")), 600e3); })]).finally(() => clearTimeout(timer)); }; }
   /* a dry run only reads: the page saves by itself, so nothing that is sent leaves this machine */
   if (DRY) await page.route(/workers\.dev/, (r) => (r.request().method() === "POST" ? r.abort() : r.fallback()));
+  const own = watchOwn(page, (u) => /workers\.dev/.test(u));
   const errors = []; page.on("pageerror", (e) => errors.push(String(e && e.message || e)));
   const wk = { n: 0, by: {} }; let sportyDirect = 0;
   page.on("request", (q) => {
@@ -126,5 +127,5 @@ function serve() {
   await browser.close(); srv.close();
   if (sportyDirect) { console.error("the page sent " + sportyDirect + " request(s) straight to SportyBet"); process.exitCode = 1; }
   /* LOCKED NOTE #325: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-  if (endRun({ dry: DRY, unread: leaguesSeen.length && leaguesSeen.every((x) => x.error && !x.fixtures) ? leaguesSeen[0].error : "", games: summary.ran, errors: out.filter((x) => x.error || /^fixture /.test(x.skipped || "")).length, saves: [{ what: "learning rows", made: learn.error ? 1 : 0, kept: 0, why: learn.error }, { what: "new picks", made: summary.newPicks, kept: summary.newPicks - (sync.unsynced || 0), why: "the worker did not take them" }] })) process.exitCode = 1;
+  if (endRun({ dry: DRY, asked: own.asked, lost: own.lost, useful: summary.withLine + summary.alreadySaved, unread: leaguesSeen.length && leaguesSeen.every((x) => x.error && !x.fixtures) ? leaguesSeen[0].error : "", games: summary.ran, errors: out.filter((x) => x.error || /^fixture /.test(x.skipped || "")).length, saves: [{ what: "learning rows", made: learn.error ? 1 : 0, kept: 0, why: learn.error }, { what: "new picks", made: summary.newPicks, kept: summary.newPicks - (sync.unsynced || 0), why: "the worker did not take them" }] })) process.exitCode = 1;
 })().catch((e) => { console.error(e); process.exit(1); });
