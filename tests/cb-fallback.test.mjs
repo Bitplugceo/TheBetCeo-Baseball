@@ -143,7 +143,7 @@ ok(nokey.keyed === false && !nokey.changed && !("stale" in nokey), "no CLOUDBET_
     try { const r = await C.cbStep(box, NOW, null, L.leagueOfName), kept = JSON.parse([...box.BZ_BUCKET.m].find(([k]) => k.endsWith(C.SUP_KEY))[1]), cb = seen.filter((x) => x[0] !== "stats.fn.sportradar.com"), sr = seen.filter((x) => x[0] === "stats.fn.sportradar.com");
       ok(r.changed === true && r.supplement.n === 1 && kept.events.length === 1 && kept.events[0].eventId === "sr:match:71516172" && kept.events[0].markets.length > 0, "#318 the step finds the game, joins it to Sportradar's number and stores it with its lines: " + JSON.stringify([r.supplement, kept.events.map((e) => [e.eventId, e.markets.length])]));
       ok(cb.length > 0 && cb.every((x) => x[0] === "sports-api.cloudbet.com" && x[2] === "made-up-key") && sr.length > 0 && sr.every((x) => x[1].includes("/gismo/sport_matches/3/") && x[2] === ""), "#318 Cloudbet gets the key, Sportradar never, and each is asked at its own address: " + JSON.stringify(seen)); } finally { globalThis.fetch = real; } } }
-{ const G = await import("../worker/gate.js"); ok(G.GAP_MS === 30 * 60e3 && G.BOOK_GAP_MS === 10e3, "SportyBet is asked for one line page every 30 minutes, a booking waits 10 seconds at most"); }
+{ const G = await import("../worker/gate.js"); ok(G.GAP_MS === 10 * 60e3 && G.BOOK_GAP_MS === 10e3, "SportyBet is asked for one line page every 10 minutes, a booking waits 10 seconds at most"); }
 ok(C.SB_FRESH_MS === 90 * 60e3 && C.REBUILD_MS === 10 * 60e3 && C.MAX_EVENT_READS <= 16, "SportyBet's copy counts for 90 min, Cloudbet rebuilt every 10 min, at most 16 Cloudbet game reads a pass");
 
 /* 8. no SportyBet request anywhere in the module */

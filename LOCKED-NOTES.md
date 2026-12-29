@@ -5262,7 +5262,7 @@ Behaviour test: `tests/gate-turns.test.mjs`
 
 **#913 Audit issue 1075: after a read the next one waits half an hour, after a booking the next booking …**  
 Before: The waiting time between bookings is not tested.  
-Now: The test sees it now: after a read the next one waits half an hour, after a booking the next booking ten seconds.  
+Now: The test sees it now: after a read the next one waits ten minutes (half an hour until the owner's order of 29 December 2026), after a booking the next booking ten seconds.  
 Where: `tests/gate-turns.test.mjs`  
 Behaviour test: `tests/gate-turns.test.mjs`
 
@@ -5292,7 +5292,7 @@ Behaviour test: `tests/gate-turns.test.mjs`
 
 **#918 Audit issue 1798: the pause really gets longer**  
 Before: I held the pause at 10 minutes for ever and the test stayed green (88 of 88).  
-Now: The test sees it now: the pause really gets longer.  
+Now: The test sees it now: the pause really gets longer. By the owner's order of 29 December 2026 it never lasts longer than half an hour.  
 Where: `tests/gate-turns.test.mjs`  
 Behaviour test: `tests/gate-turns.test.mjs`
 
@@ -6892,4 +6892,22 @@ Behaviour test: `tests/order2.test.mjs`
 Before: The last ten games were filled up from any older season.  
 Now: Owner's order of 29 December 2026: "Anything older than last season should be counted out but if it's still within the range of this current season and last then it's acceptable". One shared rule in all engines: a game of the last twelve months always counts, one older than two years never, and between them the breaks between seasons are counted (tennis: calendar years). The meetings of the two teams have their own rule, and the team ratings weigh old games down by themselves.  
 Where: `index.html`  
+Behaviour test: `tests/order2.test.mjs`
+
+**#1194 The price is kept with every line the recorder sees**  
+Before: The recorder kept prices only for the first and the last look at a game. A pick made in between had no price: 189 of 1,841 played picks in basketball had one.  
+Now: Owner's order of 29 December 2026: "if price is available then record it". Every move of the main line keeps both prices, and a price that changes by 0.05 or more is written down too. The price of a pick is the one that stood at its line when it was made, SportyBet's first, else Cloudbet's; else the first or last look as before. Without any price the pick stays as it is.  
+Where: `tools/money-core.mjs`  
+Behaviour test: `tests/order2.test.mjs`
+
+**#1195 Design choice: the price is known to the engine only and is never shown, and no price stops no pick**  
+Before: Not a fault. Audits asked for the price, the breakeven or the expected return beside a pick, and for no pick without a price.  
+Now: Owner's order of 29 December 2026: "let it be known to the engine alone it should never show"; "if the engine has tried all it's possible best and still can't find prices then let it predict like that". The price is recorded with the lines, no page shows it beside a pick, and a pick without one is made as always, also on a line Cloudbet has suspended. Do not report this again.  
+Where: `shared/price-rule.js`  
+Behaviour test: `tests/order2.test.mjs`
+
+**#1196 A pick that its own price can not pay is no pick**  
+Before: Nothing asked whether the price pays for the win chance: a pick of 62% was played at 1.45 too, where it loses money by its own number.  
+Now: Owner's order of 29 December 2026: "if price is available use it, if not then let it work like that". After all other rules, a pick with a known price stays only when the win chance it is played on, times that price, is at least 1; else it is NO PLAY with the reason in words, without the number. No price, a suspended line or a line typed by hand: made as always. The stricter form, with the learned honest chance or a margin on top, is NOT used: it is measured every day by the money job (chance times price, kept against dropped, 300 games needed) and tells when it is proven. The learner goes on judging the line alone.  
+Where: `shared/price-rule.js`  
 Behaviour test: `tests/order2.test.mjs`

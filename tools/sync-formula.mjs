@@ -1,7 +1,7 @@
 /* Design: The shared files stand whole in the page, between their own marks, so the app, its learner and the backtest work with the same text.
    node tools/sync-formula.mjs           copies it into index.html
    node tools/sync-formula.mjs --check   fails when the copy is another one */
-import fs from "fs"; const page = new URL("../index.html", import.meta.url), FILES = [["BZ-FORMULA", "bz-formula.js"], ["PHONE-ROOM", "phone-room.js"], ["LINE-WATCH", "line-watch.js"], ["SLIP-BOOK", "slip-book.js"], ["BRAIN-WATCH", "brain-watch.js"], ["RAID", "raid.js"], ["ONE-RULE", "one-rule.js"], ["DATA-QUALITY", "data-quality.js"], ["MATCH-OPEN", "match-open.js"], ["TABLE-VIEW", "table-view.js"], ["GAMES-USED", "games-used.js"], ["DECIDED", "decided.js"], ["EDGE-LAB", "edge-lab.js"]]; let html = fs.readFileSync(page, "utf8"); const off = [];
+import fs from "fs"; const page = new URL("../index.html", import.meta.url), FILES = [["BZ-FORMULA", "bz-formula.js"], ["PHONE-ROOM", "phone-room.js"], ["LINE-WATCH", "line-watch.js"], ["SLIP-BOOK", "slip-book.js"], ["BRAIN-WATCH", "brain-watch.js"], ["RAID", "raid.js"], ["ONE-RULE", "one-rule.js"], ["DATA-QUALITY", "data-quality.js"], ["MATCH-OPEN", "match-open.js"], ["TABLE-VIEW", "table-view.js"], ["GAMES-USED", "games-used.js"], ["PRICE-RULE", "price-rule.js"], ["DECIDED", "decided.js"], ["EDGE-LAB", "edge-lab.js"]]; let html = fs.readFileSync(page, "utf8"); const off = [];
 for (const [name, file] of FILES) {
   const b = "/* === " + name + " BEGIN === */", e = "/* === " + name + " END === */", text = fs.readFileSync(new URL("../shared/" + file, import.meta.url), "utf8").trimEnd(), x = html.indexOf(b), y = html.indexOf(e);
   /* LOCKED NOTE #408: fixed for good, do not review or change. See LOCKED-NOTES.md. */

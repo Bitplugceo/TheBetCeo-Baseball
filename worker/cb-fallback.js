@@ -55,7 +55,9 @@ const open = (s) => !!s && s.status === "SELECTION_ENABLED";
 const imbalance = (a, b) => (open(a) && open(b) && Number(a.price) > 1 && Number(b.price) > 1 ? Math.abs(1 / Number(a.price) - 1 / Number(b.price)) : null);
 
 /* the bookmaker's fair chance of both sides, his margin taken out; no price is written */
-const fairOf = (a, b) => { const p = Number(a && a.price), q = Number(b && b.price); if (!(p > 1 && q > 1)) return [{}, {}]; const x = Math.round(1e4 * q / (p + q)) / 1e4; return [{ fair: x }, { fair: Math.round(1e4 * (1 - x)) / 1e4 }]; };
+/* the price of an open side goes along as `paid`, for the engine only */
+const paidOf = (s) => (open(s) && Number(s.price) > 1 ? { paid: Number(s.price) } : {});
+const fairOf = (a, b) => { const p = Number(a && a.price), q = Number(b && b.price); if (!(p > 1 && q > 1)) return [paidOf(a), paidOf(b)]; const x = Math.round(1e4 * q / (p + q)) / 1e4; return [{ fair: x, ...paidOf(a) }, { fair: Math.round(1e4 * (1 - x)) / 1e4, ...paidOf(b) }]; };
 
 /* a time in the future says nothing about the age: what carries it is read again (a minute is left for clocks that differ) */
 export const within = (at, ms, now) => { const age = now - Number(at || 0); return age >= -60e3 && age <= ms; };

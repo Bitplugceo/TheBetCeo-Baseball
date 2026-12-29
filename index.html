@@ -1129,6 +1129,33 @@
   return { day: day, last: last, rest: rest, apart: apart, playedSince: playedSince, season: season, recent: recent, label: label, count: count, html: html, show: show, known: known };
 });
 /* === GAMES-USED END === */
+/* === PRICE-RULE BEGIN === */
+/* the same text in the five engines that predict lines: shared/price-rule.js */
+/* Design (owner's order of 29 Dec 2026): when the bookmaker shows a price it is kept and used, and it is known to the engine only: no page shows it.
+   A pick whose own win chance does not pay for itself at that price (chance times price below 1) is NO PLAY. A pick without a price is made as always.
+   chance: the win chance without the part that ends level, 0 to 1; list(): every open price of one game, by market, line and side */
+(function (root, make) { var m = make(); if (typeof module === "object" && module.exports) module.exports = m; root.PriceRule = m; })(typeof window !== "undefined" ? window : globalThis, function () {
+  "use strict";
+  var WHY = "The bookmaker pays too little for this pick: at its own win chance it would lose money over time.";
+  function price(v) { var n = typeof v === "number" || typeof v === "string" && v.trim() ? Number(v) : NaN; return n > 1 && n < 1000 ? n : null; }
+  function shut(v) { return v === false || String(v) === "0" || String(v).toLowerCase() === "false"; }
+  function keeps(chance, paid) { var c = typeof chance === "number" ? chance : NaN, p = price(paid); return p === null || !(c > 0 && c <= 1) || c * p >= 1 - 1e-9; }
+  function key(market, spec, outcome) { return [market, String(spec == null ? "" : spec).replace(/&/g, "|"), outcome].join("#"); }
+  function list(markets) {
+    var out = {};
+    (Array.isArray(markets) ? markets : []).forEach(function (m) {
+      if (!m || typeof m !== "object" || m.suspended === true || m.derived === true || m.status != null && String(m.status) !== "0") return;
+      (Array.isArray(m.outcomes) ? m.outcomes : []).forEach(function (o) {
+        var p = o && typeof o === "object" && !shut(o.isActive) && !shut(o.active) && o.id != null ? price(o.paid != null ? o.paid : o.odds) : null;
+        if (p !== null) out[key(m._rid != null ? m._rid : m.id, m.specifier, o.id)] = p;
+      });
+    });
+    return out;
+  }
+  function of(prices, market, spec, outcome) { var k = key(market, spec, outcome); return prices && typeof prices === "object" && Object.prototype.hasOwnProperty.call(prices, k) ? price(prices[k]) : null; }
+  return { WHY: WHY, price: price, keeps: keeps, list: list, of: of };
+});
+/* === PRICE-RULE END === */
 /* === MATCH-OPEN BEGIN === */
 /* the same text in all five engines: shared/match-open.js */
 /* Design (owner's order of 24 Dec 2026): a tap on the name of a match, in Auto Parlay or in Tracked Picks, opens its full prediction page: the home page with that match chosen and its table.
@@ -4745,12 +4772,12 @@ function pickMainLine(markets, mk, eventId, ev) {
     const os = outs.filter((x) => bzOutcomeSide(mk, x, ev) === "OVER"), us = outs.filter((x) => bzOutcomeSide(mk, x, ev) === "UNDER");
     if (os.length !== 1 || us.length !== 1 || os[0].id == null || us[0].id == null) return null;
     const bk = (o) => ({ eventId: String(eventId), marketId: String(m.id), specifier: spec, outcomeId: String(o.id) });
-    return { line, fav: Number(m.favourite) === 1, open: String(m.status == null ? 0 : m.status) === "0" && bzOutcomeActive(os[0]) && bzOutcomeActive(us[0]), fair: Number(os[0].fair) > 0.02 && Number(os[0].fair) < 0.98 ? Number(os[0].fair) : null, overBook: bk(os[0]), underBook: bk(us[0]) };
+    return { line, fav: Number(m.favourite) === 1, open: String(m.status == null ? 0 : m.status) === "0" && bzOutcomeActive(os[0]) && bzOutcomeActive(us[0]), fair: Number(os[0].fair) > 0.02 && Number(os[0].fair) < 0.98 ? Number(os[0].fair) : null, overBook: bk(os[0]), underBook: bk(us[0]), overPaid: PriceRule.price(os[0].paid), underPaid: PriceRule.price(us[0].paid) };
   }).filter(Boolean);
   const open = all.filter((x) => x.open), rows = (open.length ? open : all).sort((a, b) => a.line - b.line);
   if (!rows.length) return null;
   const main = rows.find((x) => x.fav) || rows[Math.floor((rows.length - 1) / 2)];
-  const leg = (x) => ({ line: x.line, fair: x.fair, overBook: x.overBook, underBook: x.underBook });
+  const leg = (x) => ({ line: x.line, fair: x.fair, overBook: x.overBook, underBook: x.underBook, overPaid: x.open ? x.overPaid : null, underPaid: x.open ? x.underPaid : null });
   return Object.assign(leg(main), { ladder: rows.map(leg) });
 }
 /* LOCKED INPUT bzLinesFromMarkets: owner order, do not change. */
@@ -4772,7 +4799,7 @@ function bzFillLineBoxes(odds) {
    UNDER 9 -> UNDER 9.5, OVER 9 -> OVER 8.5, a home side at -2 -> -1.5. A typed line follows the same rule. */
 function bzHalfLine(line, side) { var n = Number(line); return Number.isInteger(n) ? n + (side === "OVER" ? -0.5 : 0.5) : n; }
 function bzHalfLeg(x, line, rows) {
-  var same = (rows || []).find(function (r) { return Math.abs(Number(r.line) - line) < 1e-6; }); if (same) return { line: line, overBook: same.overBook, underBook: same.underBook };
+  var same = (rows || []).find(function (r) { return Math.abs(Number(r.line) - line) < 1e-6; }); if (same) return { line: line, overBook: same.overBook, underBook: same.underBook, overPaid: same.overPaid, underPaid: same.underPaid };
   var bk = function (b) { return b ? Object.assign({}, b, { specifier: String(b.specifier || "").replace(/(total\s*=\s*)[+-]?[\d.]+/, "$1" + line).replace(/(hcp\s*=\s*)[+-]?[\d.]+/, "$1" + (0 - line)) }) : b; };
   return { line: line, overBook: bk(x.overBook), underBook: bk(x.underBook) };
 }
@@ -4951,7 +4978,7 @@ function bzSavedRowsFor(f, lines, lg) {
 }
 function bzFinalOf(p) {
   const n3 = (v) => (isFiniteVal(v) ? Math.round(Number(v) * 1000) / 1000 : null), hh = p.h2hEvidence;
-  return { pick: p.pick !== "NO PLAY", grade: p.pick !== "NO PLAY" ? p.grade : "", side: p.side || "", line: Number(p.line), edge: n3(p.edge), p: n3(p.pSide), push: n3(p.pPush), dq: p.dq || null, reach: p.reach || null, why: String(p.reason || "").slice(0, 240),
+  return { pick: p.pick !== "NO PLAY", grade: p.pick !== "NO PLAY" ? p.grade : "", side: p.side || "", line: Number(p.line), edge: n3(p.edge), p: n3(p.pSide), push: n3(p.pPush), paid: p.paid || undefined, dq: p.dq || null, reach: p.reach || null, why: String(p.reason || "").slice(0, 240),
     h2h: hh ? { status: hh.status, support: hh.support, against: hh.against, n: hh.n == null ? null : hh.n, required: hh.required } : null, form: p.formEvidence ? { status: p.formEvidence.status, text: String(p.formEvidence.text || "").slice(0, 120) } : null };
 }
 /* Design: A paused league is still predicted and still learnt from, so it can earn its way back. */
@@ -5161,6 +5188,8 @@ function bzPredictLegs(o) {
     if (p.pick !== "NO PLAY") {
       p.book = (p.side === "OVER" ? oo.overBook : oo.underBook) || null;
       p.pAdj = Number(p.pSide);
+      p.paid = PriceRule.price(p.side === "OVER" ? oo.overPaid : oo.underPaid);
+      if (!PriceRule.keeps(p.pAdj, p.paid)) { p.pick = "NO PLAY"; p.grade = "NaN"; p.reason = PriceRule.WHY; p.book = null; }
     }
     if (o.learn && !o.manual && !q.manual) bzLearnRecord(o.fixture, L, null, mk, main.gated ? Object.assign({}, main.p, { pick: "NO PLAY" }) : main.p, { play: !main.gated && main.p.pick !== "NO PLAY", blocked: !!block, src: o.src || "app", fin: Object.assign(bzFinalOf(p), { w: o.odds && o.odds.ml && isFiniteVal(o.odds.ml.fair) ? Math.round(Number(o.odds.ml.fair) * 1000) / 1000 : null }) });
     rows.push(p);
@@ -5419,7 +5448,7 @@ function trackPicks(list, lg, A, B) {
   if (!(Number(f.start) > Date.now())) { addIssue("Pick not tracked: the match has already started."); return; }
   list.forEach((p) => {
     const sig = f.eventId + "|" + p.marketKey; const ex = g_tracker.picks.find((x) => x.signature === sig);
-    const fields = { line: p.line, reach: p.reach || undefined, dq: p.dq || undefined, side: p.side, pick: p.pick, grade: p.grade, noHistory: p.noHistory === true, mv: BZ_MODEL_VERSION, proj: isFiniteVal(p.proj) ? Math.round(p.proj * 10) / 10 : NaNv, edge: isFiniteVal(p.edge) ? Math.round(p.edge * 100) / 100 : NaNv, prob: isFiniteVal(p.pSide) ? Math.round(p.pSide * 1000) / 1000 : NaNv, midLine: isFiniteVal(p.midLine) ? p.midLine : undefined, midPick: p.midPick || undefined, bufferSteps: p.bufferSteps || undefined, isLock: !!p.isLock, lockOld: !!p.lockOld, lockNew: !!p.lockNew, lockRule: p.lockRule || undefined };
+    const fields = { line: p.line, paid: p.paid || undefined, reach: p.reach || undefined, dq: p.dq || undefined, side: p.side, pick: p.pick, grade: p.grade, noHistory: p.noHistory === true, mv: BZ_MODEL_VERSION, proj: isFiniteVal(p.proj) ? Math.round(p.proj * 10) / 10 : NaNv, edge: isFiniteVal(p.edge) ? Math.round(p.edge * 100) / 100 : NaNv, prob: isFiniteVal(p.pSide) ? Math.round(p.pSide * 1000) / 1000 : NaNv, midLine: isFiniteVal(p.midLine) ? p.midLine : undefined, midPick: p.midPick || undefined, bufferSteps: p.bufferSteps || undefined, isLock: !!p.isLock, lockOld: !!p.lockOld, lockNew: !!p.lockNew, lockRule: p.lockRule || undefined };
     /* the bookmaker moved its line, or a later run sees it otherwise: the one pick follows by itself (bzOnePick), no second row */
     if (ex || bzOnePick.firstPick([f.eventId, f.bookEventId, f.sourceEventId], p.marketKey)) return;
     g_tracker.picks.unshift(Object.assign({ signature: sig, rule: engineRule.tag(), eventId: f.eventId, leagueKey: lg.key, league: lg.name, homeTeam: A, awayTeam: B, pairKey: [normName(A), normName(B)].sort().join("|"), eventDate: f.start, createdAt: Date.now(), marketKey: p.marketKey, market: BZ_MARKETS[p.marketKey].label, lk: lg.key, espnId: String(f.espnId || ""), hid: String(f.homeEspn || ""), sourceEventId: String(f.sourceEventId || ""), bookEventId: String(f.bookEventId || ""), sportyBetIds: Array.isArray(f.sportyBetIds) ? f.sportyBetIds.slice(0, 6) : [], resultStatus: "pending", actual: NaNv, build: BZ_BUILD }, window.BZ_SHADOW ? { src: "shadow", autoPick: true } : {}, fields));
@@ -7237,7 +7266,7 @@ function bzTrackedResult(g, ms) {
 function bzLinesOfState(ms) { var o = {}; BZ_ACTIVE_MARKETS.forEach(function (mk) { if (ms && ms.marketLines && isFiniteVal(ms.marketLines[mk])) o[mk] = { line: ms.marketLines[mk] }; }); if (ms && ms.fairs && isFiniteVal(ms.fairs.ml)) o.ml = { line: 0.5 }; return o; }
 function bzSavedResult(g, ms, f, show) {
   var lg = BZ_LEAGUES[g.league]; if (!lg || !ms || !ms.eligible || !ms.ladders) return null;
-  var lines = {}; BZ_ACTIVE_MARKETS.forEach(function (mk) { var b = ms.books[mk]; if (b) lines[mk] = { line: Number(ms.marketLines[mk]), fair: ms.fairs && isFiniteVal(ms.fairs[mk]) ? ms.fairs[mk] : null, overBook: b.OVER, underBook: b.UNDER, ladder: ms.ladders[mk] || [] }; }); if (ms.fairs && isFiniteVal(ms.fairs.ml)) lines.ml = { line: 0.5, fair: ms.fairs.ml };
+  var lines = {}; BZ_ACTIVE_MARKETS.forEach(function (mk) { var b = ms.books[mk]; if (b) lines[mk] = { line: Number(ms.marketLines[mk]), fair: ms.fairs && isFiniteVal(ms.fairs[mk]) ? ms.fairs[mk] : null, overBook: b.OVER, underBook: b.UNDER, overPaid: b.paid && b.paid[0], underPaid: b.paid && b.paid[1], ladder: ms.ladders[mk] || [] }; }); if (ms.fairs && isFiniteVal(ms.fairs.ml)) lines.ml = { line: 0.5, fair: ms.fairs.ml };
   var rows = bzSavedRowsFor(f, lines, lg); if (!rows) return null;
   var held = guard(lg, f), legs = rows.map(function (p) {
     if (p.pick !== "NO PLAY" && held[p.mk]) return Object.assign({}, p, { pick: "NO PLAY", no: held[p.mk] });
@@ -7469,7 +7498,7 @@ async function autoTotalMarketStatus(f, fresh) {
   var books = {}, ladders = {}, snap = {};
   BZ_ACTIVE_MARKETS.forEach(function (mk) {
     var x = L5[mk];
-    books[mk] = x ? { OVER: x.overBook || null, UNDER: x.underBook || null } : null;
+    books[mk] = x ? { OVER: x.overBook || null, UNDER: x.underBook || null, paid: [x.overPaid || null, x.underPaid || null] } : null;
     ladders[mk] = x && Array.isArray(x.ladder) ? x.ladder : null;
     snap[AUTO_MARKET_ID[mk]] = x ? { found: true, active: true, line: x.line, specifier: x.overBook.specifier, overId: x.overBook.outcomeId, underId: x.underBook.outcomeId, selectionsVerified: true } : null;
   });
@@ -7682,7 +7711,7 @@ function trackIt(r, f, lg, plays) {
   plays = plays.filter((p) => gradeRank(p.grade) >= Math.min(gradeRank("B"), gradeRank(S.cfg.minGrade || "C"))); if (!plays.length) return;
   plays.forEach((p) => {
     const sig = f.eventId + "|" + p.mk, ex = g_tracker.picks.find((x) => x.signature === sig);
-    const fields = { line: p.line, reach: p.reach || undefined, dq: p.dq || undefined, side: p.side, pick: p.pick, grade: p.grade, noHistory: p.noHistory === true, mv: BZ_MODEL_VERSION, modelVersion: BZ_MODEL_VERSION, proj: isFiniteVal(p.proj) ? Math.round(p.proj * 10) / 10 : NaNv, edge: isFiniteVal(p.edge) ? Math.round(p.edge * 100) / 100 : NaNv, prob: r1(p.pSide), probAdj: r1(p.pAdj), pPush: r1(p.pPush || 0) };
+    const fields = { line: p.line, paid: p.paid || undefined, reach: p.reach || undefined, dq: p.dq || undefined, side: p.side, pick: p.pick, grade: p.grade, noHistory: p.noHistory === true, mv: BZ_MODEL_VERSION, modelVersion: BZ_MODEL_VERSION, proj: isFiniteVal(p.proj) ? Math.round(p.proj * 10) / 10 : NaNv, edge: isFiniteVal(p.edge) ? Math.round(p.edge * 100) / 100 : NaNv, prob: r1(p.pSide), probAdj: r1(p.pAdj), pPush: r1(p.pPush || 0) };
     if (isFiniteVal(p.midLine)) Object.assign(fields, { midLine: Number(p.midLine), midPick: p.midPick || null, bufferSteps: p.bufferSteps || null });
     if (ex || bzOnePick.firstPick([f.eventId, f.bookEventId, f.sourceEventId], p.mk)) return; /* one pick: it follows the line by itself */
     g_tracker.picks.unshift(Object.assign({ signature: sig, rule: engineRule.tag(), eventId: f.eventId, leagueKey: lg.key, league: lg.name, homeTeam: f.home, awayTeam: f.away, pairKey: [normName(f.home), normName(f.away)].sort().join("|"), eventDate: f.start, createdAt: Date.now(), marketKey: p.mk, market: BZ_MARKETS[p.mk].label, lk: lg.key, espnId: String(f.espnId || ""), hid: String(f.homeEspn || ""), sourceEventId: String(f.sourceEventId || ""), bookEventId: String(f.bookEventId || ""), sportyBetIds: Array.isArray(f.sportyBetIds) ? f.sportyBetIds.slice(0, 6) : [], resultStatus: "pending", actual: NaNv, build: BZ_BUILD }, window.BZ_SHADOW ? { src: "shadow", autoPick: true } : {}, fields));
@@ -7799,7 +7828,7 @@ async function bzPredictCore(f, opts) {
     const base = { mk: p.marketKey, marketKey: p.marketKey, line: p.line, proj: p.proj, edge: p.edge, pSide: p.pSide, h2hEvidence: p.h2hEvidence || null, formEvidence: p.formEvidence || null, reach: p.reach || null, dq: p.dq || undefined };
     if (p.pick === "NO PLAY") return Object.assign(base, { pick: "NO PLAY", no: p.reason || "NO PLAY" });
     if (guardInfo[p.marketKey]) return Object.assign(base, { pick: "NO PLAY", no: guardInfo[p.marketKey] });
-    const leg = Object.assign(base, { pick: p.pick, side: p.side, pPush: p.pPush || 0, pAdj: p.pAdj, grade: p.grade, book: p.book || null, reason: p.reason || "" });
+    const leg = Object.assign(base, { pick: p.pick, side: p.side, pPush: p.pPush || 0, pAdj: p.pAdj, grade: p.grade, book: p.book || null, reason: p.reason || "", paid: p.paid || undefined });
     if (isFiniteVal(p.midLine)) Object.assign(leg, { midLine: p.midLine, midPick: p.midPick, midEdge: p.midEdge, bufferSteps: p.bufferSteps, bufferVersion: p.bufferVersion });
     return leg;
   });

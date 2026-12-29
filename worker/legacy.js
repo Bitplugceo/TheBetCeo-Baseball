@@ -28,7 +28,7 @@ export function leagueOf(t, ev) {
 }
 
 /* Design: lines and the bookmaker's fair chance only. SportyBet's side prices are read once, here: they mark the most balanced line of each market as the main one
-   (favourite 1), and with his margin taken out they give his own fair chance of each side (fair). Then they are dropped: nothing after this point holds a price.
+   (favourite 1), and with his margin taken out they give his own fair chance of each side (fair). They go on only as `paid`, for the engine: no page shows them.
    Baseball needs that chance: a winner or a run line is hardly ever an even bet. A market without prices stays, without a chance. */
 export function linesOnly(markets) {
   const best = {}, own = {}, P = (o) => Number(o && o.odds);
@@ -41,7 +41,7 @@ export function linesOnly(markets) {
   return markets.map((m, i) => {
     const k = String(m && m.id), o = Object.assign({}, m); if (best[k] && !own[k]) o.favourite = best[k].i === i ? 1 : 0;
     if (Array.isArray(m && m.outcomes)) { const two = m.outcomes.length === 2 && m.outcomes.every((x) => P(x) > 1), sum = two ? 1 / P(m.outcomes[0]) + 1 / P(m.outcomes[1]) : 0;
-      o.outcomes = m.outcomes.map((x) => { const y = Object.assign({}, x); delete y.odds; delete y.probability; if (two) y.fair = Math.round(1e4 / P(x) / sum) / 1e4; return y; }); }
+      o.outcomes = m.outcomes.map((x) => { const y = Object.assign({}, x); delete y.odds; delete y.probability; if (P(x) > 1 && Number(x.isActive) === 1) y.paid = P(x); if (two) y.fair = Math.round(1e4 / P(x) / sum) / 1e4; return y; }); }
     return o;
   });
 }
