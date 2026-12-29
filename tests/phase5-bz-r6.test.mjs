@@ -1,3 +1,4 @@
+import "./no-pin-open.mjs";
 /* Phase 5 cross-engine fixes (baseball), issues 186-222: the ones present here. Made-up data only. */
 import fs from "node:fs";
 import vm from "node:vm";

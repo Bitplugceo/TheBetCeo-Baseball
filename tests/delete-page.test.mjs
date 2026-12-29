@@ -6,7 +6,7 @@ const browser = await chromium.launch(), page = await (await browser.newContext(
 await page.addInitScript(() => { try { localStorage.setItem("BZ_LOCK_TOKEN_V3", JSON.stringify({ token: "t".repeat(64), exp: Date.now() + 36e5 })); } catch (_e) {} });
 const sent = []; let down = false, answer = { ok: true, rows: [], deleted: [] };
 await page.route("**/*", (r) => { const q = r.request(), u = q.url(), j = (b, s) => r.fulfill({ status: s || 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(b) });
-  if (u.startsWith("file:")) return r.continue(); if (u.includes("/lock/v1/")) return j({ ok: true, locked: false });
+  if (u.startsWith("file:")) return r.continue(); if (u.includes("/lock/v1/")) return j({ ok: true, configured: true, valid: true });
   if (u.includes("/bz/picks")) { if (q.method() === "OPTIONS") return r.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" } }); if (q.method() === "POST") { sent.push(q.postDataJSON()); return down ? j({ ok: false }, 503) : j({ ok: true, rows: [], accepted: 1, stored: 1 }); } return j(answer); }
   return r.abort(); });
 await page.goto(file); await page.waitForFunction(() => typeof pullWorkerPicks === "function" && !!window.engineRule && !!document.getElementById("trackerDeleteOkBtn"), null, { timeout: 60000 }); await page.waitForTimeout(1500);

@@ -1,3 +1,4 @@
+import "./no-pin-open.mjs";
 /* The baseball page plays by the formula that was proven on past seasons: the ratings file of the server gives our numbers, the last ten games and the meetings, the bookmaker's own line is
    the start, and only markets that won on past games are played. Without a rating nothing plays. Synthetic data; no real network. */
 import { createRequire } from "module"; import path from "node:path"; import zlib from "node:zlib"; import { fileURLToPath } from "node:url"; import { RATING_ID } from "../tools/ratings-core.mjs";
@@ -14,7 +15,7 @@ async function open(init, arg) {
   await page.addInitScript(() => { try { if (!localStorage.getItem("BZ_LEAGUE_TRUST_V1")) localStorage.setItem("BZ_LEAGUE_TRUST_V1", JSON.stringify({ ok: true, leagues: {}, fetchedAt: Date.now() })); } catch (_e) {} }); /* the league records are there, as on a phone that has asked the learner; without them every pick is held (tests/league-hold-page.test.mjs) */
   await page.addInitScript(() => { try { localStorage.setItem("BZ_LOCK_TOKEN_V3", JSON.stringify({ token: "t".repeat(64), exp: Date.now() + 36e5 })); } catch (_e) {} }); if (init) await page.addInitScript(init, arg);
   await page.route("**/*", (r) => { const u = r.request().url(); if (u.startsWith("file:")) return r.continue(); const p = new URL(u).pathname, j = (b, s) => r.fulfill({ status: s || 200, contentType: "application/json", headers: CORS, body: JSON.stringify(b) }); hits.push(p);
-    if (p.includes("/lock/v1/")) return j({ ok: true, locked: false }); if (p === "/bz/ratings") return answer === "none" ? j({ ok: false, error: "no_ratings_yet" }, 404) : r.fulfill({ status: 200, contentType: "application/gzip", headers: CORS, body: zlib.gzipSync(JSON.stringify(answer)) });
+    if (p.includes("/lock/v1/")) return j({ ok: true, configured: true, valid: true }); if (p === "/bz/ratings") return answer === "none" ? j({ ok: false, error: "no_ratings_yet" }, 404) : r.fulfill({ status: 200, contentType: "application/gzip", headers: CORS, body: zlib.gzipSync(JSON.stringify(answer)) });
     if (p === "/bz/history") return j({ ok: true, home: last(1, 6, 4).map((g) => ({ id: String(g[0]), t: g[1] * 1000, home: !!g[3], opp: "9", pf: g[4], pa: g[5], pf1: 3, pa1: 2 })), away: last(50, 5, 5).map((g) => ({ id: String(g[0]), t: g[1] * 1000, home: !!g[3], opp: "9", pf: g[4], pa: g[5], pf1: 3, pa1: 2 })), opponents: {}, numbers: file.numbers.mlb }); if (p === "/bz/h2h") return j({ ok: true, meetings: [] }); return r.abort(); });
   await page.goto("file://" + path.join(root, "index.html")); await page.waitForFunction(() => window.TTAutoParlay && typeof bzRequestRun === "function" && window.bzRatings, null, { timeout: 40000 });
   await page.evaluate((KO) => {

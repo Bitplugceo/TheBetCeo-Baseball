@@ -1,3 +1,4 @@
+import "./no-pin-open.mjs";
 /* Tracked picks on the worker (worker/picks.js), Baseball: stored from the page, settled by the cron from the
    stored ESPN finals (worker/espn.js). The final is a real ESPN answer: MLB 2 July 2026, Marlins 4 at Rockies 14.
    Run: node tests/picks.test.mjs */

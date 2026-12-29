@@ -100,16 +100,20 @@ export function createEngineLock(opt) {
     /* LOCKED NOTE #556: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     return J({ ok: false, configured: true, wrong: true, triesLeft: Math.max(0, FREE_TRIES + 1 - fails.n), retryInMs: Math.max(fails.until, all.until) ? Math.max(fails.until, all.until) - now : 0 }, 403);
   }
+  /* the tests of the other parts run a server without a PIN. Only code inside the same process can set this mark; no setting, address or request can */
+  const testMark = (env) => !pinOf(env) && !badPin(env) && globalThis[Symbol.for("engine-lock.tests")] === true;
   async function gate(request, env, url) {
     let lk = url.searchParams.get("lk");
     if (lk !== null) { url = new URL(url.toString()); url.searchParams.delete("lk"); request = new Request(url.toString(), request); }
-    if (!pinOf(env) && !badPin(env) || request.method === "OPTIONS" || url.pathname.startsWith("/lock/v1/") || url.pathname === "/health") { passed.add(request); return { request, url }; }
+    /* LOCKED NOTE #1199: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    /* Owner's order (29 Dec 2026): without a PIN the engine locks itself. It never stands open because a PIN is gone. */
+    if (testMark(env) || request.method === "OPTIONS" || url.pathname.startsWith("/lock/v1/") || url.pathname === "/health") { passed.add(request); return { request, url }; }
     /* LOCKED NOTE #482: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     const head = String(request.headers.get("X-Engine-Proxy-Token") || ""), tok = lk && (!head || await valid(env, lk, Date.now())) ? String(lk) : head; /* an old token in the address does not stand in the way of a good one beside it */
     /* LOCKED NOTE #375: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     if (tok && pinOf(env) && await valid(env, tok, Date.now())) { passed.add(request); return { request, url }; }
     return { response: J({ ok: false, error: "pin_required", locked: true }, 401) };
   }
-  const allowed = (request, env) => !pinOf(env) && !badPin(env) || passed.has(request);
+  const allowed = (request, env) => testMark(env) || passed.has(request);
   return { pinOf, configured: (env) => badPin(env) || !!pinOf(env), route, gate, valid, makeToken, allowed };
 }

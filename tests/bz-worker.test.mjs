@@ -1,3 +1,4 @@
+import "./no-pin-open.mjs";
 /* BZ-ENGINE-V1: the Baseball worker core (worker/espn.js + worker/legacy.js) without any network.
    ESPN answers: the real MLB scoreboard of 2 July 2026 (tests/fixtures/espn-mlb-20260702.json) plus rows built from it.
    SportyBet answer: the factsCenter pcUpcomingEvents shape the basketball and baseball workers read every day

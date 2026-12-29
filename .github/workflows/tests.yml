@@ -42,6 +42,9 @@ jobs:
       - name: The counter of wrong PINs
         if: ${{ !cancelled() }}
         run: node tests/lock-counter.test.mjs
+      - name: A server without a PIN stays shut
+        if: ${{ !cancelled() }}
+        run: node tests/no-pin-shut.test.mjs
       - name: Cloudbet backup (BZ-CB-FALLBACK-V1)
         if: ${{ !cancelled() }}
         run: node tests/cb-fallback.test.mjs
@@ -127,6 +130,7 @@ jobs:
           node tests/games-used-page.test.mjs || bad="$bad games-used-page.test.mjs"
           node tests/twin-health-page.test.mjs || bad="$bad twin-health-page.test.mjs"
           node tests/lock-behaviour-page.test.mjs || bad="$bad lock-behaviour-page.test.mjs"
+          node tests/lock-check-page.test.mjs || bad="$bad lock-check-page.test.mjs"
           node tests/lock-rank-page.test.mjs || bad="$bad lock-rank-page.test.mjs"
           node tests/instant-page.test.mjs || bad="$bad instant-page.test.mjs"
           node tests/learn-page.test.mjs || bad="$bad learn-page.test.mjs"

@@ -1,3 +1,4 @@
+import "./no-pin-open.mjs";
 /* TT-LEARN-V1: the automatic learner (worker/learn.js), Baseball. Learning rows in (NO PLAY included), settled from the same
    finals as tracked picks, nightly minimum-edge re-check with out-of-sample confirmation, rollback and change log.
    Run: node tests/learn.test.mjs */

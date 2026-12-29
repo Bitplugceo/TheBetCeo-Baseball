@@ -1,3 +1,4 @@
+import "./no-pin-open.mjs";
 /* Book on SportyBet and booking-code lookup on the baseball worker (worker/book.js): one request each through the
    gate's booking lane, as the baseball engine. Run: node tests/book.test.mjs */
 globalThis.__TN_GATE_GAP_MS = 0;

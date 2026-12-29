@@ -1,3 +1,4 @@
+import { serverSaysUnlocked } from "./page-unlocked.mjs";
 /* LOCKED NOTE #1018 (LOCKED #1018): issue 822, LOCKED NOTE #1055 (LOCKED #1055): issue 1491, LOCKED NOTE #1060 (LOCKED #1060): issue 1814, LOCKED NOTE #1070 (LOCKED #1070): issue 1916, LOCKED NOTE #1088 (LOCKED #1088): issue 2232, LOCKED NOTE #1092 (LOCKED #1092): issue 2331. Fixed for good, see LOCKED-NOTES.md. */
 /* The health page and the red button tell when picks can not be saved: a refusal of the server or a full storage must change the word. Made-up data, nothing leaves the page.
    The same text in American football, baseball and tennis. */
@@ -7,7 +8,7 @@ const file = new URL("../index.html", import.meta.url), browser = await chromium
 page.on("pageerror", (e) => errors.push(String(e && e.message))); page.on("dialog", (d) => d.dismiss().catch(() => {}));
 await page.route("**/*", (r) => { const u = r.request().url(); if (u.startsWith("file:")) return r.continue(); const say = (status, b) => r.fulfill({ status, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" }, contentType: "application/json", body: JSON.stringify(b) });
   if (u.includes("/lock/v1/")) return say(200, { ok: true, configured: false, locked: false }); if (/\/(af|bz|tn)\/picks/.test(u) && r.request().method() === "POST") { asked++; return answer === 0 ? r.abort() : say(answer, body || { ok: answer === 200 }); } if (/\/(af|bz|tn)\/picks/.test(u)) return say(reads, { ok: reads === 200, rows: [], deleted: [] }); return r.abort(); });
-await page.goto(file.href); await page.waitForFunction(() => window.TTAutoParlay || window.BBAutoParlay); await page.waitForTimeout(1200);
+await page.addInitScript(serverSaysUnlocked, true); await page.goto(file.href); await page.waitForFunction(() => window.TTAutoParlay || window.BBAutoParlay); await page.waitForTimeout(1200);
 await page.evaluate(() => { const o = document.getElementById("engineLockOverlay"); if (o) o.remove(); });
 const word = () => page.evaluate(() => { const f = typeof healthHtml === "function" ? healthHtml : tnHealthHtml, d = document.createElement("div"); d.innerHTML = f(); return d.querySelector(".tracker-summary-value").textContent; });
 const send = () => page.evaluate(async () => { g_issues.length = 0; g_tracker.picks.splice(0, g_tracker.picks.length, { signature: "s1", eventId: "123", espnId: "123", hid: "9", marketKey: Object.keys(typeof AF_MARKETS !== "undefined" ? AF_MARKETS : typeof BZ_MARKETS !== "undefined" ? BZ_MARKETS : { tg: 1 })[0], resultStatus: "pending", league: "x", eventDate: Date.now() + 36e5, line: 40.5, side: "OVER", pick: "OVER 40.5" }); await syncPicksToWorker(); });
