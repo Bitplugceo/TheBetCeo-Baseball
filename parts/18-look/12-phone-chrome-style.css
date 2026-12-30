@@ -1,0 +1,10 @@
+/* PART of index.html. */
+* { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.app-header { padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
+html.bb-at-top { background-color: #e41827 !important; }
+html body { background-image: linear-gradient(#e41827, #e41827) !important; background-repeat: no-repeat !important; background-position: 0 0 !important; background-size: 100% var(--bb-top-red, 0px) !important; }
+body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px); background: #e41827; z-index: 60; pointer-events: none; }
+html:has(body.tracker-open) { background-color: var(--panel) !important; }
+body.tracker-open { background-color: var(--panel) !important; min-height: calc(100% + var(--bb-bottom-gap, 0px)); }
+.tracker-panel { padding-top: env(safe-area-inset-top, 0px); }
+.tracker-body-scroll { padding-bottom: calc(max(8px, env(safe-area-inset-bottom)) + var(--bb-bottom-gap, 0px)); background: var(--panel); }

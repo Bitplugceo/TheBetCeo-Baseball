@@ -42,4 +42,4 @@ The account's 100,000 free requests a day are shared with tennis: the server's o
 | `backtest.yml` | every day of the season | new results, the past seasons played again, the markets' profit |
 | `tests.yml` | after a change | all tests |
 
-Node 22. `for f in tests/*.test.mjs; do node $f; done`. The first study (Python) is in `research/`.
+Node 22. `for f in tests/*.test.mjs; do node $f; done`.

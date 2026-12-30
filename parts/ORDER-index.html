@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script id="time-limit-v1">/* phones whose browser does not know AbortSignal.timeout yet */ if (typeof AbortSignal !== "undefined" && typeof AbortController === "function" && !AbortSignal.timeout) AbortSignal.timeout = function (ms) { var c = new AbortController(); setTimeout(function () { c.abort(); }, ms); return c.signal; };</script>
+<script>window.PHONE_ROOM_CFG = { name: "BZ" };</script>
+<script id="phone-room-v1">
+@@ shared/phone-room.js
+</script>
+<script id="bz-formula-v1">
+@@ shared/bz-formula.js
+</script>
+<script id="bz-ratings-v1">
+@@ parts/08-engine/01-ratings.js
+</script>
+<script id="line-watch-v1">
+@@ shared/line-watch.js
+</script>
+<script id="slip-book-v1">
+@@ shared/slip-book.js
+</script>
+<script>
+/* LOCKED INPUT: every part of this file between a LOCKED INPUT note and its END note is locked.
+   Owner order (21 Dec 2026): this code fetches or reads stats, fixtures or market lines. No AI model or developer may
+   change, rename, refactor or "fix" it unless the owner asks for that change in their own words.
+   tests/locked-inputs.test.mjs fails, and the worker is not deployed, when it is changed. */
+</script>
+<script>window.ENGINE_LOCK_CFG = { base: "https://thebetceo-baseball.dianatiaseca6.workers.dev", key: "BZ_LOCK_TOKEN_V3", title: "TheBetCeo Baseball" };</script>
+<script>
+@@ tools/engine-lock.client.js
+</script>
+
+                       
+  <meta name="generator" content="bz-engine-v1.0-20261221" />
+  <meta charset="UTF-8" />
+<script id="engine-one-rule-v1">@@ shared/one-rule.js
+@@ shared/data-quality.js
+@@ shared/table-view.js
+@@ shared/games-used.js
+@@ shared/price-rule.js
+@@ shared/match-open.js
+@@ shared/decided.js
+@@ shared/edge-lab.js
+</script>
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+  />
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261219" />
+<link rel="icon" type="image/png" sizes="192x192" href="icons/app-192.png?v=20261219" />
+
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="TheBetCeo ⚾" />
+<meta name="theme-color" content="#e41827" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#e41827" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#e41827" />
+<style id="look-css">
+@@ shared/look.css
+</style>
+<script id="look-js" data-engine="bz">
+/* LOCKED NOTE #26: chosen by the owner, see LOCKED-NOTES.md. */
+/* LOCKED NOTE #27: chosen by the owner, see LOCKED-NOTES.md. */
+/* LOCKED NOTE #28: chosen by the owner, see LOCKED-NOTES.md. */
+/* LOCKED NOTE #29: chosen by the owner, see LOCKED-NOTES.md. */
+/* LOCKED NOTE #30: chosen by the owner, see LOCKED-NOTES.md. */
+/* LOCKED NOTE #31: chosen by the owner, see LOCKED-NOTES.md. */
+/* LOCKED NOTE #32: chosen by the owner, see LOCKED-NOTES.md. */
+/* LOCKED NOTE #33: chosen by the owner, see LOCKED-NOTES.md. */
+/* LOCKED NOTE #34: chosen by the owner, see LOCKED-NOTES.md. */
+/* LOCKED NOTE #35: chosen by the owner, see LOCKED-NOTES.md. */
+@@ shared/look.js
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@1,800;1,900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+
+<title>TheBetCeo ⚾</title>
+<!-- LOCKED NOTE #5: home-screen name is TheBetCeo ⚾ -->
+
+<style id="bz-critical-lock">
+#engineLockOverlay{position:fixed;inset:0;z-index:2147483646;background:#0c0c0e;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
+#engineLockOverlay{overflow-y:auto;height:100vh;height:100dvh}#engineLockOverlay>*{margin:auto}
+#engineLockOverlay.hidden{display:none !important}
+body:has(#engineLockOverlay:not(.hidden)) .app-header,
+body:has(#engineLockOverlay:not(.hidden)) .wrapper{visibility:hidden}
+</style>
+<style id="bz-engine-css">
+@@ parts/18-look/01-engine-1-ffffff-dark-mode.css
+@@ parts/18-look/02-engine-2-dark-mode-autocomplete-list.css
+@@ parts/18-look/03-engine-3-edge-lab-tracked-picks-table.css
+@@ parts/18-look/04-engine-4-engine-alert-dark-mode.css
+@@ parts/18-look/05-engine-5-tracker-analytics-table-tracker-gods-eye.css
+@@ parts/18-look/06-engine-6-tracked-picks-table-tracker-panel.css
+</style>
+
+<script>@@- parts/18-look/07-theme.js
+</script>
+
+</head>
+
+<body>
+<script>if (window.__engineLock) window.__engineLock.cover();</script>
+
+<header class="app-header">
+  <span class="brand-name">TheBetCeo ⚡️</span>
+
+  <span class="header-center">
+    <button
+      class="header-error-btn"
+      type="button"
+      id="headerErrorBtn"
+      title="Open debug page — engine errors"
+      aria-label="Show fetch and input issues"
+      onclick="if (window.openEngineErrorDebug) window.openEngineErrorDebug();"
+    >
+      ⚠️
+    </button>
+  </span>
+
+  <span class="brand-right">
+    <button class="header-icon-btn" type="button" id="trackerToggleBtn" title="Open tracked picks" aria-label="Open tracked picks">
+      📊
+    </button>
+    <button
+      class="header-icon-btn"
+      type="button"
+      id="afdbBtn"
+      title="Auto-Fetch Debugger"
+      aria-label="Open Auto-Fetch Debugger"
+      onclick="if (typeof BZDB !== 'undefined' && BZDB.open) BZDB.open();"
+    >
+      🔬
+    </button>
+
+    <button
+      class="header-icon-btn"
+      type="button"
+      id="engineRelockBtn"
+      aria-label="PREDICTIONS, lock the engine now"
+      title="Lock the engine now (the Worker asks for the PIN again)"
+      onclick="if (window.engineRelock) window.engineRelock();"
+    >
+      PREDICTIONS
+    </button>
+  </span>
+</header>
+<script>window.Look && Look.paint();</script>@@ parts/09-predict/01-page-league-section.html
+@@ parts/09-predict/02-page-h2h-1-h-section.html
+@@ parts/10-tracked-picks/01-page-tracker-analytics-panel.html
+<script>@@- parts/01-start/01-boot-errors.js
+</script>
+<script>
+@@ parts/16-debug/01-engine-debug.js
+@@ parts/05-games-and-lines/01-fetch-json.js
+@@ parts/05-games-and-lines/02-same-team-names.js
+@@ parts/05-games-and-lines/03-fetch-verified-prematch-event.js
+@@ parts/06-form-and-meetings/01-meeting-row.js
+@@ parts/09-predict/03-make-sections-collapsible.js
+@@ parts/05-games-and-lines/04-load-fixtures.js
+@@ parts/08-engine/02-request-run.js
+@@ parts/04-data-sources/01-fetch-stats.js
+@@ parts/05-games-and-lines/05-pick-main-line.js
+@@ parts/05-games-and-lines/06-fetch-lines.js
+@@ parts/12-learner/01-take-thresholds.js
+@@ parts/12-learner/02-saved-rows-for.js
+@@ parts/12-learner/03-league-trust-html.js
+@@ parts/08-engine/03-predict-legs.js
+@@ parts/09-predict/04-run-engine.js
+@@ parts/09-predict/05-render-rows.js
+@@ parts/10-tracked-picks/02-one-pick.js
+@@ parts/10-tracked-picks/03-track-picks.js
+@@ parts/11-settle-picks/01-actual-of.js
+@@ parts/11-settle-picks/02-auto-settle.js
+@@ parts/10-tracked-picks/04-pull-worker-picks.js
+@@ parts/12-learner/04-config-html.js
+@@ parts/16-debug/02-debug-panel.js
+@@ parts/15-results-and-reports/01-report-html.js
+@@ parts/12-learner/05-config-page-html.js
+@@ parts/10-tracked-picks/05-render-tracker.js
+@@ parts/11-settle-picks/03-open-manual-settle.js
+@@ parts/10-tracked-picks/06-tracker-text.js
+@@ parts/01-start/02-boot.js
+</script>
+<style id="bzLeaguePickerCss">
+@@ parts/18-look/08-league-picker.css
+</style>
+<script>
+@@ parts/03-leagues-and-teams/01-league-picker.js
+</script>
+<style id="bzAutoParlayCss">
+@@ parts/18-look/09-auto-parlay.css
+</style>@@ parts/14-auto-parlay/01-page-ap-modal.html
+<script id="bzAutoParlay">
+@@ parts/14-auto-parlay/02-load.js
+@@ parts/14-auto-parlay/03-draw-leagues-all.js
+@@ parts/14-auto-parlay/04-discover.js
+@@ parts/14-auto-parlay/05-predict-one-now.js
+@@ parts/14-auto-parlay/06-scan-day.js
+@@ parts/14-auto-parlay/07-track-it.js
+@@ parts/14-auto-parlay/08-predict-core.js
+@@ parts/14-auto-parlay/09-render.js
+@@ parts/14-auto-parlay/10-render-all-games.js
+@@ parts/14-auto-parlay/11-render-book.js
+@@ parts/14-auto-parlay/12-book-slip-now.js
+@@ parts/14-auto-parlay/13-run-split.js
+@@ parts/14-auto-parlay/14-run-random.js
+@@ parts/14-auto-parlay/15-bind.js
+</script>
+
+<style id="bzL10UiStyle">
+
+
+.last5-label-note{font-size:10px;color:#777;font-weight:600;margin-left:3px;white-space:nowrap;}.l10-count-short{color:#e02020;}
+</style>
+<script>
+@@ parts/06-form-and-meetings/02-the-same-reading-as-the-engine.js
+</script>
+<style id="bzLearnStyle">
+@@ parts/18-look/10-learn-style.css
+</style>
+<script>
+@@ parts/01-start/03-on-click.js
+</script>
+<style id="bzSettleStyle">
+@@- parts/18-look/11-settle-style.css
+</style>
+<style id="bzPhoneChromeStyle">
+@@ parts/18-look/12-phone-chrome-style.css
+</style>
+<script>
+@@ parts/18-look/13-bottom-gap-of-the-phone.js
+</script>
+<script id="copy-confirm-v1">@@ parts/18-look/14-copy-confirm.js
+</script>
+<style id="ap-ticket-fit-v1">
+@media (max-width:440px){#apToolbar{gap:6px;padding:10px 8px}#apToolbar .apTool{padding:8px 8px}#apToolbar .apLegsBox button{width:28px}}
+@media (max-width:380px){#apToolbar .apTool{padding:7px 6px;font-size:11px;gap:4px}#apToolbar{gap:5px}}
+</style>
+<script id="lock-rank-v1">
+@@ parts/14-auto-parlay/16-lock-rank.js
+</script>
+<script id="bz-refresh-fab-v2">@@ parts/17-phone-app/01-refresh-fab.js
+</script>
+<style id="tracker-fullscreen-v4">@@ parts/18-look/15-tracker-fullscreen.css
+</style>
+<script id="tracker-fullscreen-v4-js">@@- parts/10-tracked-picks/07-tracker-fullscreen.js
+</script>
+<script id="bz-sw-register-v1">
+if ("serviceWorker" in navigator && /^https:/.test(location.protocol)) { try { navigator.serviceWorker.register("sw-app.js?v=20261221b").catch(function () {}); } catch (_e) {} }
+</script>
+<script id="app-notify-v2">@@ parts/17-phone-app/02-app-notify.js
+</script>
+<style id="app-fullbleed-v1">html.app-ov-open,html.app-ov-open body{background:var(--app-ov-bg)!important;background-image:none!important}</style>
+<script id="app-fullbleed-v1-js">@@ parts/17-phone-app/03-app-fullbleed.js
+</script>
+<script>
+@@ parts/15-results-and-reports/02-results-by-match-1.js
+@@ parts/15-results-and-reports/03-results-by-match-2.js
+</script>
+<script id="engine-raid-v1">@@ shared/raid.js
+</script>
+<script id="brain-watch-v1">window.BRAIN_WATCH_CFG = { base: function () { return BZ_WORKER_URL; }, path: "/bz/ratings" };
+@@ shared/brain-watch.js
+</script>
+<script>
+@@ parts/17-phone-app/04-refresh-on-open.js
+</script>
+<style id="touch-area-v1">@@ parts/18-look/16-touch-area.css
+</style>
+</body>
+</html>

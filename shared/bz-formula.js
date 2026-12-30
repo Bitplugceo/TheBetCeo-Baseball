@@ -1,6 +1,6 @@
 /* === BZ-FORMULA BEGIN === */
 /* Design: The one formula of the Baseball engine. The app, its learner and the backtest on past seasons all work with this file, so a setting that
-   was proven is the setting that plays. The app carries a copy in index.html (node tools/sync-formula.mjs). Runs count with extra innings, as the
+   was proven is the setting that plays. The app carries a copy in index.html (node tools/build.mjs). Runs count with extra innings, as the
    bookmaker's markets do. A game is two numbers: the runs of both teams together (t) and the home side less the away side (d). They start from the
    bookmaker's own lines and chances, and our number moves them only as far as past games have shown that our difference to him is real. From the two
    numbers come the chances of every score, and from those the chance of every line of every market.
