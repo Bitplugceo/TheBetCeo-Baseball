@@ -59,6 +59,9 @@ jobs:
       - name: Line history (both bookmakers, final scores, clock)
         if: ${{ !cancelled() }}
         run: node tests/lines.test.mjs
+      - name: The extra bookmakers (Bangbet, Superbet)
+        if: ${{ !cancelled() }}
+        run: node tests/books.test.mjs
       - name: Formula, ratings, past seasons and the backtest
         if: ${{ !cancelled() }}
         run: |

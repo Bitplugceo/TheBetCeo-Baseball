@@ -8,7 +8,7 @@ import { picksGet, picksPost, settlePicks, SETTLE_EVERY_MIN } from "./picks.js";
 import { legacyRoute, legacyCron, writeLists } from "./legacy.js";
 import { seasonStep } from "./season.js";
 import { espnCron } from "./espn.js";
-import { linesRound, linesPage } from "./lines.js";
+import { linesRound, linesPage } from "./lines.js"; import { booksLast } from "./books.js";
 import { pushRoute, pushRenew, pushRetry, pushSettled } from "./push.js";
 import { learnPost, settleLearn, tuneThresholds, thresholdsGet, savedPredictions, leagueTrustPass, leagueTrustGet } from "./learn.js";
 const BZ_PUSH_CFG = { engine: "bz", name: "Baseball", subject: "https://bitplugceo.github.io/TheBetCeo-Baseball/" };
@@ -61,6 +61,8 @@ const engine = {
     } catch (e) { return json({ ok: false, error: "worker_exception", detail: String(e && e.message || e) }, 500); }
   },
   async scheduled(event, env, ctx) {
+    /* Design: two more bookmakers are read for the shadow measurement (worker/books.js), after everything else of this run */
+    const last = booksLast(ctx); ctx = last.ctx;
     const at = (event && event.scheduledTime) || Date.now();
     /* no game close by: nothing else runs; after each look the app still gets its (empty) list */
     if (hasStore(env)) { const S = await seasonStep(env, at).catch((e) => ({ awake: true, error: String(e && e.message || e) }));
@@ -76,6 +78,7 @@ const engine = {
     /* Design: The line recorder works on its own: it puts away the page SportyBet has just answered with, and reads Cloudbet's list once. */
     if (hasStore(env)) ctx.waitUntil(linesRound(env, env.BZ_BUCKET, at).then((r) => { if (r.task) console.log("lines", JSON.stringify(r)); }).catch((e) => console.log("lines failed", String(e && e.message || e))));
     ctx.waitUntil(legacyCron(env, at, espnCron, (page) => linesPage(env.BZ_BUCKET, page)).then((r) => console.log("cron", JSON.stringify(r).slice(0, 600))).catch((e) => console.log("cron failed", String(e && e.message || e))));
+    try { last.run(env.BZ_BUCKET, at); } catch (_b) {}
   },
 };
 
