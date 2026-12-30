@@ -56,7 +56,7 @@ async function runLoop(fresh) {
       var lg = S.cfg.leagues[i], dkey = lg + "|" + dk;
       if (S.run.discovered[dkey]) continue;
       try { var turn = ctx.clears; await discover(lg, dk); if (turn === ctx.clears) S.run.discovered[dkey] = 1; }
-      catch (e) { S.run.info[dkey] = { n: 0, fresh: 0, err: String(e && e.message || e).slice(0, 100), at: Date.now() }; ctx.lastErr = (ctx.lastErr ? ctx.lastErr + "; " : "") + "Games of " + leagueLabel(lg) + " could not be loaded, tap Build my slip again"; }
+      catch (e) { S.run.info[dkey] = { n: 0, fresh: 0, err: String(e && e.message || e).slice(0, 100), at: Date.now() }; ctx.lastErr = (ctx.lastErr ? ctx.lastErr + "; " : "") + "Games of " + leagueLabel(lg) + " could not be loaded, tap Predict again"; }
       save(); render();
     }
     if (ctx.want) { try { await Promise.race([pullSavedPredictions(false), sleep(2500)]); } catch (_eSv) {} }
@@ -126,7 +126,7 @@ function render() {
     $("apLeaguesBtn").textContent = S.cfg.leagues.length ? "Leagues (" + S.cfg.leagues.length + ")" : "Leagues";
     $("apStart").disabled = running || !S.cfg.leagues.length;
     $("apPause").disabled = !running || !ctx.want;
-    $("apStart").textContent = running ? ctx.want ? "Running…" : "Pausing…" : (c.pending ? "▶ Resume" : "Build my slip");
+    $("apStart").textContent = running ? ctx.want ? "Running…" : "Pausing…" : (c.pending ? "▶ Resume" : "▶ Predict");
 
     var done = c.total - c.pending, pct = c.total ? Math.round(done / c.total * 100) : (running ? 2 : 0);
     var status = $("apStatus");
@@ -155,7 +155,7 @@ function render() {
       }   else if (ctx.lastErr) {
         status.textContent = "Error: " + ctx.lastErr;
       }   else {
-        status.textContent = S.cfg.leagues.length ? "Ready — tap Build my slip to scan selected leagues." : "Choose leagues and tap Build my slip.";
+        status.textContent = S.cfg.leagues.length ? "Ready — tap Predict to scan selected leagues." : "Choose leagues and tap Predict.";
       }
     }
     var bar = $("apBar") && $("apBar").querySelector("i");
