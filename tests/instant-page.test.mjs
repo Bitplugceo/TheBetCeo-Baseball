@@ -1,3 +1,4 @@
+/* LOCKED #38: A chosen match that is predicted already shows its table at once */
 /* Browser regression: nothing on the page waits for anything it does not need. Lines show while the stats are still
    loading, Run pressed early starts by itself once, a saved prediction (NO PLAY included) fills Auto Parlay without a
    request or a new prediction, it is dropped as soon as something it was made from changes, and an automatic pick from the
@@ -96,6 +97,19 @@ ok("a worker pick fills the table with its win chance, without a request", W.src
 const cAt = async (min) => { await one("TTAutoParlay._state().cfg.minGrade = '" + min + "'; " + restore + "Object.values(g_bzSaved).forEach((x) => { if (x.fin.pick) x.fin.grade = 'C'; })"); return page.evaluate(() => { const n = g_tracker.picks.length; TTAutoParlay._state().cfg.minGrade = "B"; return n; }); };
 const cB = await cAt("B"), cC = await cAt("C");
 ok("grade C is tracked only when C is the chosen lowest grade", cB === 0 && cC > 0, { cB, cC });
+/* found on 30 Dec 2026 (owner: "choosing a match that is predicted already must show its table at once, as if Run was pressed; Run reads only the new lines"): the table came only after Run */
+calls = []; const V = await page.evaluate(async (saved) => {
+  const wait = async (f) => { for (let i = 0; i < 300 && !f(); i++) await new Promise((r) => setTimeout(r, 20)); return !!f(); }, t = document.getElementById("results"), s = document.getElementById("fixtureSelect"), sent = [], learn = window.bzPredictLegs || bzPredictLegs;
+  bzPredictLegs = function (o) { sent.push(o.learn); return learn.apply(this, arguments); }; g_bzSaved = JSON.parse(saved); g_tracker.picks.length = 0; t.style.display = "none"; t.innerHTML = "";
+  const choose = async () => { s.value = ""; await onFixtureSelect(); t.style.display = "none"; t.innerHTML = ""; s.value = "0"; const load = onFixtureSelect(); const early = await wait(() => t.rows.length > 4); await load; await new Promise((r) => setTimeout(r, 400)); return early && t.style.display === "table" && t.rows.length > 4; };
+  const shown = await choose(), picks = g_tracker.picks.length, learnt = sent.slice(), odds = AppState.odds; odds.fetchedAt = Date.now() - 9e4; let read = 0; const real = fetchLines; fetchLines = async function (f) { if (f) read++; };
+  document.getElementById("runBtn").click(); await new Promise((r) => setTimeout(r, 500)); const after = g_tracker.picks.length, learnt2 = sent.slice(learnt.length); fetchLines = real;
+  g_bzSaved = {}; g_tracker.picks.length = 0; s.value = ""; await onFixtureSelect(); t.style.display = "none"; t.innerHTML = ""; s.value = "0"; await onFixtureSelect(); await new Promise((r) => setTimeout(r, 400)); const none = t.style.display;
+  bzPredictLegs = learn; return { shown, picks, learnt, read, after, learnt2, none, plays: JSON.parse(saved) && Object.values(JSON.parse(saved)).filter((q) => q.fin && q.fin.pick).length };
+}, saved);
+ok("a chosen match that is predicted already shows its table by itself; nothing is saved and nothing learnt from it", V.shown && V.picks === 0 && V.learnt.every((q) => q === false), V);
+ok("Run reads the lines of now, saves the picks and lets the learner see them", V.read === 1 && V.after > 0 && V.learnt2.includes(true), V);
+ok("a match without a prediction waits for Run", V.none === "none", V);
 ok("no page errors", errors.length === 0, errors.slice(0, 3));
 await browser.close();
 console.log((fail ? "FAIL" : "PASS") + " baseball instant page: " + pass + " passed, " + fail + " failed");

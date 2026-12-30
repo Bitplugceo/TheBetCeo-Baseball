@@ -12,6 +12,16 @@ function bzHomeEligible(rows, lg, A, B) {
     return why ? Object.assign({}, p, { pick: "NO PLAY", grade: "NaN", blockedPick: p.pick, reason: why }) : p;
   });
 }
+/* Owner's order of 30 Dec 2026: a chosen match that is predicted already shows its table by itself, as if Run was pressed. Until Run is pressed it is only shown: no pick is saved and the learner writes nothing. */
+let g_bzShown = null;
+function bzOnlyShown() { return !!g_bzShown && g_bzShown === AppState.fixture; }
+function bzShowPredicted(f) {
+  if (window.BZ_SHADOW || AppState.fixture !== f || g_bzRunFor === f || !BZ_ACTIVE_MARKETS.some((mk) => bzNewestSaved(bzIdsOf(f), mk))) return;
+  g_bzShown = f; bzRequestRun().catch((e) => reportSoftFailure("show-predicted", e));
+}
+/* the Run button */
+let g_bzRunFor = null;
+function bzRunPressed() { g_bzShown = null; g_bzRunFor = AppState.fixture; return bzRequestRun(); }
 function bzRequestRun() {
   const f0 = AppState.fixture, lf0 = AppState.lastFetch, id = ++g_bzRunQueued, gen = window.__bzMatchGen || 0;
   if (!g_bzLoad && f0 && lf0 && lf0.failed) { const load = withErrorBoundary(fetchStats, "fetchStats_runRetry")(); g_bzLoad = { f: f0, load }; load.then(() => { if (g_bzLoad && g_bzLoad.load === load) g_bzLoad = null; }); }

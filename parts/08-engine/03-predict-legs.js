@@ -48,7 +48,7 @@ function bzExpectedOpenTotalMarketIssues(markets, parsed) {
   });
   return out;
 }
-const BZ_LINES_REFRESH_MS = 300000;
+const BZ_LINES_REFRESH_MS = 60000; /* Run always asks for the lines of now, at most once a minute */
 function bzRunBlockReason(fixture) {
   if (!fixture || !Number.isFinite(Number(fixture.start))) return "No upcoming match is selected; Run is blocked.";
   if (Number(fixture.start) <= Date.now()) return "ALREADY STARTED: this match reached its scheduled start. Select a different match.";

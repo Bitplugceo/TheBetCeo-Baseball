@@ -62,10 +62,11 @@ function bzShowGames(f, d, A, B) {
     if (window.bzUpdateSampleCountLabels) window.bzUpdateSampleCountLabels(); /* the boxes were counted before the seasons were known */
   } catch (e) { engineDebug("the list of used games failed", { message: String(e && e.message || e) }); }
 }
+function bzIdsOf(f) { const ids = []; [f.bookEventId, f.eventId, f.sourceEventId].forEach((x) => { const v = String(x || "").trim(); if (!v) return; [v, v.replace(/^sr:match:/i, ""), /^\d+$/.test(v) ? "sr:match:" + v : ""].forEach((y) => { if (y && ids.indexOf(y) < 0) ids.push(y); }); }); return ids; }
 function bzSavedRowsFor(f, lines, lg) {
   if (!f || !lines || !lg || lines.manual || !(Number(f.start) > Date.now())) return null;
   const m = bzSavedMap(), now = Date.now(), L = { league: lg.name, key: lg.key }, mode = engineRule.tag(), paused = !!bzLeaguePausedWhy(lg.name), out = [];
-  const ids = []; [f.bookEventId, f.eventId, f.sourceEventId].forEach((x) => { const v = String(x || "").trim(); if (!v) return; [v, v.replace(/^sr:match:/i, ""), /^\d+$/.test(v) ? "sr:match:" + v : ""].forEach((y) => { if (y && ids.indexOf(y) < 0) ids.push(y); }); });
+  const ids = bzIdsOf(f);
   /* the bookmaker's chance on the winner is read by the formula: another one than when the prediction was saved means predicting again (rows of before 25 December 2026 do not tell it) */
   const wNow = lines.ml && isFiniteVal(lines.ml.fair) ? Number(lines.ml.fair) : null, sameWin = (z) => z.w === undefined || (z.w === null ? wNow === null : wNow !== null && Math.abs(Number(z.w) - wNow) <= 0.0155);
   for (const mk of BZ_ACTIVE_MARKETS) {

@@ -84,8 +84,9 @@ async function onFixtureSelect() {
   engineDebug("Fixture selected: " + f.home + " v " + f.away + " (" + f.eventId + (f.espnId ? ", ESPN " + f.espnId : ", no ESPN match") + ")");
   fetchSpin("Match selected. Reading both teams' last 10 and H2H…");
   /* Design: lines and stats load side by side; the line of the match list is on screen at once */
-  const load = Promise.all([withErrorBoundary(fetchLines, "fetchLines_pickFixture")(false), withErrorBoundary(fetchStats, "fetchStats_pickFixture")()])
+  const lines = withErrorBoundary(fetchLines, "fetchLines_pickFixture")(false), load = Promise.all([lines, withErrorBoundary(fetchStats, "fetchStats_pickFixture")()])
     .catch((e) => { if (AppState.fixture === f) fetchDone("❌ Match fetch failed: " + String(e && e.message || e), true); });
+  lines.then(() => bzShowPredicted(f));
   g_bzLoad = { f, load }; load.then(() => { if (g_bzLoad && g_bzLoad.load === load) g_bzLoad = null; });
   return load;
 }

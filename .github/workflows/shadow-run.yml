@@ -90,6 +90,13 @@ jobs:
         env:
           SLATE_FILE: /tmp/slate.json
         run: node tools/slate-report.mjs
+      - name: Look at the lines again every ten minutes, and predict the games whose line moved
+        if: ${{ !cancelled() && steps.cf.outputs.over != '1' }}
+        env:
+          SHADOW_MAX: ${{ github.event.inputs.max || '120' }}
+          SHADOW_HORIZON_H: ${{ github.event.inputs.horizon_h || '48' }}
+          SLATE_FILE: /tmp/again.json
+        run: node tools/every-ten.mjs "$RUN_T0" -- node tools/shadow-run.js
       - name: Start the next run in about an hour
         if: ${{ !cancelled() }}
         env:

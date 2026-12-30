@@ -62,6 +62,6 @@ function renderRows(table, rows, lg, nameA, nameB, L) {
     wrap.appendChild(sp); wrap.appendChild(det); td5.appendChild(wrap); td5.title = p.reason; row.appendChild(td5);
     if (!isNo && !p.manualLine && (p.grade === "A" || p.grade === "B" || p.grade === "C") && window.__bzEngineBridge && window.__bzEngineBridge.bookComplete(p.book)) toTrack.push(p);
   });
-  if (toTrack.length && lg) trackPicks(toTrack, lg, nameA, nameB);
+  if (toTrack.length && lg && !bzOnlyShown()) trackPicks(toTrack, lg, nameA, nameB);
 }
 let g_tracker = { picks: [] };

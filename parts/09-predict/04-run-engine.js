@@ -36,7 +36,7 @@ function runEngine() {
     if (statsEdited) addIssue("Typed scores differ from the fetched ones: they count only for the check of the last 10 games and the meetings. The projection stays on the team ratings.");
   }
   const corr = trackerCorrelationBlock(lg, nameA, nameB);
-  const res = bzPredictLegs({ lg, gH, gA, ns: !!(f && f.ns), odds, h2h, fixture: f, manual: !!odds.manual, learn: !odds.manual && !!f, src: "app" });
+  const res = bzPredictLegs({ lg, gH, gA, ns: !!(f && f.ns), odds, h2h, fixture: f, manual: !!odds.manual, learn: !odds.manual && !!f && !bzOnlyShown(), src: "app" });
   res.rows.forEach((p) => {
     if (p.pick !== "NO PLAY" && corr[p.marketKey]) { p.blockedPick = p.pick; p.pick = "NO PLAY"; p.grade = "NaN"; p.reason = corr[p.marketKey]; }
     if (p.pick !== "NO PLAY") {
