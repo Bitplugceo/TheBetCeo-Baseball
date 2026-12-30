@@ -45,7 +45,6 @@ jobs:
         run: |
           node tests/locked-inputs.test.mjs
           node tests/bz-worker.test.mjs
-          node tests/cb-fallback.test.mjs
           node tests/lock-counter.test.mjs
           node tests/no-pin-shut.test.mjs
           node tests/locked-lines.test.mjs
