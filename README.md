@@ -304,7 +304,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 
 </details>
 
-`index.html` are only joined from these small files by `node tools/build.mjs`, because the phone and the server ask for one file. Nobody works in them.
+`index.html` do not stand here: they are joined from these small files by `node tools/build.mjs` when the engine is published, because the phone and the server ask for one file.
 
 <!-- FILES END -->
 

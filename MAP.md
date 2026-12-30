@@ -223,7 +223,7 @@ The big files `index.html` are joined from the parts by `node tools/build.mjs`; 
 | 116 | `tools/backtest-core.mjs` | 52 | linesOf, looks, trustFrom, replay, BOOKED, ok, newSum, HOLD and 8 more | 80, 117, 134, 135, 142 | open |
 | 117 | `tools/backtest-job.mjs` | 15 | runBacktest, day, tidy | 80, 116, 133, 134, 140, 146 | open |
 | 118 | `tools/brain-open.mjs` | 44 | ROOT, odd, store, me, key, ssh, there, closed and 1 more | 133, 147, 148 | open |
-| 119 | `tools/build.mjs` | 37 | pieces, lost, where, ROOT, read, targets, bodyOf, build | 115 | open |
+| 119 | `tools/build.mjs` | 38 | pieces, lost, where, ROOT, read, targets, bodyOf, build | 115, 146, 147, 148, 149, 150, 151, 153 | open |
 | 120 | `tools/clock-jobs.mjs` | 4 | HOUR, JOBS | 121, 146 | open |
 | 121 | `tools/clock.mjs` | 23 | late, main | 120, 148, 151 | open |
 | 122 | `tools/engine-lock.client.js` | 173 | load, tok, save, clearTok, until, newer, open, css and 24 more | 1, 23, 29, 40, 48, 51, 62, 85, 87, 95 | open |
@@ -255,14 +255,14 @@ The big files `index.html` are joined from the parts by `node tools/build.mjs`; 
 
 | No. | File | Lines | What stands in it | Works with | Audit |
 |---|---|---|---|---|---|
-| 146 | `.github/workflows/backtest.yml` | 65 |  | 117, 120, 126, 132, 135, 136, 138, 142 | open |
-| 147 | `.github/workflows/brain.yml` | 32 |  | 118 | open |
-| 148 | `.github/workflows/clock.yml` | 94 |  | 118, 121, 126, 135, 139 | open |
-| 149 | `.github/workflows/deploy-bz-worker.yml` | 157 |  |  | open |
-| 150 | `.github/workflows/locked-inputs.yml` | 17 |  |  | open |
-| 151 | `.github/workflows/shadow-run.yml` | 111 |  | 121, 123, 139, 144, 145 | open |
+| 146 | `.github/workflows/backtest.yml` | 67 |  | 117, 119, 120, 126, 132, 135, 136, 138, 142 | open |
+| 147 | `.github/workflows/brain.yml` | 34 |  | 118, 119 | open |
+| 148 | `.github/workflows/clock.yml` | 97 |  | 118, 119, 121, 126, 135, 139 | open |
+| 149 | `.github/workflows/deploy-bz-worker.yml` | 159 |  | 119 | open |
+| 150 | `.github/workflows/locked-inputs.yml` | 19 |  | 119 | open |
+| 151 | `.github/workflows/shadow-run.yml` | 113 |  | 119, 121, 123, 139, 144, 145 | open |
 | 152 | `.github/workflows/sport-check.yml` | 33 |  |  | open |
-| 153 | `.github/workflows/tests.yml` | 162 |  |  | open |
+| 153 | `.github/workflows/tests.yml` | 166 |  | 119 | open |
 
 ## The paths between the files
 
