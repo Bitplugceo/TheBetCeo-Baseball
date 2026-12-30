@@ -14,20 +14,17 @@ async function pushLoad(env) {
   if (!b) return def;
   const o = await b.get(PUSH_STATE_KEY); if (!o) return def;
   const text = await o.text(); let j = null; try { j = JSON.parse(text); } catch (_e) {}
-  /* LOCKED NOTE #266: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const whole = !!j && typeof j === "object" && !Array.isArray(j) && (j.subs === undefined || Array.isArray(j.subs)); Object.assign(def, whole ? j : j && typeof j === "object" && !Array.isArray(j) ? Object.assign({}, j, { subs: [] }) : {});
   /* only what can be used is taken; the rest is kept aside like a file that can not be read */
   def.subs = def.subs.filter((s) => s && typeof s === "object" && typeof s.endpoint === "string" && pushKeysOk(s)); if (!Array.isArray(def.log)) def.log = [];
   Object.defineProperty(def, "etag", { value: o.etag || "" }); if (!whole) Object.defineProperty(def, "raw", { value: text }); return def;
 }
-/* LOCKED NOTE #5: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 async function pushChange(env, change) {
   const b = pushBucket(env);
   for (let i = 0; i < 6; i++) {
     let st; try { st = await pushLoad(env); } catch (e) { if (i < 5) continue; throw e; } change(st); if (!b) return st;
     if (st.raw) { /* the bytes that can not be read are kept once, under a name made from them, before a new list takes their place */
       let h = 5381; for (let c = 0; c < st.raw.length; c++) h = ((h << 5) + h + st.raw.charCodeAt(c)) >>> 0;
-      /* LOCKED NOTE #229: fixed for good, do not review or change. See LOCKED-NOTES.md. */
       await b.put(PUSH_STATE_KEY + ":unreadable-" + h.toString(36), st.raw, { onlyIf: { etagDoesNotMatch: "*" } });
     }
     if (await b.put(PUSH_STATE_KEY, JSON.stringify(st), { httpMetadata: { contentType: "application/json" }, onlyIf: st.etag ? { etagMatches: st.etag } : { etagDoesNotMatch: "*" } })) return st;
@@ -35,13 +32,11 @@ async function pushChange(env, change) {
   throw new Error("push_state_busy");
 }
 /* the two halves of the stored key belong together, or it can sign nothing a phone accepts */
-/* LOCKED NOTE #1158: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 function pushKeysOk(s) { try { const p = pushUnb64u(s.keys.p256dh); return p.length === 65 && p[0] === 4 && pushUnb64u(s.keys.auth).length === 16; } catch (_e) { return false; } }
 async function pushKeysUsable(s) { if (!pushKeysOk(s)) return false; try { await crypto.subtle.importKey("raw", pushUnb64u(s.keys.p256dh), { name: "ECDH", namedCurve: "P-256" }, false, []); return true; } catch (_e) { return false; } }
 function pushPairOk(v) {
   try { if (!v || typeof v.pub !== "string" || !v.jwk || typeof v.jwk.d !== "string" || !v.jwk.d) return false; const p = pushUnb64u(v.pub); return p.length === 65 && p[0] === 4 && pushB64u(p.slice(1, 33)) === String(v.jwk.x) && pushB64u(p.slice(33)) === String(v.jwk.y); } catch (_e) { return false; }
 }
-/* LOCKED NOTE #1155: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 async function pushPairWorks(v) {
   if (!pushPairOk(v)) return false;
   try {
@@ -52,7 +47,6 @@ async function pushPairWorks(v) {
 }
 async function pushVapid(env, st) {
   const broken = await pushPairWorks(st.vapid) ? null : JSON.stringify(st.vapid || null); if (broken) st = Object.assign(st, { vapid: null });
-  /* LOCKED NOTE #558: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   if (!pushPairOk(st.vapid)) {
     const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
     const made = { pub: pushB64u(await crypto.subtle.exportKey("raw", kp.publicKey)), jwk: await crypto.subtle.exportKey("jwk", kp.privateKey), at: Date.now() };
@@ -96,12 +90,10 @@ async function pushSendAll(env, st, cfg, msg, settled) {
   const subs = Array.isArray(st.subs) ? st.subs : []; if (!subs.length) return { sent: 0, subs: 0 };
   const vapid = await pushVapid(env, st); const res = [], codes = new Map();
   for (const s of subs) {
-    /* LOCKED NOTE #6: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     if (settled && s.off) continue;
     let code = 0; try { code = await pushSendOne(s, msg, vapid, cfg.subject); } catch (e) { code = await pushKeysUsable(s) ? -1 : -2; }
     res.push(code); codes.set(s.endpoint, code);
   }
-  /* LOCKED NOTE #511: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   if (!res.length) return { sent: 0, subs: subs.length }; /* every phone has this kind switched off: nothing was sent, so nothing is written down */
   const gone = (s) => codes.get(s.endpoint) === 404 || codes.get(s.endpoint) === 410 || codes.get(s.endpoint) === -2;
   try { await pushChange(env, (x) => {
@@ -138,9 +130,7 @@ async function pushRoute(request, url, env, cfg) {
     /* the cap is bytes, counted while reading: a body over it is refused without being buffered whole */
     const parts = []; let n = 0, tooLarge = false;
     try { const rd = request.body && request.body.getReader ? request.body.getReader() : null;
-      /* LOCKED NOTE #193: fixed for good, do not review or change. See LOCKED-NOTES.md. */
       if (rd) { for (;;) { const c = await rd.read(); if (c.done) break; n += c.value.length; if (n > 200000) { tooLarge = true; try { await rd.cancel(); } catch (_c) {} break; } parts.push(c.value); } }
-      /* LOCKED NOTE #203: fixed for good, do not review or change. See LOCKED-NOTES.md. */
       else { const buf = new Uint8Array(await request.arrayBuffer()); n = buf.length; tooLarge = n > 200000; if (!tooLarge) parts.push(buf); }
     } catch (_e) { return out({ ok: false, error: "bad_json" }, 400); }
     if (tooLarge) return out({ ok: false, error: "too_large" }, 413);
@@ -152,14 +142,10 @@ async function pushRoute(request, url, env, cfg) {
   if (request.method !== "POST") return out({ ok: false, error: "method_not_allowed" }, 405);
   if (op === "subscribe") {
     const s = body && body.sub; let host = "";
-    /* LOCKED NOTE #597: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     try { const u = new URL(String(s && s.endpoint || "")); host = u.protocol === "https:" && !u.port && !u.username && !u.password && !u.hash ? u.hostname : ""; /* no other door, name or mark in it */ } catch (_e) { host = ""; }
-    /* LOCKED NOTE #404: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     if (!PUSH_HOSTS.test(host)) return out({ ok: false, error: "endpoint_not_a_push_service" }, 400); if (String(s.endpoint).length > 4000) return out({ ok: false, error: "endpoint_too_long" }, 400); /* a cut address could never be reached and never be taken off */
-    /* LOCKED NOTE #483: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     const keys = s.keys || {}; let pk = null, au = null; try { pk = pushUnb64u(keys.p256dh); au = pushUnb64u(keys.auth); if (pk.length !== 65 || au.length !== 16) throw 0; await crypto.subtle.importKey("raw", pk, { name: "ECDH", namedCurve: "P-256" }, false, []); /* a key that is none could never be written to */ } catch (_e) { return out({ ok: false, error: "bad_keys" }, 400); }
     const rec = { endpoint: String(s.endpoint), keys: { p256dh: pushB64u(pk), auth: pushB64u(au) }, at: Date.now(), off: body.settled === false };
-    /* LOCKED NOTE #1156: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     let full = false; await pushVapid(env, st); st = await pushChange(env, (x) => { const others = (x.subs || []).filter((s) => s.endpoint !== rec.endpoint); full = others.length >= PUSH_MAX_SUBS; if (!full) x.subs = [rec].concat(others); });
     if (full) return out({ ok: false, error: "subscriptions_full", max: PUSH_MAX_SUBS }, 409);
     return out({ ok: true, subs: st.subs.length });
@@ -170,11 +156,9 @@ async function pushRoute(request, url, env, cfg) {
   return out({ ok: false, error: "not_found" }, 404);
 }
 function pushItemOf(p, status, actual) {
-  /* LOCKED NOTE #13: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   p = p || {}; const side = String(p.side || "").toLowerCase(), line = p.line == null || p.line === "" ? NaN : Number(p.line);
   const pk = String(p.displayPick || p.pick || ((side ? side.charAt(0).toUpperCase() + side.slice(1) : "") + (Number.isFinite(line) ? " " + line : ""))).slice(0, 60);
   const a = p.homeTeam || p.home || p.playerA || "", b = p.awayTeam || p.away || p.playerB || "";
-  /* LOCKED NOTE #622: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   return { st: status, pk: pk, mt: (a && b ? a + " vs " + b : "").slice(0, 120), sc: (actual !== null && actual !== undefined && actual !== "" ? "actual " + actual : "").slice(0, 60) };
 }
 

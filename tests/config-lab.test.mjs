@@ -1,5 +1,5 @@
 /* The Config lab (natural experiments) from the saved predictions to the learning page. Made-up picks, no network. The same text in American football, tennis and baseball.
-   Run: node tests/config-lab.test.mjs   LOCKED #248 */
+   Run: node tests/config-lab.test.mjs   */
 import fs from "node:fs"; import { configLab, ruleName, LAB } from "../worker/config-lab.js";
 let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) pass++; else { fail++; console.log("  FAIL " + n + (x === undefined ? "" : " — " + JSON.stringify(x).slice(0, 700))); } };
 const DAY = 864e5, H = 36e5, now = Date.parse("2026-12-19T12:00:00Z"), text = (f) => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8"), rows = (key, val, n, w) => Array.from({ length: n }, (_, i) => ({ win: i < w, set: { [key]: val } }));

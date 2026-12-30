@@ -1,5 +1,3 @@
-/* LOCKED NOTE #888 (LOCKED #888): issue 898, LOCKED NOTE #891 (LOCKED #891): issue 1130, LOCKED NOTE #895 (LOCKED #895): issue 1274, LOCKED NOTE #896 (LOCKED #896): issue 1336, LOCKED NOTE #897 (LOCKED #897): issue 1413, LOCKED NOTE #900 (LOCKED #900): issue 1722, LOCKED NOTE #905 (LOCKED #905): issue 2303, LOCKED NOTE #907 (LOCKED #907): issue 2391. Fixed for good, see LOCKED-NOTES.md. */
-/* LOCKED NOTE #992 (LOCKED #992): issue 318. Fixed for good, see LOCKED-NOTES.md. */
 /* BZ-CB-FALLBACK-V1: Cloudbet Baseball lines written as SportyBet events at all times, SportyBet never waited for
    (worker/cb-fallback.js + worker/legacy.js), without any network.
    Cloudbet answers: test-made in the shape Cloudbet answers with (tests/fixtures/cloudbet-mlb.json; no baseball was on sale when this

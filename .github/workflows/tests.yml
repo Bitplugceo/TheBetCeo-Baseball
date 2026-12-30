@@ -89,7 +89,6 @@ jobs:
           node tests/phase5-bz-r7.test.mjs || bad="$bad phase5-bz-r7.test.mjs"
           node tests/phase5-bz-r8.test.mjs || bad="$bad phase5-bz-r8.test.mjs"
           node tests/phase5-locked-behaviour.test.mjs || bad="$bad phase5-locked-behaviour.test.mjs"
-          # LOCKED NOTE #594: fixed for good, do not review or change. See LOCKED-NOTES.md.
           [ -z "$bad" ] || { echo "::error::failed:$bad"; exit 1; }
   page:
     runs-on: ubuntu-latest

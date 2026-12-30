@@ -14,14 +14,12 @@ permissions:
   actions: write
 
 # one deploy at a time: an older one can never end last and take the place of a newer one
-# LOCKED NOTE #326: fixed for good, do not review or change. See LOCKED-NOTES.md.
 concurrency: { group: deploy-worker, cancel-in-progress: false }
 
 jobs:
   ready:
     if: github.ref == 'refs/heads/main' # started by hand on another branch it touches nothing that is live
     runs-on: ubuntu-latest
-    # LOCKED NOTE #329: fixed for good, do not review or change. See LOCKED-NOTES.md.
     timeout-minutes: 45
     outputs: { go: "${{ steps.x.outputs.go }}" }
     steps:
@@ -60,7 +58,6 @@ jobs:
           node tests/seasons.test.mjs
           node tests/proven-fixes.test.mjs
 
-      # LOCKED NOTE #327: fixed for good, do not review or change. See LOCKED-NOTES.md.
       - name: Every other test that needs no browser
         run: |
           for f in $(grep -LE "playwright|chromium" tests/*.test.*js); do echo "== $f"; node "$f" > /tmp/test.txt 2>&1 || { tail -40 /tmp/test.txt; exit 1; }; done
@@ -109,7 +106,6 @@ jobs:
           if grep -qi "workers.dev subdomain" /tmp/deploy.txt && [ "$rc" != 0 ]; then echo "::error::This account has no workers.dev subdomain yet. Open Workers & Pages in the dashboard once and choose one, then re-run."; fi
           [ "$rc" = 0 ] || exit "$rc"
           NAME="$(sed -n 's/^name *= *"\([a-z0-9-]*\)".*/\1/p' wrangler.toml | head -1)" # only the engine's own address, never another one in the text
-          # LOCKED NOTE #592: fixed for good, do not review or change. See LOCKED-NOTES.md.
           URL="$(grep -Eo "https://$NAME\.[a-z0-9.-]+\.workers\.dev" /tmp/deploy.txt | head -1)"
           [ -n "$URL" ] || echo "::warning::The deploy did not name the address of $NAME, so the checks that need it can not run."
           echo "url=$URL" >> "$GITHUB_OUTPUT"
@@ -132,7 +128,6 @@ jobs:
           PIN="$(printf '%s' "$BZ_PIN" | tr -d '[:space:]')"
           if [ -n "$PIN" ]; then printf '%s' "$PIN" | npx --yes wrangler@latest secret put BZ_ENGINE_PIN --config wrangler.toml; else echo "::warning::no PIN secret found (BZ_ENGINE_PIN, ENGINE_PIN, BB_ENGINE_PIN, PIN, ENGINE_LOCK_PIN, LOCK_PIN or APP_PIN): the baseball worker gets none now; one that was given earlier still locks it"; fi
           CBK="$(printf '%s' "$CB_KEY" | tr -d '[:space:]')"
-          # LOCKED NOTE #328: fixed for good, do not review or change. See LOCKED-NOTES.md.
           if [ -n "$CBK" ]; then printf '%s' "$CBK" | npx --yes wrangler@latest secret put CLOUDBET_API_KEY --config wrangler.toml; else npx --yes wrangler@latest secret delete CLOUDBET_API_KEY --config wrangler.toml >/dev/null 2>&1 <<< "y" || true; echo "CLOUDBET_API_KEY not set: Cloudbet's lines are off, only SportyBet's are used"; fi
           USAGE="$(printf '%s' "$ANALYTICS" | tr -d '[:space:]')"
           if [ -z "$USAGE" ]; then echo "::warning::BZ_CF_ANALYTICS_TOKEN is not set: the worker still reads usage with the deploy token. Save a read-only analytics token as BZ_CF_ANALYTICS_TOKEN."; USAGE="$CLOUDFLARE_API_TOKEN"; fi
@@ -140,7 +135,6 @@ jobs:
           printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | npx --yes wrangler@latest secret put CF_USAGE_ACCOUNT --config wrangler.toml
 
       - name: Check the deployed worker
-        # LOCKED NOTE #574: fixed for good, do not review or change. See LOCKED-NOTES.md.
         if: ${{ !cancelled() && steps.deploy.outcome == 'success' }} # also when a secret could not be saved: the new server is live already
         env:
           URL: ${{ steps.deploy.outputs.url }}

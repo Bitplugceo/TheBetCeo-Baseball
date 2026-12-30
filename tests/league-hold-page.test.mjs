@@ -1,4 +1,3 @@
-/* LOCKED NOTE #227 (LOCKED #227) */
 /* While the league records of the server are missing every pick is held as NO PLAY; as soon as they come, what was held is predicted again. The same test in American football, tennis and baseball. */
 import { createRequire } from "module"; import http from "http"; import fs from "fs"; import path from "path"; const { chromium } = createRequire(import.meta.url)("playwright");
 const root = new URL("..", import.meta.url).pathname; let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) pass++; else { fail++; console.log("  FAIL " + n + (x === undefined ? "" : " " + JSON.stringify(x).slice(0, 500))); } };

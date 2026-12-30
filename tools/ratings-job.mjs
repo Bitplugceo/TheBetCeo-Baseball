@@ -11,7 +11,6 @@
 import { fileURLToPath } from "url"; import path from "path"; import { createRequire } from "module"; const require = createRequire(import.meta.url), F = require("../shared/bz-formula.js");
 import { openStore } from "./r2-store.mjs"; import { SEASONS, allGames } from "./season-store.mjs"; import { leagueNumbers, h1Of, H2H_MAX, H2H_SEASONS } from "../worker/espn.js"; import { follow, rate, real, OVER, RATING_ID } from "./ratings-core.mjs"; import { passes, loses, MIN_GAMES } from "./backtest-core.mjs"; import { ask } from "./mlb-games.mjs";
 /* what only stands beside the ratings (tables, the honest chance) never holds them back: when it can not be read it is left out and told */
-/* LOCKED NOTE #587: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 const beside = async (what, get) => { try { return await get(); } catch (e) { console.log("::warning::" + what + " could not be read and is left out: " + String((e && e.message) || e).slice(0, 160)); return null; } };
 export const ID = F.ID + "/" + RATING_ID, DAY = 864e5, AHEAD = 10; const day = (ms) => new Date(ms).toISOString().slice(0, 10), r2 = (x) => Math.round(x * 100) / 100, r4 = (x) => Math.round(x * 1e4) / 1e4;
 /* Design: Every market plays (the owner's order of 24 December 2026). One whose picks have clearly lost money (300 of them, a loss of more than twice its uncertainty) stops by

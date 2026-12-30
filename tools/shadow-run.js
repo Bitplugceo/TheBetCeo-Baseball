@@ -9,10 +9,8 @@ const numberOf = (name, usual, least) => { const v = String(process.env[name] ==
 function dryOf() {
   const v = String(process.env.SHADOW_DRY == null ? "" : process.env.SHADOW_DRY).trim().toLowerCase(), odd = process.argv.slice(2).filter((x) => x !== "--dry");
   if (odd.length || !["", "0", "false", "1", "true"].includes(v)) { console.log("::error::Not understood: " + (odd.length ? odd.join(" ") : "SHADOW_DRY=" + v).slice(0, 60) + ". Known are --dry and SHADOW_DRY=1 (only reads)."); process.exit(2); }
-  /* LOCKED NOTE #590: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   return v === "1" || v === "true" || process.argv.includes("--dry");
 }
-/* LOCKED NOTE #495: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 const ROOT = path.join(__dirname, ".."), MAX = numberOf("SHADOW_MAX", 120, 0), DRY = dryOf();
 const HORIZON_H = numberOf("SHADOW_HORIZON_H", 48, 1), MIN_LEAD_MIN = 10;
 /* today and tomorrow, not the day after: the end is midnight in Lagos (one hour ahead of UTC, all year) */
@@ -25,7 +23,6 @@ function serve() {
   return new Promise((resolve) => {
     const srv = http.createServer((req, res) => {
       let rel = ""; try { rel = decodeURIComponent(new URL(req.url, "http://x").pathname).replace(/^\/+/, "") || "index.html"; } catch (_e) { res.writeHead(400); return res.end(); }
-      /* LOCKED NOTE #474: fixed for good, do not review or change. See LOCKED-NOTES.md. */
       const file = path.join(ROOT, rel); if (!file.startsWith(ROOT + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end(); }
       res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" }); fs.createReadStream(file).pipe(res);
     }).listen(0, "127.0.0.1", () => resolve(srv));
@@ -36,7 +33,6 @@ function serve() {
   const srv = await serve(); const port = srv.address().port;
   const browser = await chromium.launch(); const page = await browser.newPage();
   /* no step in the page may wait without end: after ten minutes it counts as failed and the run goes on or ends with its report */
-  /* LOCKED NOTE #591: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   { const ask = page.evaluate.bind(page); page.evaluate = (fn, arg) => { let timer = 0; return Promise.race([ask(fn, arg), new Promise((_y, no) => { timer = setTimeout(() => no(new Error("no answer from the page within ten minutes")), 600e3); })]).finally(() => clearTimeout(timer)); }; }
   /* a dry run only reads: the page saves by itself, so nothing that is sent leaves this machine */
   if (DRY) await page.route(/workers\.dev/, (r) => (r.request().method() === "POST" ? r.abort() : r.fallback()));
@@ -56,7 +52,6 @@ function serve() {
   /* without the league records every pick is held as NO PLAY, so the run waits for them first */
   const known = () => page.evaluate(async () => { for (let i = 0; i < 4; i++) if (await window.bzTrustReady(15000)) return true; return false; }).catch(() => false);
   /* Design: a page that stays locked answers nothing: every request would wait for the PIN and the run would end green without a game. It stops at once with a red sign */
-  /* LOCKED NOTE #552: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   if (await page.evaluate(() => { const L = window.__engineLock; return !L || L.mode() !== "legacy" && !L.token(); })) { console.log("::error::The worker is locked for this run, so no game can be predicted."); await browser.close(); srv.close(); process.exit(1); }
 
   if (!await known()) console.log("::warning::The league records did not arrive, so every pick of this run is held as NO PLAY.");
@@ -81,7 +76,6 @@ function serve() {
       const todo = slate.list.slice(0, left); left -= todo.length;
       leaguesSeen.push({ day, league: slate.league, fixtures: slate.n, due: slate.list.length, ran: todo.length, error: slate.error || null });
       for (const f of todo) {
-        /* LOCKED NOTE #190: fixed for good, do not review or change. See LOCKED-NOTES.md. */
         if (f.start - Date.now() < MIN_LEAD_MIN * 60e3) { skippedStarted++; left++; continue; } /* the list was made a while ago: a game inside the minimum lead when reached is not predicted */
         const r = await page.evaluate(async ({ i, id, fixedAt }) => {
           const fs = document.getElementById("fixtureSelect");
@@ -110,10 +104,8 @@ function serve() {
   let sync = { skipped: true };
   if (!DRY) sync = await page.evaluate(async () => {
     for (let k = 0; k < 10 && g_tracker.picks.some((p) => !p.synced && p.eventId && BZ_ACTIVE_MARKETS.includes(p.marketKey)); k++) { syncPicksToWorker(); await new Promise((r) => setTimeout(r, 3000)); }
-    /* LOCKED NOTE #324: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     return { unsynced: g_tracker.picks.filter((p) => !p.synced && Number(p.createdAt) >= performance.timeOrigin && BZ_ACTIVE_MARKETS.includes(p.marketKey)).length, picks: g_tracker.picks.length };
   }).catch((e) => ({ error: String((e && e.message) || e).slice(0, 200) })); /* what was read already is still stored and the summary still told; the run ends red */
-  /* LOCKED NOTE #573: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   if (sync.error) { console.log("::error::Sending the picks broke off: " + sync.error); process.exitCode = 1; }
   const learn = await page.evaluate(async () => (window.bzLearnFlush ? await window.bzLearnFlush(true) : { error: "no bzLearnFlush" })).catch((e) => ({ error: String(e && e.message || e) }));
   console.log("Learning rows: " + JSON.stringify(learn));
@@ -122,10 +114,8 @@ function serve() {
   console.log("SUMMARY " + JSON.stringify(summary));
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## Baseball whole-slate run\n\n```json\n" + JSON.stringify(summary, null, 1) + "\n```\n");
   /* what lies ready now, for tools/slate-report.mjs: only on this machine, never printed */
-  /* LOCKED NOTE #246: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   if (process.env.SLATE_FILE) fs.writeFileSync(process.env.SLATE_FILE, JSON.stringify(ready));
   await browser.close(); srv.close();
   if (sportyDirect) { console.error("the page sent " + sportyDirect + " request(s) straight to SportyBet"); process.exitCode = 1; }
-  /* LOCKED NOTE #325: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   if (endRun({ dry: DRY, asked: own.asked, lost: own.lost, useful: summary.withLine + summary.alreadySaved, unread: leaguesSeen.length && leaguesSeen.every((x) => x.error && !x.fixtures) ? leaguesSeen[0].error : "", games: summary.ran, errors: out.filter((x) => x.error || /^fixture /.test(x.skipped || "")).length, saves: [{ what: "learning rows", made: learn.error ? 1 : 0, kept: 0, why: learn.error }, { what: "new picks", made: summary.newPicks, kept: summary.newPicks - (sync.unsynced || 0), why: "the worker did not take them" }] })) process.exitCode = 1;
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -15,27 +15,27 @@ const grab = (name) => {
 const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
 const isFiniteVal = (v) => typeof v === "number" ? Number.isFinite(v) : typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v));
 
-/* 38: an empty place keeps its place, meetings stay paired by position */
+/* an empty place keeps its place, meetings stay paired by position */
 {
   const els = { aFTH2H: { value: "5,,3" }, bFTH2H: { value: "4,2,1" }, a1HH2H: { value: "" }, b1HH2H: { value: "" } };
   const f = new Function("document", "BZ_CONFIG", "NaNv", grab("parseSeries") + grab("bzH2HFromInputs") + ";return { parseSeries, bzH2HFromInputs };")(
     { getElementById: (id) => els[id] }, { h2hMax: 10 }, NaN);
   const rows = f.bzH2HFromInputs();
-  ok("38 missing meeting does not pair 3 with 2", rows.length === 2 && rows[0].ft === 9 && rows[1].home === 3 && rows[1].away === 1, rows);
-  ok("38 parseSeries keeps the hole", JSON.stringify(f.parseSeries("aFTH2H")) === "[5,null,3]");
+  ok("missing meeting does not pair 3 with 2", rows.length === 2 && rows[0].ft === 9 && rows[1].home === 3 && rows[1].away === 1, rows);
+  ok("parseSeries keeps the hole", JSON.stringify(f.parseSeries("aFTH2H")) === "[5,null,3]");
 }
 
-/* 39: empty/prefixed/foreign team id matches neither side */
+/* empty/prefixed/foreign team id matches neither side */
 {
   const bzMeetingRow = new Function("isFiniteVal", "NaNv", grab("bzMeetingRow") + ";return bzMeetingRow;")(isFiniteVal, NaN);
   const r = { id: "m", t: 1, h: { id: "1" }, a: { id: "2" }, hs: 5, as: 3, q: [[1, 0], [0, 0], [0, 0], [0, 0], [0, 0]] };
-  ok("39 empty id -> null", bzMeetingRow(r, "") === null);
-  ok("39 prefixed id -> null", bzMeetingRow(r, "t:1") === null);
-  ok("39 real id still orients", bzMeetingRow(r, "1").home === 5 && bzMeetingRow(r, "2").home === 3);
-  ok("74 fractional inning -> no first-five value", Number.isNaN(bzMeetingRow({ ...r, q: [[1.5, 0], [0, 0], [0, 0], [0, 0], [0, 0]] }, "1").h1Home));
+  ok("empty id -> null", bzMeetingRow(r, "") === null);
+  ok("prefixed id -> null", bzMeetingRow(r, "t:1") === null);
+  ok("real id still orients", bzMeetingRow(r, "1").home === 5 && bzMeetingRow(r, "2").home === 3);
+  ok("fractional inning -> no first-five value", Number.isNaN(bzMeetingRow({ ...r, q: [[1.5, 0], [0, 0], [0, 0], [0, 0], [0, 0]] }, "1").h1Home));
 }
 
-/* 44: a failed tracker push schedules its own retry */
+/* a failed tracker push schedules its own retry */
 {
   let timers = [], synced = 0;
   const fakeSetTimeout = (fn, ms) => { timers.push({ fn, ms }); return timers.length; };
@@ -43,16 +43,16 @@ const isFiniteVal = (v) => typeof v === "number" ? Number.isFinite(v) : typeof v
     "let g_bzSyncRetryTimer = null;" + grab("bzScheduleSyncRetry") + ";return { bzScheduleSyncRetry, timer: () => g_bzSyncRetryTimer };")(
     false, { __bzSyncFailures: 1 }, fakeSetTimeout, () => { synced++; });
   f.bzScheduleSyncRetry(); f.bzScheduleSyncRetry();
-  ok("44 one retry timer scheduled", timers.length === 1 && timers[0].ms >= 30000, timers);
+  ok("one retry timer scheduled", timers.length === 1 && timers[0].ms >= 30000, timers);
   timers[0].fn();
-  ok("44 retry fires the sync again", synced === 1 && f.timer() === null);
-  ok("44 push failure path schedules the retry", /\.catch\(\(e\) => \{ window\.__bzSyncFailures[^}]*bzScheduleSyncRetry\(\)/.test(html));
+  ok("retry fires the sync again", synced === 1 && f.timer() === null);
+  ok("push failure path schedules the retry", /\.catch\(\(e\) => \{ window\.__bzSyncFailures[^}]*bzScheduleSyncRetry\(\)/.test(html));
 }
 
-/* 52: a 429 is never retried at once */
-ok("52 immediate retry excludes HTTP 429", /attempt === 0 && !\/HTTP 429\\b\/\.test/.test(html));
+/* a 429 is never retried at once */
+ok("immediate retry excludes HTTP 429", /attempt === 0 && !\/HTTP 429\\b\/\.test/.test(html));
 
-/* 57: a slower older fetch never overwrites the fresh cache entry */
+/* a slower older fetch never overwrites the fresh cache entry */
 {
   const cache = new Map(); let calls = 0; const resolvers = [];
   const fetchStub = () => new Promise((res) => { const n = ++calls; resolvers.push(() => res({ ok: true, status: 200, text: async () => JSON.stringify({ n }) })); });
@@ -62,10 +62,10 @@ ok("52 immediate retry excludes HTTP 429", /attempt === 0 && !\/HTTP 429\\b\/\.t
   const fresh = fetchJson("https://x.test/a", "t", 60000, 5000);
   resolvers[1](); await fresh;
   resolvers[0](); await slow;
-  ok("57 fresh answer stays in cache", cache.get("https://x.test/a").d.n === 2, cache.get("https://x.test/a"));
+  ok("fresh answer stays in cache", cache.get("https://x.test/a").d.n === 2, cache.get("https://x.test/a"));
 }
 
-/* 57: same for the auto market cache */
+/* same for the auto market cache */
 {
   const AP_MARKET_CACHE = Object.create(null); let calls = 0; const resolvers = [];
   const deps = {
@@ -80,7 +80,7 @@ ok("52 immediate retry excludes HTTP 429", /attempt === 0 && !\/HTTP 429\\b\/\.t
   const fresh = autoTotalMarketStatus({ markets: [] }, true);
   resolvers[1](); await fresh;
   resolvers[0](); await slow;
-  ok("57 fresh market answer stays cached", AP_MARKET_CACHE.k.value.bookEventId === "ev2", AP_MARKET_CACHE.k.value.bookEventId);
+  ok("fresh market answer stays cached", AP_MARKET_CACHE.k.value.bookEventId === "ev2", AP_MARKET_CACHE.k.value.bookEventId);
 }
 
 /* 65+66+67: 401 and an unusable summary flag the meetings incomplete, and the bad answer is not cached for the retry */
@@ -94,7 +94,7 @@ ok("52 immediate retry excludes HTTP 429", /attempt === 0 && !\/HTTP 429\\b\/\.t
       () => null, NaN);
     const rows = await f({ key: "mlb" }, "27", "28", Date.now());
     ok("65/66 " + err + " -> incomplete", !!rows.failed, rows.failed);
-    ok("67 incomplete answer dropped from cache", cache.size === 0, cache.size);
+    ok("incomplete answer dropped from cache", cache.size === 0, cache.size);
   }
   const env = { BZ_BUCKET: { async get() { return null; }, async put() {} } };
   const now = Date.UTC(2026, 6, 2);
@@ -108,10 +108,10 @@ ok("52 immediate retry excludes HTTP 429", /attempt === 0 && !\/HTTP 429\\b\/\.t
     return new Response("{}", { status: 404 });
   };
   const h = await E.headToHead(env, E.LEAGUE_BY_KEY.mlb, "27", "28", now, fetch66);
-  ok("66 unusable summary is reported, not silently dropped", h.errors.some((x) => /espn_summary_unusable/.test(x)), h.errors);
+  ok("unusable summary is reported, not silently dropped", h.errors.some((x) => /espn_summary_unusable/.test(x)), h.errors);
 }
 
-/* 74: impossible innings/scores are not a final */
+/* impossible innings/scores are not a final */
 {
   const comp = (id, homeAway, score, ls) => ({ homeAway, team: { id, displayName: "T" + id }, score, linescores: ls.map((value) => ({ value })) });
   const mk = (hls, als, hs = "5", as = "3") => ({ events: [{ id: "e1", date: "2026-07-01T00:00:00Z", season: { type: 2 },
@@ -119,16 +119,16 @@ ok("52 immediate retry excludes HTTP 429", /attempt === 0 && !\/HTTP 429\\b\/\.t
     competitions: [{ status: { type: { name: "STATUS_FINAL", completed: true, state: "post" } },
       competitors: [comp("1", "home", hs, hls), comp("2", "away", as, als)] }] }] });
   const good = E.rowsOf(mk([2, 0, 0, 0, 0, 3, 0, 0, 0], [1, 0, 0, 0, 0, 2, 0, 0, 0]), "20260701")[0];
-  ok("74 a real final still counts", E.validFinal(good) === true);
+  ok("a real final still counts", E.validFinal(good) === true);
   const frac = E.rowsOf(mk([1.5, 0, 0, 0, 0, 3.5, 0, 0, 0], [true, 0, 0, 0, 0, 2, 0, 0, 0]), "20260701")[0];
-  ok("74 fractional/boolean innings are not a final", !frac || E.validFinal(frac) === false, frac && frac.q);
+  ok("fractional/boolean innings are not a final", !frac || E.validFinal(frac) === false, frac && frac.q);
   const blank = E.rowsOf(mk([2, 0, "", 0, 0, 3, 0, 0, 0], [1, 0, 0, 0, 0, 2, 0, 0, 0]), "20260701")[0];
-  ok("74 blank inning invents no period", !blank || E.validFinal(blank) === false, blank && blank.q);
+  ok("blank inning invents no period", !blank || E.validFinal(blank) === false, blank && blank.q);
   const bzLiveRow = new Function(grab("bzLiveRow") + ";return bzLiveRow;")();
   const live = bzLiveRow({ id: "e", status: { type: { name: "STATUS_FINAL", completed: true, state: "post" } },
     competitions: [{ status: { type: { name: "STATUS_FINAL", completed: true, state: "post" }, period: 9 },
       competitors: [comp("1", "home", 5, [1.5, 0, 0, 0, 0, 3.5, 0, 0, 0]), comp("2", "away", 3, [1, 0, 0, 0, 0, 2, 0, 0, 0])] }] });
-  ok("74 live row with fractional innings is not done", live.done === false, live);
+  ok("live row with fractional innings is not done", live.done === false, live);
 }
 
 console.log(`phase5-bz-r2: ${pass} passed, ${fail} failed`);

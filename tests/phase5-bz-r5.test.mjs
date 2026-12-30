@@ -13,10 +13,10 @@ function memBucket(init) {
 }
 const bucketOf = (obj) => memBucket(Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, { body: v, etag: "old" }])));
 
-/* 152: the whole-slate run re-checks the minimum lead when a game is reached */
+/* the whole-slate run re-checks the minimum lead when a game is reached */
 ok(/f\.start - Date\.now\(\) < MIN_LEAD_MIN \* 60e3/.test(fs.readFileSync(new URL("../tools/shadow-run.js", import.meta.url), "utf8")), "152 slate loop re-checks start before predicting");
 
-/* 160/161/165: ESPN rows */
+/* ESPN rows */
 const E = await import("../worker/espn.js");
 const S = await import("../worker/settle.js");
 const evOf = (hs, as, qh, qa, name) => ({ events: [{ id: "1", date: "2026-07-01T00:00Z", season: { type: 2 }, status: { type: { state: "post", name: name || "STATUS_FINAL", completed: !name } }, competitions: [{ status: { type: { name: name || "STATUS_FINAL", completed: !name } }, competitors: [
@@ -32,7 +32,7 @@ const evOf = (hs, as, qh, qa, name) => ({ events: [{ id: "1", date: "2026-07-01T
   ok(r.void && r.post && S.verdict({ marketKey: "ft", side: "OVER", line: 8.5, hid: "1" }, r) === null, "165 a postponed game waits instead of voiding at once");
   ok(S.verdict({ marketKey: "ft", side: "OVER", line: 8.5, hid: "1" }, { void: true }).status === "void", "165 a cancelled game still voids at once"); }
 
-/* 166: app mirror */
+/* app mirror */
 { const w = fs.readFileSync(new URL("../worker/bz-worker.js", import.meta.url), "utf8"), src = w.slice(w.indexOf("const APP_MIRROR_ORIGIN"));
   globalThis.fetch = async () => new Response("x", { status: 200, headers: { ETag: '"a"' } });
   const route = new Function(src.replace("async function appMirrorRoute", "return async function appMirrorRoute"))();
@@ -41,7 +41,7 @@ const evOf = (hs, as, qh, qa, name) => ({ events: [{ id: "1", date: "2026-07-01T
   ok((await ask("/app-mirror/%zz")).status === 400, "166 a malformed path is a clean 400");
   ok((await ask("/app-mirror/index.html")).status === 200, "166 index.html still served"); }
 
-/* 167: Sportradar day cache */
+/* Sportradar day cache */
 const C = await import("../worker/cb-fallback.js");
 { const env = { BZ_BUCKET: memBucket() };
   globalThis.fetch = async () => new Response("{}", { status: 200 });
@@ -49,7 +49,7 @@ const C = await import("../worker/cb-fallback.js");
   globalThis.fetch = async () => new Response(JSON.stringify({ doc: [{ data: { sport: { realcategories: [] } } }] }), { status: 200 });
   await C.srDay(env, "2026-07-01"); ok(env.BZ_BUCKET.m.size === 1, "167 a valid gismo body is cached"); }
 
-/* 170/173: gate forgiveness and memo */
+/* gate forgiveness and memo */
 globalThis.__TN_GATE_GAP_MS = 0;
 const G = await import("../worker/gate.js");
 { const gate = new G.SbGate(null, {}); gate.s.pauseMs = 600000;
@@ -65,19 +65,19 @@ const G = await import("../worker/gate.js");
   await gate.run(req); const second = await gate.run(req);
   ok(calls === 2 && !second.reused, "173 an error envelope is not reused from the memo"); }
 
-/* 174: city alone does not pair the wrong team */
+/* city alone does not pair the wrong team */
 ok(C.teamSim({ name: "NY Yankees", key: "cd94-new-york-yankees" }, { n: "New York", m: "New York Mets" }) < 0.6, "174 Yankees do not score as Mets on the city alone");
 ok(C.srPair([{ id: 1, uts: 1000, h: { n: "New York", m: "New York Mets" }, a: { n: "Boston", m: "Boston Red Sox" } }],
   { home: { name: "NY Yankees", key: "cd94-new-york-yankees" }, away: { name: "Boston Red Sox", key: "cd95-boston-red-sox" } }, 1000000) === null, "174 no pair for the wrong New York team");
 ok(C.teamSim({ name: "PIT Pirates", key: "cd94-pittsburgh-pirates" }, { n: "Pittsburgh", m: "Pittsburgh Pirates" }) === 1, "174 the right team still matches exactly");
 
-/* 175: dropped past the cap are counted refused */
+/* dropped past the cap are counted refused */
 const P = await import("../worker/picks.js");
 { const env = { BZ_BUCKET: memBucket() }, pick = (i) => ({ eventId: "sr:match:" + i, marketKey: "ft", side: "OVER", line: 8.5, eventDate: Date.now() + 864e5, lk: "mlb", espnId: "1", hid: "1", signature: "s" + i });
   const r = await P.picksPost(new Request("https://w", { method: "POST", body: JSON.stringify({ picks: Array.from({ length: 205 }, (_, i) => pick(i + 1)) }) }), env);
   ok(r.body.added === 200 && r.body.refused === 5, "175 picks past 200 are reported refused: " + JSON.stringify(r.body)); }
 
-/* 176: corrupt stored state is quarantined before replacement */
+/* corrupt stored state is quarantined before replacement */
 const store = await import("../worker/store.js");
 { const env = { BZ_BUCKET: bucketOf({ "bz/v1/picks/default/2026-07-01.json": "{corrupt" }) };
   let err = ""; try { await store.update(env, "picks/default/2026-07-01.json", { rows: {} }, (d) => { d.rows = { a: 1 }; return d; }); } catch (e) { err = String(e && e.message || e); }
@@ -85,7 +85,7 @@ const store = await import("../worker/store.js");
   ok(/store_corrupt/.test(err) && env.BZ_BUCKET.m.get("bz/v1/picks/default/2026-07-01.json").body === "{corrupt", "176+203 the write refuses and the corrupt original stands untouched");
   ok(keys.some((k) => k.includes("/unreadable/")) && env.BZ_BUCKET.m.get(keys.find((k) => k.includes("/unreadable/"))).body === "{corrupt", "176 the corrupt bytes are kept under a side key"); }
 
-/* 177: corrupt stored list is a retryable error, not spliced into a 200 */
+/* corrupt stored list is a retryable error, not spliced into a 200 */
 const L = await import("../worker/legacy.js");
 { const env = { BZ_BUCKET: bucketOf({ "bz/v1/sb/list/mlb.json": "{broken" }) };
   const r = await L.legacyRoute(new Request("https://w/sporty/bz/list"), env, {}, "b");
@@ -94,10 +94,10 @@ const L = await import("../worker/legacy.js");
   const r2 = await L.legacyRoute(new Request("https://w/sporty/bz/list"), env2, {}, "b");
   ok(r2.status === 200 && (await r2.json()).ok === true, "177 a good list still answers 200"); }
 
-/* 163/178: push body cap is bytes, counted while reading */
+/* push body cap is bytes, counted while reading */
 const push = await import("../worker/push.js");
 { const env = { BZ_BUCKET: memBucket() }, cfg = { engine: "bz", name: "Baseball", subject: "https://x/" };
-  const big = JSON.stringify({ x: "€".repeat(80000) }); /* 80,008 chars, 240,008 bytes */
+  const big = JSON.stringify({ x: "€".repeat(80000) }); /* chars, 240,008 bytes */
   const r = await push.pushRoute(new Request("https://w/push-v1/status", { method: "POST", body: big }), new URL("https://w/push-v1/status"), env, cfg);
   ok(r.status === 413, "178 a multibyte body over the byte cap is refused 413");
   const r2 = await push.pushRoute(new Request("https://w/push-v1/status", { method: "POST", body: "{}" }), new URL("https://w/push-v1/status"), env, cfg);

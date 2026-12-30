@@ -8,7 +8,7 @@ let pass = 0, fail = 0;
 const ok = (c, msg) => { if (c) pass++; else { fail++; console.log("FAIL:", msg); } };
 const grab = (re) => { const m = html.match(re); if (!m) throw new Error("not found: " + re); return m[0]; };
 
-/* 113/114: mode switch re-predicts the in-flight game; reset clears old-fill identity */
+/* mode switch re-predicts the in-flight game; reset clears old-fill identity */
 {
   let tag = "hard", calls = 0;
   const engineRule = { tag: () => tag };
@@ -23,14 +23,14 @@ const grab = (re) => { const m = html.match(re); if (!m) throw new Error("not fo
   ok(g2.status === "pending" && !("src" in g2) && !("pub" in g2) && !("marketResults" in g2), "114 reset clears old-fill identity");
 }
 
-/* 115: failed IndexedDB save retries; dirty flush */
+/* failed IndexedDB save retries; dirty flush */
 ok(/_idbDirty = true/.test(html) && /setTimeout\(idbFlush, Math\.min\(6e4/.test(html) && /_idbT \|\| _idbDirty/.test(html), "115 dirty flag, backoff retry and page-hide flush present");
 
-/* 117: booking with every leg dropped throws in bookSafe; bkAdd refuses empty legs */
+/* booking with every leg dropped throws in bookSafe; bkAdd refuses empty legs */
 ok(/if \(!r\.legs\.length\) throw new Error\("SportyBet left out every game/.test(html), "117 bookSafe throws on zero accepted legs");
 ok(/function bkAdd\(code, label, legs, batch, out, moved\) \{\s*if \(!Array\.isArray\(legs\) \|\| !legs\.length\) return;/.test(html), "117 bkAdd refuses empty legs");
 
-/* 118: wake-lock race */
+/* wake-lock race */
 {
   const ctx = { wake: null }; let reqs = 0; const resolvers = [];
   Object.defineProperty(globalThis, "navigator", { value: { wakeLock: { request: () => { reqs++; return new Promise((res) => resolvers.push(res)); } } }, configurable: true });
@@ -45,16 +45,16 @@ ok(/function bkAdd\(code, label, legs, batch, out, moved\) \{\s*if \(!Array\.isA
   ok(released === 1 && !ctx.wake, "118 acquire-then-release-before-resolve leaves nothing held");
 }
 
-/* 119: saved prediction found under any known id form */
+/* saved prediction found under any known id form */
 ok(/const ids = \[\]; \[f\.bookEventId, f\.eventId, f\.sourceEventId\]/.test(html) && /ids\.map\(\(id\) => m\[id \+ "\|" \+ mk\]\)/.test(html), "119 saved rows try every known id");
 
-/* 120/121: booking/random loaders sanitize and cap */
+/* booking/random loaders sanitize and cap */
 ok(/idx = Object\.create\(null\)/.test(html), "120 booking batch grouping is prototype-safe");
 ok(/RND\.codes = Array\.isArray\(o\.codes\) \? o\.codes\.filter/.test(html) && /slice\(-BK_MAX\) : \[\]/.test(html), "120/121 random codes sanitized and capped on load");
 ok(/if \(RND\.codes\.length > BK_MAX\) RND\.codes = RND\.codes\.slice\(-BK_MAX\)/.test(html), "121 random codes capped after push");
 ok(/typeof v !== "number" \|\| !isFinite\(v\)/.test(html), "120 non-timestamp random used values dropped");
 
-/* 132: invalid rollback changedAt does not stall tuning */
+/* invalid rollback changedAt does not stall tuning */
 {
   const Lm = await import("../worker/learn.js"); const now = Date.now(), rows = [];
   for (let i = 0; i < 130; i++) rows.push({ t: now - (130 - i) * 864e5, edge: 5, need: 2.5, thr: 2.5, base: 2.5, use: true, play: true, status: i % 2 ? "win" : "loss", q: .5 });
@@ -62,7 +62,7 @@ ok(/typeof v !== "number" \|\| !isFinite\(v\)/.test(html), "120 non-timestamp ra
   ok(!/checking the last change/.test(r.state.status), "132 invalid changedAt is skipped, tuning proceeds: " + r.state.status);
 }
 
-/* 133/141/147: Edge Lab backup, fingerprint, prototype league grouping */
+/* Edge Lab backup, fingerprint, prototype league grouping */
 {
   const EL = req("../shared/edge-lab.js"); const now = Date.now();
   let threw = false;
@@ -76,7 +76,7 @@ ok(/typeof v !== "number" \|\| !isFinite\(v\)/.test(html), "120 non-timestamp ra
   ok(/var m = Object\.create\(null\)/.test(fs.readFileSync(new URL("../shared/edge-lab.js", import.meta.url), "utf8")), "147 league grouping is prototype-safe");
 }
 
-/* 139/144/146: prototype market names and malformed learned entries */
+/* prototype market names and malformed learned entries */
 ok(/hasOwnProperty\.call\(BZ_MK_NAME/.test(html), "139 market-name lookup checks own property");
 ok(/BZ_KNOWN_MARKETS\.indexOf\(p\.marketKey\) < 0/.test(html), "144 restore guard rejects prototype-named markets");
 ok(/T\.leagues\[k\] && typeof T\.leagues\[k\] === "object"/.test(html) && /g_bzTrust\.leagues\[l\] && g_bzTrust\.leagues\[l\]\.state/.test(html), "146 malformed trust entries are skipped");

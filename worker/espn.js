@@ -12,7 +12,6 @@ export const LEAGUE_BY_KEY = Object.fromEntries(BZ_LEAGUES.map((l) => [l.key, l]
 export const KEEP_DAYS = 45, DAY = 864e5;
 export const RECENT_EVERY = 20 * 60e3, WEEK_EVERY = 60 * 60e3, AHEAD_DAYS = 3, BACKFILL_PER_RUN = 2, JOBS_PER_RUN = 1;
 
-/* LOCKED NOTE #166: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 const num = (v) => { const n = typeof v === "number" || typeof v === "string" && v.trim() !== "" ? Number(v) : NaN; return Number.isSafeInteger(n) && n >= 0 ? n : null; }; /* runs and innings are whole numbers: a blank, a boolean or a fraction is no score */
 export const ymd = (ms) => new Date(ms).toISOString().slice(0, 10).replace(/-/g, "");
 export const usDay = (ms) => ymd(ms - 5 * 3600e3);
@@ -52,7 +51,6 @@ export function rowsOf(body, day) {
 /* a finished game: at least five innings, a run line that adds up to the final score, and no level score. The home side does not bat in the last inning when it leads */
 export function validFinal(r) {
   if (!r || !r.done || r.void || r.hs == null || r.as == null || r.hs === r.as || !Array.isArray(r.q) || r.q.length < 5 || r.q.some((x) => !x || x[0] == null || x[1] == null)) return false;
-  /* LOCKED NOTE #192: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   if (!Number.isSafeInteger(r.hs) || !Number.isSafeInteger(r.as) || r.q.some((x) => !Number.isSafeInteger(x[0]) || !Number.isSafeInteger(x[1]) || x[0] < 0 || x[1] < 0)) return false;
   return !!(r.qt && r.qt[0] === r.hs && r.qt[1] === r.as);
 }
@@ -77,9 +75,7 @@ export async function fetchWeek(L, fetchImpl) { const r = await espnJson(weekUrl
 const K = { finals: (lk) => "espn/" + lk + "/finals.json", sched: (lk) => "espn/" + lk + "/sched.json", state: "espn/state.json" };
 const cleanRows = (v) => (Array.isArray(v) ? v.filter((r) => r && typeof r === "object" && !Array.isArray(r) && typeof r.id === "string" && r.id) : []);
 export function mergeRows(finals, sched, rows, now) {
-  /* LOCKED NOTE #191: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const F = new Map(cleanRows(finals).map((r) => [r.id, r])), S = new Map(cleanRows(sched).map((r) => [r.id, r]));
-  /* LOCKED NOTE #233: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   cleanRows(rows).forEach((r) => { if (validFinal(r)) { F.set(r.id, r); S.delete(r.id); } else if (r.void) { F.delete(r.id); if (!r.done) S.set(r.id, r); else S.delete(r.id); } else if (!r.done) S.set(r.id, r); else S.delete(r.id); });
   const keepFrom = now - KEEP_DAYS * DAY;
   const f = [...F.values()].filter((r) => r.t >= keepFrom).sort((a, b) => a.t - b.t);
@@ -211,7 +207,6 @@ export async function headToHead(env, L, homeId, awayId, before, fetchImpl) {
   const errors = []; let requests = 0;
   for (let s = seasonOf(before), i = 0; i < H2H_SEASONS && meetings.length < H2H_MAX; i++, s--) {
     /* the source hands out the regular season (2) and the games after it (3) apart */
-    /* LOCKED NOTE #127: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     const url = ESPN_BASE + L.espn + "/teams/" + encodeURIComponent(homeId) + "/schedule?season=" + s + "&seasontype=", ids = [], events = [];
     for (const r of await Promise.all([2, 3].map((k) => cachedJson(url + k, s < seasonOf(before) ? 7 * 86400 : 6 * 3600, fetchImpl, (b) => !!(b && Array.isArray(b.events)))))) { if (!r.cached) requests++; if (r.body && Array.isArray(r.body.events)) events.push(...r.body.events); else errors.push(s + ": " + (r.error || "espn_schedule_unusable")); }
     events.forEach((e) => { const c = e && e.competitions && e.competitions[0]; if (!c || !(Date.parse(e.date) < before) || seen.has(String(e.id)) || ids.includes(String(e.id))) return; if ((c.competitors || []).some((x) => String(x.team && x.team.id) === String(awayId))) ids.push(String(e.id)); });
@@ -222,7 +217,6 @@ export async function headToHead(env, L, homeId, awayId, before, fetchImpl) {
       if (!sr.body) { errors.push(id + ": " + sr.error); continue; }
       const row = summaryRow(sr.body, id), pair = row && new Set([row.h.id, row.a.id]);
       /* a report that came in but cannot be used is a missing meeting, not a complete list; cancelled/unfinished games do not count */
-      /* LOCKED NOTE #164: fixed for good, do not review or change. See LOCKED-NOTES.md. */
       if (!row || !pair.has(homeId) || !pair.has(awayId) || row.done && !row.void && !validFinal(row)) { if (await h2hStillMissing(env, id)) errors.push(id + ": espn_summary_unusable"); continue; }
       add(row);
     }

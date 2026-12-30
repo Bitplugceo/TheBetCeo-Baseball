@@ -1,4 +1,4 @@
-/* LOCKED NOTES of the look: LOCKED NOTE #1202 (LOCKED #1202), LOCKED NOTE #1203 (LOCKED #1203), LOCKED NOTE #1204 (LOCKED #1204), LOCKED NOTE #1205 (LOCKED #1205), LOCKED NOTE #1206 (LOCKED #1206), LOCKED NOTE #1207 (LOCKED #1207), LOCKED NOTE #1208 (LOCKED #1208), LOCKED NOTE #1209 (LOCKED #1209), LOCKED NOTE #1210 (LOCKED #1210), LOCKED NOTE #1211 (LOCKED #1211), LOCKED NOTE #1212 (LOCKED #1212), LOCKED NOTE #1213 (LOCKED #1213), LOCKED NOTE #1214 (LOCKED #1214). Fixed for good, see LOCKED-NOTES.md. */
+/* Holds the owner's choices: LOCKED #26, LOCKED #27, LOCKED #28, LOCKED #29, LOCKED #30, LOCKED #31, LOCKED #32, LOCKED #33, LOCKED #34, LOCKED #35, LOCKED #36. */
 /* The look of 29 December 2026 (the owner's pictures 1 to 9), on the real page at phone size, without a network. The same test in all six engines.
    Run: node tests/look-page.test.mjs */
 import { createRequire } from "module"; import fs from "fs"; const { chromium } = createRequire(import.meta.url)("playwright");

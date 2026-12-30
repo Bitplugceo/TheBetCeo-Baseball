@@ -22,14 +22,12 @@
   }
   /* what the pick gained from the first line to the last one before the start; + is good for the pick */
   function clv(p) {
-    /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     var first = num(p.openLine), last = num(p.line), s = low(p.side); if (last === null || first === null) return null; /* without its first line nobody knows how far it moved */
     var up = s === "over" || s === "away" || s === "b", down = s === "under" || s === "home" || s === "a"; return up ? last - first : down ? first - last : null;
   }
   function shown(p, line) { if (line == null || (typeof line === "number" && !isFinite(line))) return "NaN"; var t = C.line ? C.line(p, line) : line; return miss(t) === "NaN" ? "NaN" : esc(t); }
   function groups(list, key) { var m = Object.create(null); list.forEach(function (p) { var k = key(p); (m[k] = m[k] || []).push(p); }); return Object.keys(m).map(function (k) { return { k: k, list: m[k] }; }).sort(function (a, b) { return b.list.length - a.list.length || (a.k < b.k ? -1 : 1); }); }
   /* the biggest groups; what does not fit stands together in the last row */
-  /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   function topOf(all, n) { var rest = all.slice(n); return rest.length ? all.slice(0, n).concat([{ k: "and " + rest.length + " more", list: [].concat.apply([], rest.map(function (g) { return g.list; })) }]) : all; }
   function grade(p) { var g = String(p.grade || "").trim().toUpperCase().charAt(0); return /[ABC]/.test(g) ? g : "NaN"; }
   function calibration(list) {
@@ -91,7 +89,6 @@
     }
   };
   function print(all) {
-    /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     var h = 0x811c9dc5, o = { n: 0, w: 0, l: 0, p: 0, open: 0 }, s = (all || C.picks()).map(function (p) { var st = low(p.resultStatus || "pending"); o.n++; if (st === "win") o.w++; else if (st === "loss") o.l++; else if (st === "push") o.p++; else if (st === "pending" && p.nowOff !== true) o.open++; /* what is NO PLAY now is not open, as in the report */ return JSON.stringify([p.signature, st, p.marketKey, p.side, p.pick, p.line, p.openLine, p.nowLine, p.actual, p.edge, p.proj, p.prob, p.grade, p.eventDate, p.league, p.homeTeam, p.awayTeam, C.score ? C.score(p) : ""].map(function (v) { return v == null || v !== v ? "" : String(v); })); }).sort().join("|");
     for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } o.code = ("0000000" + h.toString(16).toUpperCase()).slice(-8); return o;
   }
@@ -106,9 +103,7 @@
     var o = null; try { o = JSON.parse(text); } catch (_e) { throw new Error("This is not a backup file."); }
     if (!o || typeof o !== "object" || Array.isArray(o) || o.kind !== "thebetceo-tracker-backup" || !Array.isArray(o.picks)) throw new Error("This is not a backup file of the tracker."); if (o.engine !== C.engine) throw new Error("This backup belongs to another engine.");
     if (o.picks.some(function (p) { return !p || typeof p !== "object" || Array.isArray(p); })) throw new Error("This backup is damaged: it holds something that is not a pick, so nothing was restored.");
-    /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     var note = Number(o.version) > 1 ? "This file was made by a newer page than this one; something in it may be missing here.\n\n" : o.code === 2 && o.fingerprint !== print(o.picks).code ? /* an older file has another kind of code and is not held against it */ "The picks in this file are not the ones it was saved with: it was changed, or an older page made it.\n\n" : "";
-    /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     return { note: note, picks: o.picks.filter(function (p) { return p && typeof p === "object" && !Array.isArray(p) && typeof p.signature === "string" && p.signature.trim() && p.signature.length < 200 && typeof p.marketKey === "string" && p.marketKey.trim() && time(p.eventDate) > 0 && /^(pending|win|loss|push|void|superseded)$/.test(low(p.resultStatus || "pending")); }),
       deleted: (Array.isArray(o.deleted) ? o.deleted : []).filter(function (x) { return x && typeof x.sig === "string" && x.sig.length < 200 && time(x.eventDate) > 0 && time(x.at) > 0; }) };
   }
@@ -120,17 +115,14 @@
     try { var url = URL.createObjectURL(new Blob([text], { type: mime + ";charset=utf-8" })), a = doc.createElement("a"); a.href = url; a.download = name; doc.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 6e4); return "Saved as " + name; } catch (_e) { return "It could not be saved."; }
   }
   function file(cb, none) { var i = root.document.createElement("input"); i.addEventListener("cancel", function () { none(); }); i.type = "file"; i.accept = ".json,application/json"; i.onchange = function () { var f = i.files && i.files[0]; if (!f) return none(); var r = new FileReader(); r.onerror = none; r.onload = function () { cb(String(r.result || "")); }; r.readAsText(f); }; i.click(); }
-  /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   function restore(text) {
     var all = readAll(text), list = all.picks; if (!list.length && !all.deleted.length) return "There are no picks in this file.";
-    /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     if (!root.confirm(all.note + "Restore " + list.length + " picks from this backup?\n\nThey are added to what you have now; nothing is erased.")) return "Cancelled.";
     var r = C.merge(list, all.deleted); return "Restored: " + r.added + " added, " + r.replaced + " updated, " + (list.length - r.added - r.replaced) + " were already here." + (r.deleted ? " " + r.deleted + " deletion(s) taken over." : "") + (r.saved === false ? " WARNING: the phone could not save them; they are here now but may be gone when the app closes." : "");
   }
   var DO = {
     backup: function () { return deliver("thebetceo-" + C.engine + "-backup-" + stamp() + ".json", backup(), "application/json"); },
     csv: function () { return deliver("thebetceo-" + C.engine + "-picks-" + stamp() + ".csv", "\uFEFF" + csv(C.picks()), "text/csv"); },
-    /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     restore: function () { return new Promise(function (done) { file(function (t) { try { done(restore(t)); } catch (e) { done(String(e && e.message || e)); } }, function () { done("Cancelled."); }); }); },
     sync: async function () { try { await C.sync(); } catch (_e) { return "The server did not answer."; } return "Asked the server again."; },
     open: function () { show(); return ""; },
@@ -140,7 +132,6 @@
   async function press(b) {
     var k = b.getAttribute("data-el"), old = b.getAttribute("data-label") || b.textContent; if (!DO[k] || b.disabled) return; b.setAttribute("data-label", old); b.disabled = k !== "restore";
     try { msg = await DO[k](); } catch (e) { msg = "Failed: " + String(e && e.message || e).slice(0, 160); } b.disabled = false;
-    /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     if (k === "open") return; if (b.closest("#edgeLab")) { render(); return; } b.textContent = msg; clearTimeout(b.elBack); b.elBack = setTimeout(function () { b.textContent = old; }, 4000);
   }
   function render() { var b = $("elBody"); if (!b) return; Array.prototype.forEach.call($("elTabs").children, function (x) { x.classList.toggle("on", x.getAttribute("data-t") === tab); }); try { b.innerHTML = PAGES[tab](); } catch (e) { b.innerHTML = card("", para("This view could not be built: " + esc(e && e.message || e))); } }

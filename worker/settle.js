@@ -17,21 +17,17 @@ export function actualOf(mk, f, hid) {
   return null;
 }
 /* the score of the part a market is about, home side of the pick first: "24 - 17" */
-/* LOCKED NOTE #95: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 export function scoreOf(mk, f, hid) {
-  /* LOCKED NOTE #285: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   if (String(f.h && f.h.id) !== String(hid) && String(f.a && f.a.id) !== String(hid)) return undefined;
   const isH = String(f.h && f.h.id) === String(hid), part = mk === "h1" ? f.q.slice(0, 5) : null, sum = (i) => part.reduce((n, x) => n + Number(x[i]), 0), h = part ? sum(0) : Number(f.hs), a = part ? sum(1) : Number(f.as);
   return Number.isInteger(h) && Number.isInteger(a) ? (isH ? h + " - " + a : a + " - " + h) : undefined;
 }
 export function verdict(p, f) {
   if (!f) return null;
-  /* LOCKED NOTE #194: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   if (f.void) return f.post ? null : { status: "void", actual: null, why: "cancelled or forfeited" }; /* a postponed game may still be played: it waits (the 7-day void in picks/learn is the end) */
   /* a game that was stopped early still has a winner, but its totals and run lines are given back */
   if (validFinal(f) && !wholeGame(f) && (p.marketKey === "h1" ? !h1Of(f) : p.marketKey !== "ml")) return { status: "void", actual: null, why: "stopped after " + f.q.length + " innings" };
   const actual = actualOf(p.marketKey, f, p.hid);
-  /* LOCKED NOTE #12: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   if (actual == null || p.line == null || p.line === "" || !Number.isFinite(Number(p.line)) || !SIDES.includes(p.side)) return null;
   const line = Number(p.line);
   return { status: actual === line ? "push" : (actual > line) === (p.side === "OVER") ? "win" : "loss", actual, score: scoreOf(p.marketKey, f, p.hid) };

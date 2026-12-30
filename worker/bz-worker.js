@@ -1,6 +1,5 @@
 import { createEngineLock } from "./engine-lock.js";
 /* Design: Every engine is locked by its worker. */
-/* LOCKED NOTE #616: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 const BZ_LOCK = createEngineLock({ pinVars: ["BZ_ENGINE_PIN"], salt: "bz", bucket: (env) => env && env.BZ_BUCKET });
 import { hasStore, PREFIX } from "./store.js";
 import { cbKeyed } from "./cb-fallback.js";
@@ -18,9 +17,7 @@ export const BUILD = "bz-worker-v1.0.0";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, X-BZ-Admin, X-BZ-Key, X-Engine-Proxy-Token" };
 const json = (body, status) => new Response(JSON.stringify(body), { status: status || 200, headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, CORS) });
 
-/* LOCKED NOTE #1184: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 /* in a browser only the engines' own pages may read the answers; the public copy of the app stays open to all */
-/* LOCKED NOTE #1188: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 const OWN_PAGE = /^https:\/\/(([a-z0-9-]+\.)?thebetceo-(basketball|ice-hockey|american-football|tennis|baseball|football)\.pages\.dev|bitplugceo\.github\.io)$|^http:\/\/127\.0\.0\.1(:\d+)?$/; /* 127.0.0.1: the hourly robots open the page on their own machine */
 export function ownPagesOnly(request, res) {
   const from = request.headers.get("Origin");
@@ -97,14 +94,12 @@ async function appMirrorRoute(request, url, repoPath) {
   const H = { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store", "X-App-Mirror": "1" };
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: Object.assign({ "Access-Control-Allow-Methods": "GET", "Access-Control-Allow-Headers": "*" }, H) });
   if (request.method !== "GET") return new Response("method not allowed", { status: 405, headers: H });
-  /* LOCKED NOTE #195: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   let rel = null; try { rel = decodeURIComponent(url.pathname.slice("/app-mirror/".length)); } catch (_e) { return new Response("bad path", { status: 400, headers: H }); }
   if (!/^[A-Za-z0-9._\/-]{0,200}$/.test(rel) || rel.indexOf("..") >= 0 || rel.indexOf("//") >= 0) return new Response("bad path", { status: 400, headers: H });
   const file = rel === "" || rel.endsWith("/") ? rel + "index.html" : rel;
   const ext = (/\.([a-z0-9]+)$/i.exec(file) || [])[1] || "";
   if (!Object.prototype.hasOwnProperty.call(APP_MIRROR_TYPES, ext.toLowerCase())) return new Response("not served", { status: 404, headers: H });
   let r;
-  /* LOCKED NOTE #267: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   try { r = await fetch(APP_MIRROR_ORIGIN + repoPath + file, { signal: AbortSignal.timeout(15000), cf: { cacheTtl: 20, cacheEverything: true } }); }
   catch (_e) { return new Response("github unreachable", { status: 502, headers: H }); }
   if (!r.ok) return new Response("github " + r.status, { status: r.status === 404 ? 404 : 502, headers: H });

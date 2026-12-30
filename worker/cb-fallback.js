@@ -82,12 +82,10 @@ export function nameSim(a, b) {
   const dice = (2 * common) / (A.length + B.length), cover = common / Math.min(A.length, B.length);
   const score = Math.min(0.95, 0.5 * dice + 0.5 * cover - (cover === 1 ? 0 : 0.15));
   /* one shared word alone (a city) never passes */
-  /* LOCKED NOTE #235: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   return Math.min(A.length, B.length) === 1 ? Math.min(score, 0.59) : score;
 }
 export function teamSim(cbTeam, srTeam) { let best = 0;
   /* a city alone ("new york") must not outvote the full name beside it ("new york mets"): a name that is only the start of a fuller name on the same side is dropped */
-  /* LOCKED NOTE #199: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const full = (set) => [...set].filter((x) => ![...set].some((y) => y !== x && y.startsWith(x + " ")));
   full(cbNames(cbTeam)).forEach((x) => full(srNames(srTeam)).forEach((y) => { best = Math.max(best, nameSim(x, y)); })); return best; }
 
@@ -185,12 +183,10 @@ export async function buildSupplement(prev, deps, now) {
   const srFor = async (t) => { const out = [], seen = new Set(); for (const d of new Set([day(t - PAIR_TOL_MS), day(t), day(t + PAIR_TOL_MS)])) { if (!srByDate[d]) srByDate[d] = await deps.srDay(d); srByDate[d].forEach((g) => { if (!seen.has(g.id)) { seen.add(g.id); out.push(g); } }); } return out; };
   const events = []; let reads = 0;
   for (const it of list) {
-    /* LOCKED NOTE #1106: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     if (events.length >= MAX_EVENTS) { skipped.cap++; continue; }
     if (it.keep) { events.push(it.keep); continue; }
     const { e, lk, t } = it, old = prevBy.get(String(e.id));
     let pair = null;
-    /* LOCKED NOTE #126: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     if (old && old.srPair && (old.cbT === undefined || old.cbT === t)) pair = old.srPair;
     else {
       const p = srPair(await srFor(t), e, t);
@@ -210,7 +206,6 @@ export async function buildSupplement(prev, deps, now) {
       } else if (!old) { skipped.readLater++; continue; }
     }
     if (!markets || !markets.length) { skipped.noLines++; continue; }
-    /* LOCKED NOTE #1100: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     events.push({ eventId: id, gameId: "", estimateStartTime: Math.max((pair.uts * 1000) || 0, t), /* of two start times the later one: until then it can be played */ status: 0, matchStatus: "Not start",
       homeTeamId: pair.h.id, homeTeamName: pair.h.n, awayTeamId: pair.a.id, awayTeamName: pair.a.n, markets,
       sport: { id: "sr:sport:3", name: "Baseball", category: { name: pair.cat, tournament: { id: pair.tid, name: pair.tn } } },
@@ -221,16 +216,13 @@ export async function buildSupplement(prev, deps, now) {
 }
 
 export function withSupplement(snapEvents, sup, lk, now) {
-  /* LOCKED NOTE #218: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const cb = new Map((sup && Array.isArray(sup.events) ? sup.events : []).filter((e) => e && e.lk === lk && e.estimateStartTime > now && (e.markets || []).length).map((e) => [e.eventId, e]));
   const out = [];
-  /* LOCKED NOTE #47: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  /* LOCKED NOTE #1: chosen by the owner, see LOCKED-NOTES.md. */
   (snapEvents || []).forEach((e) => {
     const c = cb.get(e.eventId); if (!c) { out.push(e); return; }
-    /* LOCKED NOTE #1116: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     if (!within(e.checkedAt, SB_FRESH_MS, now)) return;
     const have = new Set(c.markets.map((m) => String(m.id))), more = (e.markets || []).filter((m) => m && !have.has(String(m.id)));
-    /* LOCKED NOTE #1101: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     if (more.length) cb.set(e.eventId, Object.assign({}, c, { markets: c.markets.concat(more.map((m) => Object.assign({}, m, { at: Number(e.checkedAt) }))) }));
   });
   cb.forEach((e) => { const o = Object.assign({}, e); delete o.srPair; delete o.cbT; delete o.readAt; out.push(o); });
@@ -252,7 +244,6 @@ export async function srDay(env, date) {
   if (got && Array.isArray(got.games) && within(got.at, 3 * 3600e3 - 1, now)) return got.games;
   try {
     const r = await fetch(SR_GISMO + "sport_matches/3/" + date + "/1", { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12000) });
-    /* LOCKED NOTE #196: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     if (r.ok) { const js = await r.json(); if (js && Array.isArray(js.doc)) { const games = srCompactDay(js); await putJson(env, k, { at: now, games }); return games; } } /* an empty or wrong-shaped 200 is not cached: the next read tries again */
   } catch (_e) {}
   return got && Array.isArray(got.games) ? got.games : [];

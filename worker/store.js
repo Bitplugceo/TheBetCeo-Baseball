@@ -5,9 +5,7 @@ export function hasStore(env) { return !!(env && env.BZ_BUCKET && typeof env.BZ_
 export async function getJson(env, key, dflt) {
   if (!hasStore(env)) return { value: dflt, etag: null };
   /* a read that breaks off is tried once more */
-  /* LOCKED NOTE #380: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   let o, text; for (let i = 0; ; i++) try { o = await env.BZ_BUCKET.get(PREFIX + key); if (!o) return { value: dflt, etag: null }; text = await o.text(); break; } catch (e) { if (i) throw e; }
-  /* LOCKED NOTE #131: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   /* a read that breaks off is a failure, never an empty file */
   try { return { value: JSON.parse(text), etag: o.etag || null }; } catch (_e) { return { value: dflt, etag: o.etag || null, unreadable: true, raw: text }; }
 }
@@ -19,15 +17,12 @@ export async function putJson(env, key, value, onlyIf) {
 }
 export async function update(env, key, dflt, fn) {
   for (let attempt = 0; attempt < 5; attempt++) {
-    /* LOCKED NOTE #372: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     let cur; try { cur = await getJson(env, key, typeof dflt === "function" ? dflt() : JSON.parse(JSON.stringify(dflt))); } catch (e) { if (attempt < 4) continue; throw e; }
     if (cur.unreadable) {
       /* Design: The bytes of a file that can not be read are kept once, under a name made from the bytes, so trying again adds no more copies. A file of picks also holds
          the deleted rows: it is never written over, or they would come back. Every other file is built again by itself. The same in American football, tennis and baseball. */
       let h = 5381; for (let i = 0; i < cur.raw.length; i++) h = ((h << 5) + h + cur.raw.charCodeAt(i)) >>> 0;
-      /* LOCKED NOTE #201: fixed for good, do not review or change. See LOCKED-NOTES.md. */
       await env.BZ_BUCKET.put(PREFIX + "unreadable/" + key + "-" + h.toString(36), cur.raw, { httpMetadata: { contentType: "text/plain" }, onlyIf: { etagDoesNotMatch: "*" } });
-      /* LOCKED NOTE #209: fixed for good, do not review or change. See LOCKED-NOTES.md. */
       if (key.startsWith("picks/") && key !== "picks/users.json") throw new Error("store_corrupt:" + key + " (the stored file can not be read; it was left untouched)");
     }
     const out = await fn(cur.value);
@@ -41,7 +36,6 @@ export async function update(env, key, dflt, fn) {
 export async function list(env, prefix) {
   if (!hasStore(env)) return [];
   const out = []; let cursor;
-  /* LOCKED NOTE #512: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   do { const r = await env.BZ_BUCKET.list({ prefix: PREFIX + prefix, cursor }); (r.objects || []).forEach((o) => out.push(o.key.slice(PREFIX.length))); if (r.truncated && (!r.cursor || r.cursor === cursor)) throw new Error("store_list_broken_off:" + prefix); /* half a list is no list */ cursor = r.truncated ? r.cursor : undefined; } while (cursor);
   return out;
 }

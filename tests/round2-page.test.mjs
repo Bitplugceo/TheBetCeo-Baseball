@@ -1,4 +1,3 @@
-/* LOCKED NOTE #1150 (LOCKED #1150): The PIN screen can be scrolled on a short screen */
 /* The fixes of the second round that can only be seen on the real page: the window of tracked picks, its filter buttons, the PIN screen and the words that can be read. Synthetic data
    only; every request is stopped. Basketball's issues 267, 856, 864, 903 and 1003. */
 import { createRequire } from "module"; const require = createRequire(import.meta.url); const { chromium } = require("playwright");
@@ -10,13 +9,13 @@ await page.route("**/*", (r) => { const u = r.request().url(); if (u.startsWith(
 await page.goto("file://" + path.join(dir, "..", "index.html")); await page.waitForFunction(() => typeof renderTracker === "function" && document.getElementById("trackerToggleBtn"), { timeout: 40000 }); await page.waitForTimeout(1200);
 await page.focus('#lkTabs [data-lk-tab="picks"]'); await page.keyboard.press("Enter"); await page.waitForTimeout(500);
 const open = await page.evaluate(() => { const m = document.getElementById("trackerModal"), l = document.getElementById(m.getAttribute("aria-labelledby")); return [m.getAttribute("role"), m.getAttribute("aria-modal"), !!l && l.textContent.trim().length > 0, m.classList.contains("open"), document.activeElement.id]; });
-ok("#864 the window of tracked picks says what it is and takes the keyboard", JSON.stringify(open) === '["dialog","true",true,true,"trackerCloseBtn"]', open);
+ok("the window of tracked picks says what it is and takes the keyboard", JSON.stringify(open) === '["dialog","true",true,true,"trackerCloseBtn"]', open);
 const kept = await page.evaluate(() => { const b = [...document.querySelectorAll("[data-auto-filter]")][1]; if (!b) return "no filter button"; b.focus(); const was = b.textContent; renderTracker(); const a = document.activeElement; return [a !== document.body && a.textContent === was, a.matches("[data-auto-filter]")]; });
-ok("#903 a filter button keeps the keyboard when the list is drawn again", JSON.stringify(kept) === "[true,true]", kept);
+ok("a filter button keeps the keyboard when the list is drawn again", JSON.stringify(kept) === "[true,true]", kept);
 await page.evaluate(() => document.getElementById("trackerCloseBtn").click()); await page.waitForTimeout(700);
-const back = await page.evaluate(() => [document.getElementById("trackerModal").classList.contains("open"), document.activeElement.getAttribute("data-lk-tab")]); ok("#864 closed, the keyboard is back on the tab that opened it", JSON.stringify(back) === '[false,"picks"]', back);
-const words = await page.evaluate(() => { const d = document.createElement("div"); d.innerHTML = '<table class="tracker-analytics-table"><tr><th>a</th></tr><tr><td>b</td></tr></table>'; document.body.appendChild(d); const s = parseFloat(getComputedStyle(d.querySelector("td")).fontSize); d.remove(); return s; }); ok("#856 the words of the report tables are eleven dots high at least", words >= 11, words);
-const fab = await page.evaluate(() => { const b = document.querySelector(".app-header .lk-fresh"); if (!b) return null; const r = b.getBoundingClientRect(); return [r.top, innerWidth - r.right]; }); ok("#1003 the round button lies in the corner of the header", fab && fab[0] < 90 && fab[0] >= 0 && fab[1] < 40, fab);
+const back = await page.evaluate(() => [document.getElementById("trackerModal").classList.contains("open"), document.activeElement.getAttribute("data-lk-tab")]); ok("closed, the keyboard is back on the tab that opened it", JSON.stringify(back) === '[false,"picks"]', back);
+const words = await page.evaluate(() => { const d = document.createElement("div"); d.innerHTML = '<table class="tracker-analytics-table"><tr><th>a</th></tr><tr><td>b</td></tr></table>'; document.body.appendChild(d); const s = parseFloat(getComputedStyle(d.querySelector("td")).fontSize); d.remove(); return s; }); ok("the words of the report tables are eleven dots high at least", words >= 11, words);
+const fab = await page.evaluate(() => { const b = document.querySelector(".app-header .lk-fresh"); if (!b) return null; const r = b.getBoundingClientRect(); return [r.top, innerWidth - r.right]; }); ok("the round button lies in the corner of the header", fab && fab[0] < 90 && fab[0] >= 0 && fab[1] < 40, fab);
 /* the real PIN screen: a phone without an unlock, held so low that the card does not fit */
 const low = await (await browser.newContext({ viewport: { width: 390, height: 180 } })).newPage();
 await low.route("**/*", (r) => { const u = r.request().url(); if (u.startsWith("file:")) return r.continue(); if (u.includes("/lock/v1/")) return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: '{"ok":true,"configured":true,"locked":true}' }); return r.abort(); });
@@ -24,5 +23,5 @@ await low.goto("file://" + path.join(dir, "..", "index.html")); await low.waitFo
 const pin = await low.evaluate(async () => { const wait = () => new Promise((r) => setTimeout(r, 300)), o = document.getElementById("engineLockOverlay"), c = o.querySelector(".engine-lock-card"), b = o.querySelector(".engine-lock-btn"), seen = (e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; };
   const flow = [...o.classList].filter((x) => x.startsWith("v4-")); flow.forEach((x) => o.classList.remove(x)); const own = getComputedStyle(o).overflowY; flow.forEach((x) => o.classList.add(x)); await wait();
   o.scrollTop = 0; scrollTo(0, 0); await wait(); const top = c.getBoundingClientRect().top >= 0; o.scrollTop = 1e4; scrollTo(0, 1e4); await wait(); return [own, top, c.getBoundingClientRect().height > innerHeight, seen(b)]; });
-ok("#267 on a short screen the PIN screen can be scrolled from its top to the button", JSON.stringify(pin) === '["auto",true,true,true]', pin);
+ok("on a short screen the PIN screen can be scrolled from its top to the button", JSON.stringify(pin) === '["auto",true,true,true]', pin);
 ok("the page ran without a fault", errors.length === 0, errors.slice(0, 3)); await browser.close(); console.log("round 2 on the page: " + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);

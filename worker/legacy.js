@@ -71,7 +71,6 @@ export const upcomingPath = (page, size) => "factsCenter/pcUpcomingEvents?sportI
 export function mergeUpcoming(snap, body, page, at, pageSize) {
   const s = snap && snap.v === 2 ? snap : { v: 2, pages: {}, totalNum: 0, nPages: 1, other: {}, tids: {} };
   const events = [], other = {};
-  /* LOCKED NOTE #205: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   tournamentsOf(body).forEach((t) => eventsOf(t).forEach((ev) => {
     const L = leagueOf(t, ev);
     if (!L) { const n = (t.categoryName || "?") + " - " + (t.name || "?"); other[n] = (other[n] || 0) + 1; return; }
@@ -82,7 +81,6 @@ export function mergeUpcoming(snap, body, page, at, pageSize) {
   /* an empty later page that reports no total says nothing about the pages already held: keep them */
   if (reportedTotal > 0 || page === 1) s.totalNum = reportedTotal;
   s.nPages = Math.max(1, Math.min(MAX_WINDOW_PAGES, Math.ceil(s.totalNum / (pageSize || 100))));
-  /* LOCKED NOTE #1097: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   s.pages[page] = { at, events, other };
   Object.keys(s.pages).forEach((p) => { if (Number(p) > s.nPages) delete s.pages[p]; });
   /* every page held counts once, however often it was read */
@@ -186,7 +184,6 @@ export async function legacyCron(env, when, espnStep, onPage) {
 }
 
 /* a cutoff that was given must be a real moment: a date-only or broken one is refused, never read as now; a future one is held to now */
-/* LOCKED NOTE #232: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 const beforeOf = (url) => { const raw = url.searchParams.get("before"); if (raw === null || raw === "") return Date.now(); const n = Number(raw); return Number.isFinite(n) && n > 0 ? Math.min(n, Date.now()) : null; };
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, X-BZ-Admin, X-BZ-Key, X-Engine-Proxy-Token" };
 const textRes = (text, status, extra) => new Response(text, { status: status || 200, headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, CORS, extra || {}) });
@@ -197,7 +194,6 @@ const isDay = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ""));
 async function listRoute(url, env) {
   const texts = (await Promise.all(lksOf(url).map((k) => getText(env, K.list(k))))).filter(Boolean);
   if (!texts.length) return jres({ ok: false, error: "snapshot_not_built_yet", message: "The worker has not built its fixture list yet; it refreshes every few minutes." }, 503);
-  /* LOCKED NOTE #202: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   if (texts.some((t) => { try { const o = JSON.parse(t); return !o || typeof o !== "object" || Array.isArray(o); } catch (_e) { return true; } })) return jres({ ok: false, error: "list_unreadable", retryable: true }, 503); /* a corrupt stored list is an error, never spliced into a 200 */
   return textRes('{"ok":true,"bizCode":10000,"data":{"tournaments":[' + texts.join(",") + "]}}");
 }
