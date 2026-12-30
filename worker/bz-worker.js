@@ -2,13 +2,12 @@ import { createEngineLock } from "./engine-lock.js";
 /* Design: Every engine is locked by its worker. */
 const BZ_LOCK = createEngineLock({ pinVars: ["BZ_ENGINE_PIN"], salt: "bz", bucket: (env) => env && env.BZ_BUCKET });
 import { hasStore, PREFIX } from "./store.js";
-import { cbKeyed } from "./cb-fallback.js";
 import { usageRoute, backgroundAllowed } from "./usage.js";
 import { picksGet, picksPost, settlePicks, SETTLE_EVERY_MIN } from "./picks.js";
 import { legacyRoute, legacyCron, writeLists } from "./legacy.js";
 import { seasonStep } from "./season.js";
 import { espnCron } from "./espn.js";
-import { linesRound, linesPage } from "./lines.js"; import { booksLast } from "./books.js";
+import { linesPage, linesBooks } from "./lines.js"; import { booksLast } from "./books.js";
 import { pushRoute, pushRenew, pushRetry, pushSettled } from "./push.js";
 import { learnPost, settleLearn, tuneThresholds, thresholdsGet, savedPredictions, leagueTrustPass, leagueTrustGet } from "./learn.js";
 const BZ_PUSH_CFG = { engine: "bz", name: "Baseball", subject: "https://bitplugceo.github.io/TheBetCeo-Baseball/" };
@@ -40,7 +39,7 @@ const engine = {
         const g = await BZ_LOCK.gate(request, env, u0); if (g.response) return g.response; request = g.request; }
       const p = new URL(request.url).pathname;
       if (p === "/usage/v1") return usageRoute(env, json);
-      if (p === "/health") return json({ ok: true, build: BUILD, sport: "Baseball", store: hasStore(env), cloudbetKey: cbKeyed(env), see: "/bz/health" });
+      if (p === "/health") return json({ ok: true, build: BUILD, sport: "Baseball", store: hasStore(env), see: "/bz/health" });
       { const _pu = new URL(request.url); const pr = await pushRoute(request, _pu, env, BZ_PUSH_CFG); if (pr) return pr; }
       if (p === "/bz/ratings") return ratingsRoute(request, env);
       if (p === "/bz/learn" || p === "/bz/thresholds" || p === "/bz/league-trust" || p === "/bz/predictions") {
@@ -61,7 +60,7 @@ const engine = {
     } catch (e) { return json({ ok: false, error: "worker_exception", detail: String(e && e.message || e) }, 500); }
   },
   async scheduled(event, env, ctx) {
-    /* Design: two more bookmakers are read for the shadow measurement (worker/books.js), after everything else of this run */
+    /* Design: Bangbet and Superbet are read (worker/books.js) after everything else of this run */
     const last = booksLast(ctx); ctx = last.ctx;
     const at = (event && event.scheduledTime) || Date.now();
     /* no game close by: nothing else runs; after each look the app still gets its (empty) list */
@@ -75,10 +74,8 @@ const engine = {
       if (hasStore(env) && _m % 10 === 5) ctx.waitUntil(settleLearn(env, at).then((r) => console.log("learn settle", JSON.stringify(r))).catch((e) => console.log("learn settle failed", String(e && e.message || e))));
       if (hasStore(env) && _m === 45) ctx.waitUntil(leagueTrustPass(env, at).then((r) => console.log("league trust", JSON.stringify(r))).catch((e) => console.log("league trust failed", String(e && e.message || e))));
       if (hasStore(env) && _d.getUTCHours() === 2 && _m === 25) ctx.waitUntil(tuneThresholds(env, at).then((r) => console.log("learn tune", JSON.stringify(r))).catch((e) => console.log("learn tune failed", String(e && e.message || e)))); }
-    /* Design: The line recorder works on its own: it puts away the page SportyBet has just answered with, and reads Cloudbet's list once. */
-    if (hasStore(env)) ctx.waitUntil(linesRound(env, env.BZ_BUCKET, at).then((r) => { if (r.task) console.log("lines", JSON.stringify(r)); }).catch((e) => console.log("lines failed", String(e && e.message || e))));
     ctx.waitUntil(legacyCron(env, at, espnCron, (page) => linesPage(env.BZ_BUCKET, page)).then((r) => console.log("cron", JSON.stringify(r).slice(0, 600))).catch((e) => console.log("cron failed", String(e && e.message || e))));
-    try { last.run(env.BZ_BUCKET, at); } catch (_b) {}
+    try { /* the line recorder puts away what they answer */ last.run(env.BZ_BUCKET, at, (got) => linesBooks(env.BZ_BUCKET, got, at)); } catch (_b) {}
   },
 };
 

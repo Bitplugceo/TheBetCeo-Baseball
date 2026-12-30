@@ -41,14 +41,6 @@ const evOf = (hs, as, qh, qa, name) => ({ events: [{ id: "1", date: "2026-07-01T
   ok((await ask("/app-mirror/%zz")).status === 400, "166 a malformed path is a clean 400");
   ok((await ask("/app-mirror/index.html")).status === 200, "166 index.html still served"); }
 
-/* Sportradar day cache */
-const C = await import("../worker/cb-fallback.js");
-{ const env = { BZ_BUCKET: memBucket() };
-  globalThis.fetch = async () => new Response("{}", { status: 200 });
-  ok((await C.srDay(env, "2026-07-01")).length === 0 && env.BZ_BUCKET.m.size === 0, "167 a wrong-shaped 200 is not cached");
-  globalThis.fetch = async () => new Response(JSON.stringify({ doc: [{ data: { sport: { realcategories: [] } } }] }), { status: 200 });
-  await C.srDay(env, "2026-07-01"); ok(env.BZ_BUCKET.m.size === 1, "167 a valid gismo body is cached"); }
-
 /* gate forgiveness and memo */
 globalThis.__TN_GATE_GAP_MS = 0;
 const G = await import("../worker/gate.js");
@@ -64,12 +56,6 @@ const G = await import("../worker/gate.js");
   const req = { path: "orders/share/ABCD", method: "GET", kind: "book", owner: "bz", reuseMs: 120e3, maxWaitMs: 1000 };
   await gate.run(req); const second = await gate.run(req);
   ok(calls === 2 && !second.reused, "173 an error envelope is not reused from the memo"); }
-
-/* city alone does not pair the wrong team */
-ok(C.teamSim({ name: "NY Yankees", key: "cd94-new-york-yankees" }, { n: "New York", m: "New York Mets" }) < 0.6, "174 Yankees do not score as Mets on the city alone");
-ok(C.srPair([{ id: 1, uts: 1000, h: { n: "New York", m: "New York Mets" }, a: { n: "Boston", m: "Boston Red Sox" } }],
-  { home: { name: "NY Yankees", key: "cd94-new-york-yankees" }, away: { name: "Boston Red Sox", key: "cd95-boston-red-sox" } }, 1000000) === null, "174 no pair for the wrong New York team");
-ok(C.teamSim({ name: "PIT Pirates", key: "cd94-pittsburgh-pirates" }, { n: "Pittsburgh", m: "Pittsburgh Pirates" }) === 1, "174 the right team still matches exactly");
 
 /* dropped past the cap are counted refused */
 const P = await import("../worker/picks.js");

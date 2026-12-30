@@ -52,6 +52,9 @@ jobs:
           node tests/time-limits.test.mjs
           node tests/books.test.mjs
           node tests/shadow-price.test.mjs
+          node tests/three-books.test.mjs
+          node tests/only-three-books.test.mjs
+          node tests/lines-check.test.mjs
           node tests/lines.test.mjs
           node tests/picks.test.mjs
           node tests/learn.test.mjs
@@ -119,10 +122,9 @@ jobs:
           RAW: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           ACC: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
-      - name: Sync worker secrets (the PIN, the Cloudbet key and the usage token)
+      - name: Sync worker secrets (the PIN and the usage token)
         working-directory: worker
         env:
-          CB_KEY: ${{ secrets.CLOUDBET_API_KEY }}
           BZ_PIN: ${{ secrets.BZ_ENGINE_PIN || secrets.ENGINE_PIN || secrets.BB_ENGINE_PIN || secrets.PIN || secrets.ENGINE_LOCK_PIN || secrets.LOCK_PIN || secrets.APP_PIN }}
           RAW: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           ACC: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -131,8 +133,7 @@ jobs:
           export CLOUDFLARE_API_TOKEN="$(printf '%s' "$RAW" | tr -d '[:space:]')" CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$ACC" | tr -d '[:space:]')"
           PIN="$(printf '%s' "$BZ_PIN" | tr -d '[:space:]')"
           if [ -n "$PIN" ]; then printf '%s' "$PIN" | npx --yes wrangler@latest secret put BZ_ENGINE_PIN --config wrangler.toml; else echo "::warning::no PIN secret found (BZ_ENGINE_PIN, ENGINE_PIN, BB_ENGINE_PIN, PIN, ENGINE_LOCK_PIN, LOCK_PIN or APP_PIN): the baseball worker gets none now; one that was given earlier still locks it"; fi
-          CBK="$(printf '%s' "$CB_KEY" | tr -d '[:space:]')"
-          if [ -n "$CBK" ]; then printf '%s' "$CBK" | npx --yes wrangler@latest secret put CLOUDBET_API_KEY --config wrangler.toml; else npx --yes wrangler@latest secret delete CLOUDBET_API_KEY --config wrangler.toml >/dev/null 2>&1 <<< "y" || true; echo "CLOUDBET_API_KEY not set: Cloudbet's lines are off, only SportyBet's are used"; fi
+          npx --yes wrangler@latest secret delete CLOUDBET_API_KEY --config wrangler.toml >/dev/null 2>&1 <<< "y" || true # the key of a bookmaker that is no longer read
           USAGE="$(printf '%s' "$ANALYTICS" | tr -d '[:space:]')"
           if [ -z "$USAGE" ]; then echo "::warning::BZ_CF_ANALYTICS_TOKEN is not set: the worker still reads usage with the deploy token. Save a read-only analytics token as BZ_CF_ANALYTICS_TOKEN."; USAGE="$CLOUDFLARE_API_TOKEN"; fi
           printf '%s' "$USAGE" | npx --yes wrangler@latest secret put CF_USAGE_TOKEN --config wrangler.toml
@@ -146,7 +147,6 @@ jobs:
           sleep 10
           # an answer that is an error makes this red
           curl -fsS --retry 6 --retry-delay 5 --retry-all-errors "$URL/health" --max-time 60; echo
-          if curl --max-time 60 -s "$URL/health" | grep -q '"cloudbetKey":true'; then echo "Cloudbet key: loaded"; else echo "::warning::Cloudbet key not loaded in the worker: Cloudbet's lines are off (add the CLOUDBET_API_KEY repo secret and deploy again)"; fi
           curl --max-time 60 -s "$URL/usage/v1"; echo
           curl --max-time 60 -s "$URL/lock/v1/check"; echo
 

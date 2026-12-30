@@ -1,5 +1,5 @@
 /* Design: The server sleeps when there is no baseball. One look at ESPN's list of the day in three days' time: every hour while games are on, every six hours while there are
-   none. A real MLB game there (season or play-offs, no spring games) wakes everything, and two days after the last one everything sleeps again: no SportyBet, no Cloudbet, no
+   none. A real MLB game there (season or play-offs, no spring games) wakes everything, and two days after the last one everything sleeps again: no bookmaker, no
    line recorder, no learner. Asleep, a timer run is one small read of the storage. */
 import { getJson, putJson } from "./store.js"; import { BZ_LEAGUES, fetchDay, usDay, DAY } from "./espn.js";
 const KEY = "season.json", HOUR = 36e5;

@@ -24,10 +24,10 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 | 17 | **Phone app: messages, storage, refresh, cloud copy** | [`parts/17-phone-app`](parts/17-phone-app) | 4 |
 | 18 | **Look: colours, sizes, places** | [`parts/18-look`](parts/18-look) | 16 |
 | 20 | **Files that all six engines share** | [`shared`](shared) | 18 |
-| 21 | **Server: its other files** | [`worker`](worker) | 20 |
+| 21 | **Server: its other files** | [`worker`](worker) | 21 |
 | 22 | **App: service worker and small pages** | front folder | 1 |
-| 23 | **Jobs and tools that run on GitHub** | [`tools`](tools) | 31 |
-| 24 | **Timers on GitHub** | [`.github/workflows`](.github/workflows) | 8 |
+| 23 | **Jobs and tools that run on GitHub** | [`tools`](tools) | 32 |
+| 24 | **Timers on GitHub** | [`.github/workflows`](.github/workflows) | 7 |
 
 ### Every file
 
@@ -224,13 +224,14 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 </details>
 
 <details>
-<summary><b>21. Server: its other files</b> (20)</summary>
+<summary><b>21. Server: its other files</b> (21)</summary>
 
+- [worker/book-lines.js](worker/book-lines.js)
+- [worker/book-list.js](worker/book-list.js)
 - [worker/book.js](worker/book.js)
 - [worker/books-sport.js](worker/books-sport.js)
 - [worker/books.js](worker/books.js)
 - [worker/bz-worker.js](worker/bz-worker.js)
-- [worker/cb-fallback.js](worker/cb-fallback.js)
 - [worker/config-lab.js](worker/config-lab.js)
 - [worker/engine-lock.js](worker/engine-lock.js)
 - [worker/espn.js](worker/espn.js)
@@ -257,7 +258,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 </details>
 
 <details>
-<summary><b>23. Jobs and tools that run on GitHub</b> (31)</summary>
+<summary><b>23. Jobs and tools that run on GitHub</b> (32)</summary>
 
 - [tools/audit.mjs](tools/audit.mjs)
 - [tools/backtest-core.mjs](tools/backtest-core.mjs)
@@ -269,6 +270,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 - [tools/engine-lock.client.js](tools/engine-lock.client.js)
 - [tools/every-ten.mjs](tools/every-ten.mjs)
 - [tools/honest-core.mjs](tools/honest-core.mjs)
+- [tools/lines-check.mjs](tools/lines-check.mjs)
 - [tools/lines-core.mjs](tools/lines-core.mjs)
 - [tools/lines-job.mjs](tools/lines-job.mjs)
 - [tools/lines-names.mjs](tools/lines-names.mjs)
@@ -294,7 +296,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 </details>
 
 <details>
-<summary><b>24. Timers on GitHub</b> (8)</summary>
+<summary><b>24. Timers on GitHub</b> (7)</summary>
 
 - [.github/workflows/backtest.yml](.github/workflows/backtest.yml)
 - [.github/workflows/brain.yml](.github/workflows/brain.yml)
@@ -302,7 +304,6 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 - [.github/workflows/deploy-bz-worker.yml](.github/workflows/deploy-bz-worker.yml)
 - [.github/workflows/locked-inputs.yml](.github/workflows/locked-inputs.yml)
 - [.github/workflows/shadow-run.yml](.github/workflows/shadow-run.yml)
-- [.github/workflows/sport-check.yml](.github/workflows/sport-check.yml)
 - [.github/workflows/tests.yml](.github/workflows/tests.yml)
 
 </details>

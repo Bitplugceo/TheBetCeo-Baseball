@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       what:
-        description: "fill (read the past seasons), replay (play the past seasons again), rate (the numbers of the coming games), own (the saved predictions at the real prices), seen (what the line recorder has waiting, only reads), settings (every setting of a formula, only reads), room (requests and storage used, only reads) or daily (fill, replay, own, rate and room)"
+        description: "fill (read the past seasons), replay (play the past seasons again), rate (the numbers of the coming games), own (the saved predictions at the real prices), seen (what the line recorder has waiting and how full the lines in the app are, only reads), settings (every setting of a formula, only reads), room (requests and storage used, only reads) or daily (fill, replay, own, rate and room)"
         required: false
         default: "daily"
         type: choice
@@ -62,6 +62,11 @@ jobs:
       - name: What the line recorder has waiting (only reads)
         if: ${{ env.WHAT == 'seen' }}
         run: node tools/lines-job.mjs
+      - name: Do the lines come to the app (only our own server is asked)
+        if: ${{ !cancelled() && env.WHAT == 'seen' }}
+        env:
+          PIN: ${{ secrets.BZ_ENGINE_PIN || secrets.ENGINE_PIN || secrets.BB_ENGINE_PIN || secrets.PIN || secrets.ENGINE_LOCK_PIN || secrets.LOCK_PIN || secrets.APP_PIN }}
+        run: node tools/lines-check.mjs 48
       - name: How much of Cloudflare's free room is used (only reads)
         if: ${{ !cancelled() && contains(fromJSON('["room","daily"]'), env.WHAT) }}
         run: node tools/room.mjs

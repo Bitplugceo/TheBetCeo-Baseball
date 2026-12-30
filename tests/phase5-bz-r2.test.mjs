@@ -70,7 +70,7 @@ ok("immediate retry excludes HTTP 429", /attempt === 0 && !\/HTTP 429\\b\/\.test
   const AP_MARKET_CACHE = Object.create(null); let calls = 0; const resolvers = [];
   const deps = {
     autoMarketCacheKey: () => "k", AP_MARKET_CACHE, AP_MARKET_TTL: 600000, window: {},
-    bzVerifiedEventFromFixtureSnapshot: () => null,
+    bzVerifiedEventFromFixtureSnapshot: () => null, bzListYoung: () => false,
     bzFetchVerifiedPrematchEvent: () => new Promise((res) => { const n = ++calls; resolvers.push(() => res({ ev: { markets: [] }, bookEventId: "ev" + n, id: "ev" + n })); }),
     bzLinesFromMarkets: () => ({ ft: { line: 8.5, fair: 0.5, overBook: {}, underBook: {} } }),
     BZ_ACTIVE_MARKETS: ["ft"], BZ_KNOWN_MARKETS: ["ft", "ml"], AUTO_MARKET_ID: { ft: 258 }, bzAvail: () => ({}), bzMarketLines: () => ({}), pruneAutoMarketCache: () => {},

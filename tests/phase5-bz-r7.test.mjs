@@ -30,13 +30,6 @@ ok(idx.includes("deleted: () => bzDelOut()") && idx.includes("!have.has(x.sig)")
 ok(idx.includes("catch (_e) { /* no active worker yet"), "226 push show falls through to page Notification");
 ok(idx.includes("return reg.showNotification("), "226 auto-parlay done: rejection reaches the fallback catch");
 
-/* wrong-shape cached Cloudbet supplement */
-const { buildSupplement, withSupplement } = await import("../worker/cb-fallback.js");
-const sup = await buildSupplement({ at: 0, events: {} }, { cbGet: async () => ({ error: "x" }), srDay: async () => [], leagueOf: () => null }, now);
-ok(sup && Array.isArray(sup.events), "232 buildSupplement survives events:{}");
-ok(Array.isArray(withSupplement([], { events: {} }, "mlb", now)), "232 withSupplement survives events:{}");
-ok(Array.isArray(withSupplement([], "junk", "mlb", now)), "232 withSupplement survives a non-object supplement");
-
 /* book route fields and missing share code */
 const { cleanSelections, bookReason } = await import("../worker/book.js");
 ok(!!cleanSelections([{ eventId: 123, marketId: 258, outcomeId: 1, productId: { x: 1 } }]).error, "241 object productId refused");

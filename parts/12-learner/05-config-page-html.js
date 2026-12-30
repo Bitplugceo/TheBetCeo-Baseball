@@ -53,7 +53,7 @@ function configPageHtml() {
     ${tile("Settled", at.settled, "graded against the ESPN final")}
     ${tile("Waiting for results", pend.length + (pend.length === 1 ? " pick" : " picks"), "settled automatically by the worker")}
     ${tile("Distinct games", games, "")}
-    ${tile("24/7 worker", E(worker), st ? "ESPN finals every 20 min, market lines every 10 min" : "")}
+    ${tile("24/7 worker", E(worker), st ? "ESPN finals every 20 min, lines at the moment a game is opened" : "")}
     ${tile("ESPN finals stored", st ? finalsN : "NaN", "MLB, last 45 days")}
   </div><div class="bbg-n">Everything here runs automatically in the worker: results, settlement, the learner and league trust. Nothing needs your permission. Tap any box below to open it.</div></div>`;
   const hero = `<section class="hero"><div class="eyebrow">Baseball intelligence · team ratings</div><h2>Self-learning team model</h2>

@@ -19,7 +19,7 @@ async function fetchFixtures(lg, dayOffset) {
     if (d && (d.error || d.err)) errs.push(lg.name + ": " + String(d.error || d.err).slice(0, 160));
     bzSportyListRows(d, lg).forEach((f) => {
       if (f.start < s || f.start >= e || f.start <= Date.now()) return;
-      if (f.eligible === true && !f.verifiedEvent) return;
+      /* a game without a kept line stays: it is asked for before it is shown or predicted */
       if (!f.sportyBetIds.length && !/^sr:match:/i.test(String(f.bookEventId || ""))) return;
       out.set(String(f.eventId), f);
     });
@@ -46,7 +46,7 @@ async function getLines(f, fresh, verifiedEvent) {
   const ev = result.ev, eventRef = result.bookEventId, markets = Array.isArray(ev.markets) ? ev.markets : [];
   const ids = BZ_ACTIVE_MARKETS.map((mk) => Number(BZ_MARKETS[mk].id));
   const _wanted = markets.filter((m) => ids.includes(Number(m.id))), _open = _wanted.filter((m) => String(m.status == null ? 0 : m.status) === "0");
-  const lines = Object.assign(bzLinesFromMarkets(markets, eventRef, ev), { ownIds: _wanted.filter((m) => m.src !== "cloudbet").map((m) => String(m.id)) /* read from SportyBet itself */, marketsPresent: _wanted.length, marketsOpen: _open.length,
+  const lines = Object.assign(bzLinesFromMarkets(markets, eventRef, ev), { ownIds: _wanted.filter((m) => m.sporty === true).map((m) => String(m.id)) /* SportyBet's own list shows this line too */, marketsPresent: _wanted.length, marketsOpen: _open.length,
     openIds: _open.map((m) => Number(m.id) + (String(m.specifier || "") ? "[" + String(m.specifier).slice(0, 40) + "]" : "")).slice(0, 6).join(", "), lookupId: result.id, bookEventId: eventRef });
   const parseIssues = bzExpectedOpenTotalMarketIssues(markets, lines);
   if (parseIssues.length && !BZ_ACTIVE_MARKETS.some((mk) => lines[mk])) return { err: "SportyBet has open market(s) that could not be parsed exactly: " + parseIssues.join(", ") + ". Retry; no selection was generated from incomplete market data.", transient: true, stage: "sportybet-market-parse" };

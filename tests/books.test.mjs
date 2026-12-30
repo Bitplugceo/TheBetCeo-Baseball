@@ -1,4 +1,4 @@
-/* LOCKED NOTE #43 (LOCKED #43): chosen by the owner, see LOCKED-NOTES.md. */
+/* LOCKED NOTE #42 (LOCKED #42): chosen by the owner, see LOCKED-NOTES.md. */
 /* The two extra bookmakers (Bangbet, Superbet): prices are read rightly, games are asked soonest first, a refusal is respected, nothing old is handed out, and they come after all other work of the timer.
    Made-up games only. The markets come from worker/books-sport.js, so the same text stands in the engines that have this reader. */
 import fs from "node:fs"; import * as K from "../worker/books.js"; import * as N from "../worker/books-sport.js";

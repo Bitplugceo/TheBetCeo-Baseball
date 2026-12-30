@@ -22,8 +22,8 @@ function bzSpecLine(mk, spec) {
   if (bzIsHcp(mk)) { const m = sp.match(/(?:^|[|;,&])hcp\s*=\s*([+-]?\d+(?:\.\d+)?)(?:[|;,&]|$)/); return m ? -Number(m[1]) + 0 : NaNv; }
   const m = sp.match(/(?:^|[|;,&])total\s*=\s*(\d+(?:\.\d+)?)(?:[|;,&]|$)/); return m ? Number(m[1]) : NaNv;
 }
-/* Design: lines only. The main line is the one the feed marks favourite (Cloudbet's main line; the worker marks
-   SportyBet's), else the middle line. Open lines first; when a market has none open, its listed lines still count. Every
+/* Design: lines only. The main line is the one the feed marks favourite (the server marks it: the line whose two sides
+   are closest to even), else the middle line. Open lines first; when a market has none open, its listed lines still count. Every
    usable line of the market is the ladder: a whole-number main line looks for its .5 line there. */
 function pickMainLine(markets, mk, eventId, ev) {
   const id = BZ_MARKETS[mk] && BZ_MARKETS[mk].id; if (!id || !eventId) return null;

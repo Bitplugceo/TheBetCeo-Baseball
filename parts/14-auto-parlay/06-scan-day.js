@@ -31,9 +31,10 @@ function prefetchAutoMarketsAhead(dk, current) {
 async function autoTotalMarketStatus(f, fresh) {
   var key = autoMarketCacheKey(f), cached = AP_MARKET_CACHE[key], _order = (window.__bzMarketOrder = (Number(window.__bzMarketOrder) || 0) + 1);
   var listed = f && Array.isArray(f.markets) && f.markets.length ? bzVerifiedEventFromFixtureSnapshot(f) : null;
-  if (!listed && !fresh && cached && Date.now() - cached.at >= 0 && Date.now() - cached.at < AP_MARKET_TTL) return cached.value;
-  var checked = listed || (!fresh && f && f.verifiedEvent && f.verifiedEvent.ev ? f.verifiedEvent : null);
-  if (!checked) checked = await bzFetchVerifiedPrematchEvent(f, !!fresh);
+  if (!bzListYoung(listed) && !fresh && cached && Date.now() - cached.at >= 0 && Date.now() - cached.at < AP_MARKET_TTL) return cached.value;
+  /* lines of the list that were read more than ten minutes ago count only when nobody answers now */
+  var kept = listed || (f && f.verifiedEvent && f.verifiedEvent.ev ? f.verifiedEvent : null), checked = !fresh && bzListYoung(kept) ? kept : await bzFetchVerifiedPrematchEvent(f, !!fresh);
+  if (kept && kept !== checked && !(checked && (checked.rejected || checked.ev && Array.isArray(checked.ev.markets) && checked.ev.markets.length))) checked = kept;
   if (!checked || !checked.ev) {
     var fail = { eligible: false, availableMarkets: bzAvail(null), error: String(checked && checked.err || "SportyBet market verification failed"), transient: !!(checked && checked.transient), stage: "sportybet-preflight" };
     if (!fail.transient && !(AP_MARKET_CACHE[key] && Number(AP_MARKET_CACHE[key].order) > _order)) { AP_MARKET_CACHE[key] = { at: Date.now(), value: fail, order: _order }; pruneAutoMarketCache(); }

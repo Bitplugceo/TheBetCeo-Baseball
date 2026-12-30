@@ -47,19 +47,16 @@ jobs:
       - name: A server without a PIN stays shut
         if: ${{ !cancelled() }}
         run: node tests/no-pin-shut.test.mjs
-      - name: Cloudbet backup (BZ-CB-FALLBACK-V1)
-        if: ${{ !cancelled() }}
-        run: node tests/cb-fallback.test.mjs
       - name: The locked parts that read lines, lists and statistics
         if: ${{ !cancelled() }}
         run: node tests/locked-lines.test.mjs
       - name: Every question has a time limit
         if: ${{ !cancelled() }}
         run: node tests/time-limits.test.mjs
-      - name: Line history (both bookmakers, final scores, clock)
+      - name: Line history (the three bookmakers, final scores, clock)
         if: ${{ !cancelled() }}
         run: node tests/lines.test.mjs
-      - name: The extra bookmakers (Bangbet, Superbet)
+      - name: The readers of Bangbet and Superbet
         if: ${{ !cancelled() }}
         run: node tests/books.test.mjs
       - name: The shadow price of a saved prediction
@@ -151,6 +148,9 @@ jobs:
           node tests/book-page.test.mjs || bad="$bad book-page.test.mjs"
           node tests/app-light-open.test.mjs || bad="$bad app-light-open.test.mjs"
           node tests/list-fixes.test.mjs || bad="$bad list-fixes.test.mjs"
+          node tests/three-books.test.mjs || bad="$bad three-books.test.mjs"
+          node tests/only-three-books.test.mjs || bad="$bad only-three-books.test.mjs"
+          node tests/lines-check.test.mjs || bad="$bad lines-check.test.mjs"
           node tests/round2.test.mjs || bad="$bad round2.test.mjs"
           node tests/order2.test.mjs || bad="$bad order2.test.mjs"
           node tests/ratings-page.test.mjs || bad="$bad ratings-page.test.mjs"

@@ -4,7 +4,8 @@
 import { sbJson, gateStatus, gateMode, GAP_MS } from "./gate.js";
 import { getJson, putJson, hasStore, PREFIX } from "./store.js";
 import { cleanSelections, bookSelections, bookingLookup } from "./book.js";
-import { cbStep, cbKeyed, snapshotAgeMs, withSupplement, SB_FRESH_MS, SUP_KEY } from "./cb-fallback.js";
+import { bookEvents, bookEvent } from "./book-list.js";
+import { booksHealth, booksMeta } from "./books.js";
 import { BZ_LEAGUES, LEAGUE_BY_KEY, loadFinals, loadSched, matchGame, lastGames, leagueNumbers, headToHead, espnState, validFinal } from "./espn.js";
 
 export const LEGACY_BUILD = "bz-routes-1.0.0";
@@ -114,14 +115,15 @@ export function tagEspn(events, games) {
 const listText = (L, events, at, tid) => JSON.stringify({ id: tid || "", key: L.key, name: L.name.split(" - ").slice(1).join(" - "), categoryName: L.name.split(" - ")[0], at, events });
 export async function writeLists(env, snap) {
   const now = Date.now(), by = snapshotByLeague(snap, now), res = {};
-  const sup = cbKeyed(env) ? (await getJson(env, SUP_KEY, null)).value : null;
+  /* the games and lines of the three bookmakers, joined (book-list.js) */
+  const joined = await bookEvents(env.BZ_BUCKET, Object.values(by).flat(), leagueOfName, now);
   for (const L of BZ_LEAGUES) {
     const games = (await loadSched(env, L.key)).concat(await loadFinals(env, L.key));
-    const evs = withSupplement(by[L.key], sup, L.key, now);
+    const evs = joined[L.key] || [];
     const tagged = tagEspn(evs, games);
     const tid = Object.entries((snap && snap.tids) || {}).filter(([k]) => k.startsWith(L.key + "|")).map(([, v]) => v)[0] || "";
-    await putText(env, K.list(L.key), listText(L, tagged.events, Math.max(Number(snap && snap.at) || 0, Number(sup && sup.at) || 0) || null, tid));
-    res[L.key] = { events: tagged.events.length, cloudbet: tagged.events.filter((e) => e.src === "cloudbet").length, espnMatched: tagged.matched, unmatched: tagged.unmatched };
+    await putText(env, K.list(L.key), listText(L, tagged.events, Math.max(Number(snap && snap.at) || 0, ...evs.map((e) => Number(e.checkedAt) || 0)) || null, tid));
+    res[L.key] = { events: tagged.events.length, withLines: tagged.events.filter((e) => e.markets.length).length, espnMatched: tagged.matched, unmatched: tagged.unmatched };
   }
   return res;
 }
@@ -161,22 +163,15 @@ export async function legacyCron(env, when, espnStep, onPage) {
   if (!hasStore(env)) return { skipped: "no_r2_binding" };
   const now = when || Date.now(), out = {};
   if (espnStep) { try { out.espn = await espnStep(env, now); } catch (e) { out.espn = { error: String(e && e.message || e) }; } }
-  try {
-    const s0 = (await getJson(env, K.snap, null)).value, snap0 = s0 && s0.v === 2 ? s0 : null;
-    out.cloudbet = await cbStep(env, now, snap0, leagueOfName);
-    if (out.cloudbet.changed) { delete out.cloudbet.changed; out.lists = await writeLists(env, snap0); }
-  } catch (e) { out.cloudbet = { error: String(e && e.message || e) }; }
+  /* the lists are written in every run: Bangbet's and Superbet's lines are newer than SportyBet's page */
+  try { const s0 = (await getJson(env, K.snap, null)).value; out.lists = await writeLists(env, s0 && s0.v === 2 ? s0 : null); } catch (e) { out.lists = { error: String(e && e.message || e) }; }
   const g = await gateStatus(env);
   if (now < (g.pausedUntil || 0)) return Object.assign(out, { skipped: "gate_paused", until: g.pausedUntil });
   if ((g.nextAt || 0) - now > 55e3) return Object.assign(out, { skipped: "gate_busy", nextAt: g.nextAt });
   const state = Object.assign(freshState(), (await getJson(env, K.state, null)).value || {});
   if (state.v !== 2) Object.assign(state, freshState());
   const job = nextJob(state, now, g.gapMs);
-  if (!job) {
-    const snap = (await getJson(env, K.snap, null)).value;
-    if (snap && snap.v === 2) out.lists = await writeLists(env, snap);
-    return Object.assign(out, { job: null });
-  }
+  if (!job) return Object.assign(out, { job: null });
   let res; try { res = await runJob(env, state, job, now, onPage); } catch (e) { res = { ok: false, error: String(e && e.message || e) }; }
   state.jobs = [{ at: now, kind: job.kind, page: job.page || null, res }].concat(state.jobs || []).slice(0, 30);
   await putJson(env, K.state, state);
@@ -205,7 +200,15 @@ async function eventRoute(url, env) {
     const t = await getText(env, K.list(L.key)); if (!t || !t.includes(id)) continue;
     let o = null; try { o = JSON.parse(t); } catch (_e) { continue; }
     const ev = (o.events || []).find((e) => want.has(String(e.eventId)) || String(e.gameId) === id);
-    if (ev) return jres({ ok: true, data: ev, checkedAt: ev.checkedAt || o.at, source: "worker-snapshot" });
+    if (!ev) continue;
+    if (!(Number(ev.estimateStartTime) > Date.now())) return jres({ ok: true, data: ev, checkedAt: ev.checkedAt || o.at, source: "stored-list" });
+    /* a game that is opened is asked for at this moment; when that breaks, the stored lines count */
+    try {
+      const now = Date.now(), snap = (await getJson(env, K.snap, null)).value, own = (snapshotByLeague(snap, now)[ev.lk] || []).find((e) => String(e.eventId) === String(ev.eventId));
+      const got = await bookEvent(env.BZ_BUCKET, ev, own || null, now, url.searchParams.get("fresh") === "1");
+      if (got.markets.length || !(ev.markets || []).length) return jres({ ok: true, data: got, checkedAt: got.checkedAt || now, source: "three-books" });
+    } catch (e) { console.log("lines of one game", String(e && e.message || e)); }
+    return jres({ ok: true, data: ev, checkedAt: ev.checkedAt || o.at, source: "stored-list" });
   }
   return jres({ ok: false, error: "event_not_in_snapshot", message: "This match is not in the worker's fixture list (it may have started, or it appeared after the last refresh)." }, 404);
 }
@@ -248,12 +251,7 @@ async function healthRoute(env, build) {
   }
   return jres({ ok: true, build, routes: LEGACY_BUILD, sport: SPORT, markets: LIST_MARKETS, store: hasStore(env), gate: Object.assign({ mode: gateMode(env), baseGapMin: GAP_MS / 60e3 }, await gateStatus(env)), caps: s.caps,
     snapshot: snap ? { at: snap.at, totalNum: snap.totalNum, nPages: snap.nPages, pagesHeld: Object.keys(snap.pages || {}).length, upcoming: byLg ? Object.fromEntries(BZ_LEAGUES.map((L) => [L.name, byLg[L.key].length])) : null, tournaments: snap.tids, otherTournaments: snap.other, sample: snap.sample || null } : null,
-    espn, cloudbet: await cbHealth(env, snap), jobs: (s.jobs || []).slice(0, 12) });
-}
-async function cbHealth(env, snap) {
-  const now = Date.now(), age = snapshotAgeMs(snap, now), sup = (await getJson(env, SUP_KEY, null)).value;
-  return { keyed: cbKeyed(env), sportyBetFreshMin: SB_FRESH_MS / 60e3, snapshotAgeMin: Number.isFinite(age) ? Math.round(age / 60e3) : null, inUse: cbKeyed(env),
-    supplement: sup ? { at: sup.at, games: sup.n, reads: sup.reads, skipped: sup.skipped, errors: sup.errors, byLeague: BZ_LEAGUES.reduce((o, L) => { o[L.key] = (Array.isArray(sup.events) ? sup.events : []).filter((e) => e && e.lk === L.key).length; return o; }, {}) } : null };
+    espn, books: booksHealth(await booksMeta({ BRAIN_BUCKET: env.BZ_BUCKET }), Date.now()), jobs: (s.jobs || []).slice(0, 12) });
 }
 export async function legacyRoute(request, env, ctx, build) {
   const url = new URL(request.url), p = url.pathname;
