@@ -8,7 +8,7 @@ function candFromPick(p, s, lock) {
   return {
     market: (BZ_MARKETS[mk] || {}).label || mk.toUpperCase(), marketKey: mk, pick: String(p.pick || "").trim(),
     line: total && isFiniteVal(p.line) ? Number(p.line) : null,
-    grade: normGrade(p.grade), win: pickProbability, edge: isFiniteVal(p.edge) ? Number(p.edge) : null, lock: !!lock, reach: engineRule.hard() ? p.reach || null : undefined, dq: DataQuality.pack(p),
+    grade: normGrade(p.grade), win: pickProbability, paid: PriceRule.price(p.paid) || undefined, edge: isFiniteVal(p.edge) ? Number(p.edge) : null, lock: !!lock, reach: engineRule.hard() ? p.reach || null : undefined, dq: DataQuality.pack(p),
     side: String(p.side || ""),
     projection: isFiniteVal(p.proj) ? Number(p.proj) : null, reason: String(p.reason || ""),
     noHistory: p.noHistory === true, book: bk, lineNote: String(p.lineNote || ""), lineNoteLong: String(p.lineNoteLong || ""),

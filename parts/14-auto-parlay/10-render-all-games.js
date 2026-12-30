@@ -67,7 +67,9 @@ function renderAllGames(dk, c) {
     });
 
      
-    ctx.tableSel = groups.map(function (gr) {
+    /* LOCKED NOTE #43: chosen by the owner, see LOCKED-NOTES.md. */
+    groups = SlipMix.table(groups, S.cfg.legs, S.cfg.ev, ctx.sortTime === true || S.cfg.rankBy === "TIME"); var evOut = groups.filter(function (gr) { return gr.off; }).length;
+    ctx.tableSel = groups.filter(function (gr) { return !gr.off; }).map(function (gr) {
       var lockPick = gr.main;
     var lockP = fin(lockPick.pAdj) ? Number(lockPick.pAdj) : (fin(lockPick.win) ? Number(lockPick.win) : 0);
     var cal = { p: lockP, raw: fin(lockPick.win) ? Number(lockPick.win) : 0,
@@ -112,7 +114,7 @@ function renderAllGames(dk, c) {
     var marketRows = availableMarketRows();
 
     /* the lock of the game; when a setting hides that pick, the pick that is shown first carries it */
-    function isLocked(b, g) { var gr = groups.filter(function (x) { return x.g === g; })[0]; return !!gr && b === gr.main && (!!b.lock || [].concat(g.alts || [], g.best || []).some(function (x) { return x && !!(x.lock || x.c && x.c.lock); })); } /* a game without a lock shows none */
+    function isLocked(b, g) { var gr = groups.filter(function (x) { return x.g === g; })[0]; if (!gr) return false; var real = gr.picks.filter(function (x) { return x.lock; })[0]; return real ? b === real : b === gr.main && [].concat(g.alts || [], g.best || []).some(function (x) { return x && !!(x.lock || x.c && x.c.lock); }); } /* a game without a lock shows none */
     function row(it, g, isBackup, rank, pickCount) {
       var b = it;
       var match = MatchOpen.link({ league: g.league, id: g.value, home: g.home, away: g.away, start: startMs(g) });
@@ -131,7 +133,7 @@ function renderAllGames(dk, c) {
 
     var rows = [], rowRank = 0;
     groups.forEach(function (gr) {
-      gr.picks.forEach(function (pick) {
+      [gr.main].concat(gr.backups).forEach(function (pick) { /* the pick that goes on the slip first */
         rowRank++;
         rows.push(row(pick, gr.g, false, rowRank, 1));
       });
@@ -145,7 +147,7 @@ function renderAllGames(dk, c) {
       return;
     }
 
-    var countHead = '<div class="apSectionTitle">' + "Qualifying plays · " + ctx.tableSel.length + " · Selected legs · " + slipSel().length + " (" + (ctx.sortTime === true || S.cfg.rankBy === "TIME" ? "TIME" : "WIN") + ")" + '</div>';
+    var countHead = '<div class="apSectionTitle">' + "Qualifying plays · " + ctx.tableSel.length + " · Selected legs · " + slipSel().length + " (" + (ctx.sortTime === true || S.cfg.rankBy === "TIME" ? "TIME" : "WIN") + SlipMix.said(evOut, S.cfg.ev) + ")" + '</div>';
     wrap.innerHTML = countHead + '<div class="apTblWrap"><table id="apAllTbl"' + (ctx.fullView === true ? ' class="apFull"' : '') + '><thead><tr>'
       + '<th>Time</th><th>League</th><th>Match</th><th>Market</th><th>Line</th><th>Pick</th><th>Grade</th><th>Win%</th>'
       + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';

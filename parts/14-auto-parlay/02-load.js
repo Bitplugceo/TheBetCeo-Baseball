@@ -29,7 +29,7 @@ function startMs(g) {
 function hasStarted(g) { var t = startMs(g); return isFinite(t) && t <= Date.now(); }
 function fmtTime(g) { var t = startMs(g); return isFinite(t) ? fmtT(t) : "NaN"; }
 /* LOCKED NOTE #23: chosen by the owner, see LOCKED-NOTES.md. */
-function freshCfg() { return { legs: 8, day: 0, allMode: true, leagues: [], minGrade: "C", rankBy: "WIN" }; }
+function freshCfg() { return { legs: 8, day: 0, allMode: true, leagues: [], minGrade: "C", rankBy: "WIN", ev: "OFF" }; }
 function load(srcObj) {
     var s = null;
     if (srcObj && typeof srcObj === "object") s = srcObj;
@@ -46,6 +46,8 @@ function load(srcObj) {
     if (s.formula === undefined && s.cfg.minGrade === "B") s.cfg.minGrade = "C";
      
     s.cfg.rankBy = s.cfg.rankBy === "TIME" ? "TIME" : "WIN";
+     
+    s.cfg.ev = SlipMix.level(s.cfg.ev);
     delete s.cfg.skipNegEv; delete s.cfg.onlyPriced; delete s.odds;
     if (!s.games || typeof s.games !== "object" || Array.isArray(s.games)) s.games = {};
     s.run = Object.assign({ active: false, discovered: {}, info: {}, available: {} }, s.run && typeof s.run === "object" ? s.run : {});
