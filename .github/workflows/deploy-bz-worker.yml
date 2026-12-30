@@ -51,6 +51,7 @@ jobs:
           node tests/locked-lines.test.mjs
           node tests/time-limits.test.mjs
           node tests/books.test.mjs
+          node tests/shadow-price.test.mjs
           node tests/lines.test.mjs
           node tests/picks.test.mjs
           node tests/learn.test.mjs

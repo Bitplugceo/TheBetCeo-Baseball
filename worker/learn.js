@@ -3,6 +3,7 @@ import { getJson, putJson, update, list, del } from "./store.js";
 import { verdict, finalsLookup, BZ_MARKETS, MARKET_IDS } from "./settle.js";
 import { evaluateLeagues, LEAGUE_TRUST_RULES } from "./league-trust.js";
 import { configLab, ruleName } from "./config-lab.js";
+import { shadowPrices } from "./books.js";
 
 const DAY = 864e5, dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
 /* Design: 120 settled games per league and market, never pooled across leagues; every setting is tried and the winner
@@ -35,6 +36,8 @@ export function cleanLearnRow(x, now) {
     q: qp, lg: String(x.lg || "").slice(0, 80), lk, espnId, hid,
     mode: /^[a-z0-9-]{1,24}$/.test(String(x.mode || "")) ? String(x.mode) : "", mv: String(x.mv || "").slice(0, 80), src: x.src === "shadow" ? "shadow" : String(x.src || "").slice(0, 12), at, fin: cleanFinal(x.fin) };
 }
+/* our handicap line is the home lead that is needed, the bookmaker's is what home gets: the sign turns */
+export const shadowAsk = (r) => ({ id: r.id, at: r.at, market: MARKET_IDS[r.mk], line: r.mk === "hcp" ? 0 - r.fin.line : r.fin.line, side: r.fin.side === "OVER" ? 0 : 1, put: (v) => { r.fin.shadowPrice = v; } });
 export async function learnPost(request, env, now) {
   now = now || Date.now();
   let body = null; try { body = await request.json(); } catch (_e) {}
@@ -44,12 +47,15 @@ export async function learnPost(request, env, now) {
   raw.forEach((x) => { const r = cleanLearnRow(x, now); if (!r) { bad++; return; } const d = dayOf(r.t); if (!byDay.has(d)) byDay.set(d, []); byDay.get(d).push(r); });
   /* a good row of a game more than eight days away is not lost: the page keeps it and sends it again */
   const later = raw.filter((x) => x && Number(x.t) > now + 8 * DAY && cleanLearnRow(x, Number(x.t) - DAY)).map((x) => x.id + "|" + x.mk);
+  /* a prediction without a price of its own gets the price of another bookmaker at the same line, for the shadow measurement only (worker/books.js) */
+  await shadowPrices(env.BZ_BUCKET, [...byDay.values()].flat().filter((r) => r.fin && r.fin.side && !(r.fin.paid > 1)).map((r) => shadowAsk(r)), now);
   let added = 0, updated = 0;
   for (const [d, rows] of byDay) {
     await update(env, key(d), { rows: {} }, (doc) => {
       doc.rows = doc.rows || {}; let n = 0;
       rows.forEach((r) => {
         const k = r.id + "|" + r.mk, ex = doc.rows[k];
+        if (ex && ex.at === r.at && ex.fin && ex.fin.shadowPrice && r.fin) r.fin.shadowPrice = ex.fin.shadowPrice; /* the same prediction sent twice: its first look stays */
         if (!ex) { doc.rows[k] = Object.assign({ status: "pending", actual: null, settled: 0 }, r); added++; n++; }
         else if (ex.status === "pending" && r.at >= ex.at && r.at <= r.t) { doc.rows[k] = Object.assign({ status: "pending", actual: null, settled: 0 }, r); updated++; n++; }
       });
@@ -62,7 +68,7 @@ export async function learnPost(request, env, now) {
 export async function savedPredictions(env, now) {
   now = now || Date.now();
   const docs = await Promise.all([0, 1, 2, 3].map((i) => getJson(env, key(dayOf(now + i * DAY)), null))), rows = [];
-  docs.forEach((d) => Object.values(d.value && d.value.rows || {}).forEach((r) => { if (r.fin && Number(r.t) > now) rows.push({ id: r.id, mk: r.mk, t: r.t, line: r.line, q: r.q, edge: r.edge, need: r.need, thr: r.thr, proj: r.proj, mode: r.mode, mv: r.mv, lk: r.lk, src: r.src, at: r.at, fin: r.fin }); }));
+  docs.forEach((d) => Object.values(d.value && d.value.rows || {}).forEach((r) => { if (r.fin && Number(r.t) > now) rows.push({ id: r.id, mk: r.mk, t: r.t, line: r.line, q: r.q, edge: r.edge, need: r.need, thr: r.thr, proj: r.proj, mode: r.mode, mv: r.mv, lk: r.lk, src: r.src, at: r.at, fin: Object.assign({}, r.fin, { shadowPrice: undefined }) }); }));
   return { ok: true, at: now, n: rows.length, rows };
 }
 

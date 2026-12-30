@@ -193,7 +193,7 @@ The big files `index.html` are joined from the parts by `node tools/build.mjs`; 
 |---|---|---|---|---|---|
 | 97 | `worker/book.js` | 57 | cleanSelections, bookReason, bookSelections, bookingLookup, MAX_BOOK_SELECTIONS, gateRefusal | 105, 108 | open |
 | 98 | `worker/books-sport.js` | 8 | OU, PREFIX, MARKETS, FULL, SUPER | 99 | open |
-| 99 | `worker/books.js` | 146 | keep, bangbetPrices, bangbetGames, superbetPrices, superbetGames, ask, nextGames, round and 17 more | 98, 100, 129 | open |
+| 99 | `worker/books.js` | 177 | keep, bangbetPrices, bangbetGames, superbetPrices, superbetGames, ask, nextGames, round and 22 more | 98, 100, 107, 129, 135 | open |
 | 100 | `worker/bz-worker.js` | 115 | ownPagesOnly, ratingsRoute, appMirrorRoute, BZ_LOCK, BZ_PUSH_CFG, BUILD, CORS, json and 4 more | 99, 101, 103, 104, 107, 108, 110, 111, 112, 113 | open |
 | 101 | `worker/cb-fallback.js` 🔒 | 264 | snapshotAgeMs, cbNames, srNames, nameSim, teamSim, srCompactDay, srPair, sbMarketsFromCloudbet and 21 more | 100, 104, 108, 115, 130 | open |
 | 102 | `worker/config-lab.js` | 14 | configLab, LAB, range, ruleName | 107 | open |
@@ -201,7 +201,7 @@ The big files `index.html` are joined from the parts by `node tools/build.mjs`; 
 | 104 | `worker/espn.js` 🔒 | 226 | normTeam, teamNames, rowsOf, validFinal, espnJson, fetchDay, fetchWeek, mergeRows and 36 more | 100, 101, 108, 113, 114, 115, 138 | open |
 | 105 | `worker/gate.js` 🔒 | 180 | ownerOf, turnHolder, limitedAnswer, cleanState, gateMode, sbGate, gateStatus, _resetLocalGate and 20 more | 97, 108 | open |
 | 106 | `worker/league-trust.js` | 73 | wilson, tally, leagueStats, evaluateLeagues, leaguePaused, LEAGUE_TRUST_RULES, R, r3 | 107 | open |
-| 107 | `worker/learn.js` | 216 | cleanDq, cleanFinal, cleanLearnRow, learnPost, savedPredictions, playedLine, settleLearn, winScore and 21 more | 100, 102, 106, 111, 114, 115 | open |
+| 107 | `worker/learn.js` | 222 | cleanDq, cleanFinal, cleanLearnRow, learnPost, savedPredictions, playedLine, settleLearn, winScore and 22 more | 99, 100, 102, 106, 111, 114, 115 | open |
 | 108 | `worker/legacy.js` 🔒 | 278 | leagueOfName, leagueOf, linesOnly, compactUpcoming, getText, putText, pageSizeFor, learnPageSize and 36 more | 97, 100, 101, 104, 105, 115 | open |
 | 109 | `worker/lines-sport.js` | 21 | PREFIX, MAIN, READS, BLOCKED, SPORTY, CLOUD, SIDED, ENDED | 110, 128, 129, 135 | open |
 | 110 | `worker/lines.js` | 67 | linesPath, linesNext, cloudbet, linesPage, linesTick, linesRound, HOUR, piece and 1 more | 100, 109 | open |
@@ -239,7 +239,7 @@ The big files `index.html` are joined from the parts by `node tools/build.mjs`; 
 | 132 | `tools/locked-notes.mjs` | 62 | check, markdown, ROOT, at, load, bare, bareOf |  | open |
 | 133 | `tools/mlb-games.mjs` | 42 | ask, book, rowOf, season, BASE, sleep, outsOf | 138, 142, 143 | open |
 | 134 | `tools/money-core.mjs` | 44 | priceAt, moneyOf, priceRule, readDays, MONEY_DAYS, dayOf, paidFor, chanceOf and 2 more | 135 | open |
-| 135 | `tools/own-job.mjs` | 24 | betsOf, run, LEARN | 80, 109, 114, 127, 134, 136, 143, 149 | open |
+| 135 | `tools/own-job.mjs` | 24 | betsOf, run, LEARN | 80, 99, 109, 114, 127, 134, 136, 143, 149 | open |
 | 136 | `tools/r2-store.mjs` | 26 | openStore | 120, 121, 129, 135, 138, 139, 141, 146 | open |
 | 137 | `tools/ratings-core.mjs` | 84 | follow, learn, rows, walk, fit, solve, rate, DAY and 8 more | 80, 119, 120, 138, 145 | open |
 | 138 | `tools/ratings-job.mjs` | 54 | openOf, lastGames, comingOf, lineupsOf, coming, rateNext, runRatings, beside and 3 more | 80, 104, 119, 133, 136, 137, 143, 149, 151 | open |
@@ -261,11 +261,11 @@ The big files `index.html` are joined from the parts by `node tools/build.mjs`; 
 | 149 | `.github/workflows/backtest.yml` | 67 |  | 120, 122, 123, 129, 135, 138, 139, 141, 145 | open |
 | 150 | `.github/workflows/brain.yml` | 34 |  | 121, 122 | open |
 | 151 | `.github/workflows/clock.yml` | 97 |  | 121, 122, 124, 129, 138, 142 | open |
-| 152 | `.github/workflows/deploy-bz-worker.yml` | 160 |  | 122 | open |
+| 152 | `.github/workflows/deploy-bz-worker.yml` | 161 |  | 122 | open |
 | 153 | `.github/workflows/locked-inputs.yml` | 19 |  | 122 | open |
 | 154 | `.github/workflows/shadow-run.yml` | 113 |  | 122, 124, 126, 142, 147, 148 | open |
 | 155 | `.github/workflows/sport-check.yml` | 33 |  |  | open |
-| 156 | `.github/workflows/tests.yml` | 170 |  | 122 | open |
+| 156 | `.github/workflows/tests.yml` | 173 |  | 122 | open |
 
 ## The paths between the files
 
