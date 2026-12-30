@@ -67,6 +67,7 @@ jobs:
           node tests/settings.test.mjs || bad="$bad settings.test.mjs"
           node tests/reach.test.mjs || bad="$bad reach.test.mjs"
           node tests/owner-rules.test.mjs || bad="$bad owner-rules.test.mjs"
+          node tests/push-all.test.mjs || bad="$bad push-all.test.mjs"
           node tests/honest.test.mjs || bad="$bad honest.test.mjs"
           node tests/room.test.mjs || bad="$bad room.test.mjs"
           node tests/brain-watch.test.mjs || bad="$bad brain-watch.test.mjs"
