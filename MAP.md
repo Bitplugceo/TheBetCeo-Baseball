@@ -208,9 +208,9 @@ The big files `index.html` are joined from the parts by `node tools/build.mjs`; 
 | 111 | `worker/lines.js` | 21 | linesPage, linesBooks, JSON_TYPE, piece, whole, BOOK_SRC | 102, 110 | open |
 | 112 | `worker/picks.js` | 155 | userOf, sbIdOf, cleanPick, movedOf, picksDelete, byHand, picksPost, picksGet and 9 more | 102, 108, 113, 115, 116 | open |
 | 113 | `worker/push.js` | 203 | pushBucket, pushB64u, pushUnb64u, pushCat, pushHmac, pushLoad, pushChange, pushKeysOk and 22 more | 102, 112 | open |
-| 114 | `worker/season.js` | 14 | seasonStep, KEY, LOOK_AWAKE | 102, 105, 116 | open |
+| 114 | `worker/season.js` | 14 | seasonStep, KEY, LOOK_AWAKE | 102, 105, 116, 131 | open |
 | 115 | `worker/settle.js` | 42 | actualOf, scoreOf, verdict, finalsLookup, BZ_MARKETS, MARKET_IDS, SIDES | 105, 108, 112, 137 | open |
-| 116 | `worker/store.js` | 42 | hasStore, getJson, putJson, update, list, del, PREFIX | 102, 105, 108, 109, 112, 114, 132 | open |
+| 116 | `worker/store.js` | 42 | hasStore, getJson, putJson, update, list, del, PREFIX | 102, 105, 108, 109, 112, 114, 131, 132 | open |
 | 117 | `worker/usage.js` | 41 | readUsage, usageRoute, backgroundAllowed, USAGE_CACHE_S, FREE_DAILY, BACKGROUND_CAP | 102 | open |
 
 ## 22. App: service worker and small pages
@@ -235,7 +235,7 @@ The big files `index.html` are joined from the parts by `node tools/build.mjs`; 
 | 128 | `tools/honest-core.mjs` | 61 | honestAt, solve, walk, mean, score, report, table, RULE and 7 more | 137 | open |
 | 129 | `tools/lines-check.mjs` | 39 | unpacked, gameOf, table, run, num, eventsIn | 100, 151 | open |
 | 130 | `tools/lines-core.mjs` | 158 | sportyRow, sportyMarkets, packSporty, packBook, packScores, fairLine, look, turn and 20 more | 101, 110, 131 | open |
-| 131 | `tools/lines-job.mjs` | 52 | trouble, readScores, main, HOUR, scoreDays | 101, 110, 130, 132, 138, 151, 153 | open |
+| 131 | `tools/lines-job.mjs` | 56 | trouble, readScores, main, HOUR, scoreDays, asleep | 101, 110, 114, 116, 130, 132, 138, 151, 153 | open |
 | 132 | `tools/lines-names.mjs` | 7 | sportyHealth | 116, 131 | open |
 | 133 | `tools/lock-inputs.mjs` 🔒 | 30 | read, lockedFiles, unread, check, root, sha, skip |  | open |
 | 134 | `tools/locked-notes.mjs` | 62 | check, markdown, ROOT, at, load, bare, bareOf |  | open |
