@@ -1,7 +1,6 @@
-name: Cloudflare joins the page (once)
+name: Cloudflare joins the page (look only)
 
-# Once, by the owner's yes: the website project of this engine joins the page from its small files when it is published.
-# It reads the project, changes the build command only, and reads it back. Nothing else is touched, no value of a secret is shown.
+# Reads only: which of the six website projects the saved key of this engine reaches. Nothing is changed, no value of a secret and no other project is shown.
 on:
   push:
     branches: [claude/amazing-keller-8ok4uc]
@@ -11,53 +10,23 @@ permissions:
   contents: read
 
 jobs:
-  set:
+  look:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Join the page and the server from their small files
-        run: node tools/build.mjs
-      - name: Set the build command
+      - name: Which website projects this key reaches
         env:
-          PROJECT: thebetceo-baseball
           T1: ${{ secrets.TT_CLOUDFLARE_API_TOKEN }}
           A1: ${{ secrets.TT_CLOUDFLARE_ACCOUNT_ID }}
           T2: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           A2: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          cat > /tmp/set.mjs <<'JS'
-          const E = process.env, WANT = "node tools/build.mjs", ask = async (t, a, m, body) => { const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${a}/pages/projects/${E.PROJECT}`, { method: m, headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" }, body, signal: AbortSignal.timeout(20000) }), j = await r.json().catch(() => ({})); return { s: r.status, p: r.ok && j.result, codes: (j.errors || []).map((e) => e.code).join() }; };
-          const say = (p) => JSON.stringify({ command: p.build_config?.build_command || "", folder: p.build_config?.destination_dir || "", root: p.build_config?.root_dir || "", branch: p.production_branch, git: p.source?.type || "none", previews: p.source?.config?.preview_deployment_setting || "" });
-          for (const [t, a] of [[E.T1, E.A1], [E.T2, E.A2]]) { if (!t || !a) continue; const was = await ask(t, a, "GET"); if (!was.p) { console.log("this key does not reach the project: " + was.s + " " + was.codes); continue; }
-            console.log("before " + say(was.p)); if ((was.p.build_config?.build_command || "") === WANT) { console.log("already set"); process.exit(0); }
-            if (was.p.build_config?.build_command) { console.log("::error::another build command stands there; nothing was changed"); process.exit(1); }
-            const r = await ask(t, a, "PATCH", JSON.stringify({ build_config: { ...was.p.build_config, build_command: WANT } })); if (!r.p) { console.log("the change was refused: " + r.s + " " + r.codes); continue; }
-            const now = await ask(t, a, "GET"); console.log("after " + say(now.p || {})); process.exit(now.p && now.p.build_config?.build_command === WANT ? 0 : 1); }
-          console.log("::error::no saved key may change this project"); process.exit(1);
+          cat > /tmp/look.mjs <<'JS'
+          const E = process.env, names = ["basketball", "ice-hockey", "american-football", "tennis", "baseball", "football"].map((x) => "thebetceo-" + x); let k = 0;
+          for (const [t, a] of [[E.T1, E.A1], [E.T2, E.A2]]) { k++; if (!t || !a) { console.log("key " + k + ": not saved"); continue; }
+            const get = async (u) => { const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${a}/pages/projects${u}`, { headers: { Authorization: "Bearer " + t }, signal: AbortSignal.timeout(20000) }), j = await r.json().catch(() => ({})); return { s: r.status, r: j.result, n: j.result_info?.total_count, codes: (j.errors || []).map((e) => e.code).join() }; };
+            const all = await get("?per_page=10&page=1"), found = (Array.isArray(all.r) ? all.r : []).filter((p) => /thebetceo/i.test((p.source?.config?.repo_name || "") + " " + p.subdomain));
+            console.log("key " + k + ": list " + all.s + " " + all.codes + ", projects " + (all.n ?? "?") + ", of the engines: " + found.map((p) => p.name + " (" + p.subdomain + ", " + (p.source?.config?.repo_name || "no repository") + ", command '" + (p.build_config?.build_command || "") + "')").join("; "));
+            for (const n of names) { const r = await get("/" + n); console.log("key " + k + ": " + n + " " + r.s + " " + r.codes); } }
           JS
-          node /tmp/set.mjs
-      - name: Publish this branch as a test and compare it with the page
-        env:
-          PROJECT: thebetceo-baseball
-          T1: ${{ secrets.TT_CLOUDFLARE_API_TOKEN }}
-          A1: ${{ secrets.TT_CLOUDFLARE_ACCOUNT_ID }}
-          T2: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          A2: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          cat > /tmp/try.mjs <<'JS'
-          import fs from "node:fs"; import { createHash } from "node:crypto";
-          const E = process.env, sha = (b) => createHash("sha256").update(b).digest("hex").slice(0, 16), wait = (ms) => new Promise((r) => setTimeout(r, ms));
-          for (const [t, a] of [[E.T1, E.A1], [E.T2, E.A2]]) { if (!t || !a) continue; const base = `https://api.cloudflare.com/client/v4/accounts/${a}/pages/projects/${E.PROJECT}`, h = { Authorization: "Bearer " + t };
-            const get = async (u) => { const r = await fetch(u, { headers: h, signal: AbortSignal.timeout(20000) }); return r.ok ? (await r.json()).result : null; }; if (!(await get(base))) continue;
-            const f = new FormData(); f.set("branch", E.GITHUB_REF_NAME); const r = await fetch(base + "/deployments", { method: "POST", headers: h, body: f }), j = await r.json().catch(() => ({})); if (!r.ok) { console.log("::error::no test was started: " + r.status + " " + (j.errors || []).map((e) => e.code).join()); process.exit(1); }
-            let d = j.result; for (let i = 0; i < 80 && !["success", "failure", "canceled"].includes(d.latest_stage?.name === "deploy" || d.latest_stage?.status !== "success" ? d.latest_stage?.status : ""); i++) { await wait(10000); d = (await get(base + "/deployments/" + j.result.id)) || d; }
-            console.log("test: " + d.environment + " " + (d.latest_stage?.name || "") + " " + (d.latest_stage?.status || "")); if (d.latest_stage?.status !== "success") process.exit(1);
-            const mine = sha(fs.readFileSync("index.html")); let theirs = ""; for (let i = 0; i < 12 && theirs !== mine; i++) { await wait(5000); try { const p = await fetch(d.url + "/", { signal: AbortSignal.timeout(20000) }); theirs = p.ok ? sha(Buffer.from(await p.arrayBuffer())) : "answer " + p.status; } catch (_e) { theirs = "no answer"; } }
-            console.log("page here " + mine + ", page there " + theirs); process.exit(mine === theirs ? 0 : 1); }
-          console.log("::error::no saved key reaches this project"); process.exit(1);
-          JS
-          node /tmp/try.mjs
+          node /tmp/look.mjs
