@@ -8,7 +8,8 @@
 
      1. Cloudbet's competition baseball-usa-mlb (name from Cloudbet's own documentation, not seen live yet).
         Outrights are left out; each game's markets come from /events/<id>, at most MAX_EVENT_READS reads per pass,
-        each game re-read after EVENT_FRESH_MS.
+        each game re-read after EVENT_FRESH_MS, one that starts within SOON_MS after SOON_FRESH_MS (owner's order
+        of 30 Dec 2026); at most MAX_SOON_READS of a pass go to those extra reads, so the others keep their turn.
      2. Each Cloudbet game is paired with its Sportradar game (Sportradar's Baseball fixture list, sport 3):
         both teams (Cloudbet's short name "KC Chiefs" and the full name in its team key "cd94-kansas-city-chiefs"),
         either order, start within 3 hours, one clear winner or nothing. Sportradar's match id IS SportyBet's event id
@@ -35,8 +36,8 @@ import { getJson, putJson } from "./store.js";
 
 export const CB_BASE = "https://sports-api.cloudbet.com/pub/v2/odds";
 export const CB_COMPS = { mlb: "baseball-usa-mlb" };
-export const SB_FRESH_MS = 90 * 60e3, REBUILD_MS = 10 * 60e3, EVENT_FRESH_MS = 20 * 60e3, HORIZON_MS = 4 * 864e5;
-export const MAX_EVENT_READS = 16, MAX_EVENTS = 120, PAIR_TOL_MS = 3 * 3600e3;
+export const SB_FRESH_MS = 90 * 60e3, REBUILD_MS = 10 * 60e3, EVENT_FRESH_MS = 20 * 60e3, SOON_FRESH_MS = 10 * 60e3, SOON_MS = 3 * 3600e3, HORIZON_MS = 4 * 864e5;
+export const MAX_EVENT_READS = 16, MAX_SOON_READS = 8, MAX_EVENTS = 120, PAIR_TOL_MS = 3 * 3600e3;
 export const SUP_KEY = "sb/cb-supplement.json";
 export const SR_GISMO = "https://stats.fn.sportradar.com/sportradar/en/Etc:UTC/gismo/";
 /* periods: the full game stands as "ft" or with extra innings as "ft|ot"; five: the first five innings, whatever Cloudbet calls that period */
@@ -181,7 +182,7 @@ export async function buildSupplement(prev, deps, now) {
   list.sort((x, y) => (x.t || (x.keep && x.keep.estimateStartTime) || 0) - (y.t || (y.keep && y.keep.estimateStartTime) || 0));
   const srByDate = {};
   const srFor = async (t) => { const out = [], seen = new Set(); for (const d of new Set([day(t - PAIR_TOL_MS), day(t), day(t + PAIR_TOL_MS)])) { if (!srByDate[d]) srByDate[d] = await deps.srDay(d); srByDate[d].forEach((g) => { if (!seen.has(g.id)) { seen.add(g.id); out.push(g); } }); } return out; };
-  const events = []; let reads = 0;
+  const events = []; let reads = 0, extra = 0;
   for (const it of list) {
     if (events.length >= MAX_EVENTS) { skipped.cap++; continue; }
     if (it.keep) { events.push(it.keep); continue; }
@@ -197,7 +198,9 @@ export async function buildSupplement(prev, deps, now) {
     }
     const id = "sr:match:" + pair.id;
     let markets = old && old.markets, readAt = old && old.readAt;
-    if (!old || !within(old.readAt, EVENT_FRESH_MS - 1, now)) {
+    const early = old && within(old.readAt, EVENT_FRESH_MS - 1, now) && t - now < SOON_MS && !within(old.readAt, SOON_FRESH_MS - 1, now) && extra < MAX_SOON_READS;
+    if (early) extra++;
+    if (early || !old || !within(old.readAt, EVENT_FRESH_MS - 1, now)) {
       if (reads < MAX_EVENT_READS) {
         reads++;
         const r = await deps.cbGet("/events/" + encodeURIComponent(e.id));

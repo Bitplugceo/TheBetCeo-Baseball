@@ -36,11 +36,11 @@ The big files `index.html` are joined from the parts by `node tools/build.mjs`; 
 
 | No. | File | Lines | What stands in it | Works with | Audit |
 |---|---|---|---|---|---|
-| 7 | `parts/05-games-and-lines/01-fetch-json.js` 🔒 | 110 | fetchJson, bzUsageFmt, bzUsageBadgeHtml, bzUsageRefresh, bzAddSportyId, bzSportyIdCandidates, bzSportyBookEventRef, bzTimestampMs and 7 more | 1, 9, 10, 13, 15, 26, 31, 44, 57, 58 | open |
+| 7 | `parts/05-games-and-lines/01-fetch-json.js` 🔒 | 110 | fetchJson, bzUsageFmt, bzUsageBadgeHtml, bzUsageRefresh, bzAddSportyId, bzSportyIdCandidates, bzSportyBookEventRef, bzTimestampMs and 7 more | 1, 9, 10, 13, 26, 31, 40, 44, 57, 58 | open |
 | 8 | `parts/05-games-and-lines/02-same-team-names.js` 🔒 | 36 | bzTokenEditDistanceOne, bzVerifiedSamePlayer | 20, 44 | open |
 | 9 | `parts/05-games-and-lines/03-fetch-verified-prematch-event.js` 🔒 | 180 | bzSportyParticipants, bzSportyParticipantIds, bzFetchVerifiedPrematchEvent, bzFixtureFromEvent, bzSportyListRows, bzVerifiedEventFromRawListMarkets, bzVerifiedEventFromFixtureSnapshot, bzLineBookable and 2 more | 7, 10, 11, 12, 13, 20, 43, 44, 45, 47 | open |
 | 10 | `parts/05-games-and-lines/04-load-fixtures.js` 🔒 | 93 | bzFreshRestore, clearInputs, onLeagueChange, watDayBounds, loadFixtures, onFixtureSelect, BZ_LINE_IDS, BZ_H2H_IDS and 3 more | 3, 6, 7, 9, 12, 16, 20, 57, 87, 95 | open |
-| 11 | `parts/05-games-and-lines/05-pick-main-line.js` 🔒 | 74 | bzOutcomeActive, bzIsQuarterLine, bzOutcomeSide, bzSpecLine, pickMainLine, bzLinesFromMarkets, bzFairSig, bzLineBoxValue and 4 more | 9, 10, 12, 17, 20, 21, 24, 34, 43, 57 | open |
+| 11 | `parts/05-games-and-lines/05-pick-main-line.js` 🔒 | 74 | bzOutcomeActive, bzIsQuarterLine, bzOutcomeSide, bzSpecLine, pickMainLine, bzLinesFromMarkets, bzFairSig, bzLineBoxValue and 4 more | 9, 10, 12, 17, 20, 21, 24, 34, 40, 57 | open |
 | 12 | `parts/05-games-and-lines/06-fetch-lines.js` 🔒 | 26 | fetchLines | 3, 9, 10, 11, 17, 20, 57, 85 | open |
 
 ## 06. Last matches (form) and head to head
@@ -104,7 +104,7 @@ The big files `index.html` are joined from the parts by `node tools/build.mjs`; 
 |---|---|---|---|---|---|
 | 38 | `parts/14-auto-parlay/01-page-ap-modal.html` | 134 | #apModal, #apHead, #apClose, #apToolbar, #apLegsMinus, #apLegs, #apLegsPlus, #apDayWrap and 51 more | 40 | open |
 | 39 | `parts/14-auto-parlay/02-load.js` | 153 | $, sleep, esc, fin, clampInt, withTimeout, dayKeyOf, keyToOffset and 24 more | 40, 41, 42, 43, 45, 46, 48, 51, 52, 57 | open |
-| 40 | `parts/14-auto-parlay/03-draw-leagues-all.js` | 157 | candFromPick, bestOfGame, dirOfCand, leagueTier, candKey, pickLabel, marketLabel, fmtPct and 15 more | 39, 41, 42, 43, 47, 48, 51, 52, 55, 57 | open |
+| 40 | `parts/14-auto-parlay/03-draw-leagues-all.js` | 172 | candFromPick, bestOfGame, dirOfCand, leagueTier, candKey, pickLabel, marketLabel, fmtPct and 16 more | 39, 41, 42, 43, 47, 48, 51, 52, 55, 57 | open |
 | 41 | `parts/14-auto-parlay/04-discover.js` | 135 | discover, bzDiagnostic, setErr, bzBookAt, bzPublishLegs, bzSavedAtOf, bzTrackedResult, bzLinesOfState and 3 more | 34, 39, 40, 42, 44, 46, 51, 52, 57, 85 | open |
 | 42 | `parts/14-auto-parlay/05-predict-one-now.js` 🔒 | 152 | predictOneNow, fillReady, fillSoon, normGrade, candidateKey, edgePct, h2hPass, bzSelectLock and 11 more | 21, 22, 24, 39, 40, 41, 43, 45, 52, 57 | open |
 | 43 | `parts/14-auto-parlay/06-scan-day.js` | 181 | startAutoMarketPreflight, takeAutoMarketPreflight, prefetchAutoMarketsAhead, autoTotalMarketStatus, filterTotalMarketFixtures, lane, scanDay, marketLane and 3 more | 7, 9, 11, 39, 40, 41, 42, 44, 45, 57 | open |
@@ -115,7 +115,7 @@ The big files `index.html` are joined from the parts by `node tools/build.mjs`; 
 | 48 | `parts/14-auto-parlay/11-render-book.js` | 146 | slipSnapshotKey, slipSel, renderBook, bzParlayGroupCounts, slipStats, parlayText, bookBaseUrl, legName and 13 more | 39, 40, 45, 47, 49, 50, 51, 52, 91, 94 | open |
 | 49 | `parts/14-auto-parlay/12-book-slip-now.js` | 136 | postBook, sortByKickoff, splitIsCorrect, legLine, bindCopyBox, bookSlip, bookSlipNow, bkLoad and 11 more | 39, 40, 42, 47, 48, 50, 51, 52, 85, 94 | open |
 | 50 | `parts/14-auto-parlay/13-run-split.js` | 114 | rndLoad, rndSave, rndReset, multiKey, multiN, askGone, setMultiN, updateMultiHint and 11 more | 39, 40, 47, 48, 49, 51, 85, 94, 95 | open |
-| 51 | `parts/14-auto-parlay/14-run-random.js` | 150 | runRandom, bindMulti, copyText, fallback, availableMap, openLeagues, closeLeagues, drawLeagues and 10 more | 7, 9, 39, 40, 41, 46, 48, 49, 50, 52 | open |
+| 51 | `parts/14-auto-parlay/14-run-random.js` | 152 | runRandom, bindMulti, copyText, fallback, availableMap, openLeagues, closeLeagues, drawLeagues and 10 more | 7, 9, 39, 40, 41, 46, 48, 49, 50, 52 | open |
 | 52 | `parts/14-auto-parlay/15-bind.js` | 179 | apNotifyDone, openPanel, closePanel, clearAll, forgetAll, bind, setLegs, setDay and 8 more | 10, 20, 39, 40, 41, 42, 45, 46, 48, 51 | open |
 | 53 | `parts/14-auto-parlay/16-lock-rank.js` | 146 | gradeRank, outcome, prob, newStats, slot, addRow, buildStats, score and 8 more | 22, 34, 41, 44, 45, 80, 83, 84, 87, 90 | open |
 
@@ -192,7 +192,7 @@ The big files `index.html` are joined from the parts by `node tools/build.mjs`; 
 |---|---|---|---|---|---|
 | 96 | `worker/book.js` | 57 | cleanSelections, bookReason, bookSelections, bookingLookup, MAX_BOOK_SELECTIONS, gateRefusal | 102, 105 | open |
 | 97 | `worker/bz-worker.js` | 110 | ownPagesOnly, ratingsRoute, appMirrorRoute, BZ_LOCK, BZ_PUSH_CFG, BUILD, CORS, json and 4 more | 98, 100, 101, 104, 105, 107, 108, 109, 110, 112 | open |
-| 98 | `worker/cb-fallback.js` 🔒 | 261 | snapshotAgeMs, cbNames, srNames, nameSim, teamSim, srCompactDay, srPair, sbMarketsFromCloudbet and 21 more | 97, 101, 105, 112, 127 | open |
+| 98 | `worker/cb-fallback.js` 🔒 | 264 | snapshotAgeMs, cbNames, srNames, nameSim, teamSim, srCompactDay, srPair, sbMarketsFromCloudbet and 21 more | 97, 101, 105, 112, 127 | open |
 | 99 | `worker/config-lab.js` | 14 | configLab, LAB, range, ruleName | 104 | open |
 | 100 | `worker/engine-lock.js` | 108 | sha256Hex, hmacHex, sameHex, shortText, callerOf, soundCount, createEngineLock, key and 7 more | 97 | open |
 | 101 | `worker/espn.js` 🔒 | 226 | normTeam, teamNames, rowsOf, validFinal, espnJson, fetchDay, fetchWeek, mergeRows and 36 more | 97, 98, 105, 110, 111, 112, 135 | open |
@@ -201,7 +201,7 @@ The big files `index.html` are joined from the parts by `node tools/build.mjs`; 
 | 104 | `worker/learn.js` | 216 | cleanDq, cleanFinal, cleanLearnRow, learnPost, savedPredictions, playedLine, settleLearn, winScore and 21 more | 97, 99, 103, 108, 111, 112 | open |
 | 105 | `worker/legacy.js` 🔒 | 278 | leagueOfName, leagueOf, linesOnly, compactUpcoming, getText, putText, pageSizeFor, learnPageSize and 36 more | 96, 97, 98, 101, 102, 112 | open |
 | 106 | `worker/lines-sport.js` | 21 | PREFIX, MAIN, READS, BLOCKED, SPORTY, CLOUD, SIDED, ENDED | 107, 125, 126, 132 | open |
-| 107 | `worker/lines.js` | 61 | linesPath, linesNext, cloudbet, linesPage, linesTick, HOUR, piece, whole | 97, 106 | open |
+| 107 | `worker/lines.js` | 67 | linesPath, linesNext, cloudbet, linesPage, linesTick, linesRound, HOUR, piece and 1 more | 97, 106 | open |
 | 108 | `worker/picks.js` | 155 | userOf, sbIdOf, cleanPick, movedOf, picksDelete, byHand, picksPost, picksGet and 9 more | 97, 104, 109, 111, 112 | open |
 | 109 | `worker/push.js` | 165 | pushBucket, pushB64u, pushUnb64u, pushCat, pushHmac, pushLoad, pushChange, pushKeysOk and 17 more | 97, 108 | open |
 | 110 | `worker/season.js` | 14 | seasonStep, KEY, LOOK_AWAKE | 97, 101, 112 | open |

@@ -79,10 +79,12 @@ function availableMap(dk) {
     return S.run.available[dk];
   }
 function openLeagues() {
+    ctx.readyCount = null;
     var m = $("apLeagueModal"), q = $("apLeagueSearch");
     ctx.leaguesWere = S.cfg.leagues.slice().sort().join("|"); q.value = "";
     m.classList.add("open"); m.setAttribute("aria-hidden", "false");
     allEnsureList(true);
+    pullSavedPredictions(false).then(function () { ctx.readyCount = null; if (!_allLoading && m.classList.contains("open")) drawLeagues(allSearchText()); }, function () {});
   }
 function closeLeagues() {
      

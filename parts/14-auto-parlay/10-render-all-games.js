@@ -145,7 +145,7 @@ function renderAllGames(dk, c) {
       return;
     }
 
-    var countHead = '<div class="apSectionTitle">Active market rows · ' + (rowRank + marketRows.length) + '</div>';
+    var countHead = '<div class="apSectionTitle">' + "Qualifying plays · " + ctx.tableSel.length + " · Selected legs · " + slipSel().length + " (" + (ctx.sortTime === true || S.cfg.rankBy === "TIME" ? "TIME" : "WIN") + ")" + '</div>';
     wrap.innerHTML = countHead + '<div class="apTblWrap"><table id="apAllTbl"' + (ctx.fullView === true ? ' class="apFull"' : '') + '><thead><tr>'
       + '<th>Time</th><th>League</th><th>Match</th><th>Market</th><th>Line</th><th>Pick</th><th>Grade</th><th>Win%</th>'
       + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';

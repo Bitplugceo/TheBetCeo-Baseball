@@ -36,7 +36,7 @@ function load(srcObj) {
     else { try { s = JSON.parse(localStorage.getItem(LS_KEY) || "null"); } catch (e) { s = null; } }
     if (!s || typeof s !== "object" || s.v !== 1) s = { v: 1 };
     s.cfg = Object.assign(freshCfg(), s.cfg && typeof s.cfg === "object" ? s.cfg : {});
-    s.cfg.legs = clampInt(s.cfg.legs, 1, 40, 8);
+    s.cfg.legs = clampInt(s.cfg.legs, 1, 50, 8);
     s.cfg.day = s.cfg.day === 1 ? 1 : 0;
     if (!Array.isArray(s.cfg.leagues)) s.cfg.leagues = [];
     s.cfg.leagues = s.cfg.leagues.filter(function (v, i, a) { return typeof v === "string" && v && a.indexOf(v) === i; });

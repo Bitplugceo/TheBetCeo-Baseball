@@ -5,7 +5,7 @@
 export const PREFIX = "bz/v1/lines/", CLOUDBET = "baseball", SPORTRADAR = 3;
 const MAIN = ["moneyline", "run_line", "totals", "team_totals", "totals_innings_1_to_5"], MORE = ["handicap_innings_1_to_5"];
 export const READS = {
-  next: [0, 3, 15, 5, MAIN], "next more": [0, 3, 30, 10, MORE], later: [3, 10, 45, 0, MAIN], night: [10, 30, 120, 0, MAIN], days: [30, 102, 180, 0, MAIN], "days more": [3, 102, 240, 0, MORE],
+  next: [0, 3, 5, 1, MAIN], "next more": [0, 3, 15, 5, MORE], later: [3, 10, 15, 0, MAIN], night: [10, 30, 60, 0, MAIN], days: [30, 102, 180, 0, MAIN], "days more": [3, 102, 240, 0, MORE],
 };
 export const BLOCKED = /simulated|\bsrl\b|virtual|esport|cyber/i;
 /* SportyBet's markets that are kept, and Cloudbet's names for them. line: the name of the line in its answer; part: the name of the inning number */

@@ -77,6 +77,21 @@ function allEnsureList(force) {
 function updateLeagueCount() { var l = $("apLeagueList"), el = $("apLeagueCount"); if (!l || !el) return; el.textContent = l.querySelectorAll("input").length + " shown · " + S.cfg.leagues.length + " selected"; }
   /* the letter a league stands under: a letter with an accent goes with its own letter */
   function apLetter(t) { var c = String(t || "").trim().charAt(0).normalize("NFD").charAt(0).toUpperCase(); c = { "Ø": "O", "Ł": "L", "Đ": "D", "Æ": "A", "Þ": "T" }[c] || c; return /^[A-Z]$/.test(c) ? c : "#"; }
+/* Design (owner's order of 30 December 2026, as in basketball): the list says how many games of a league are ready, asked by the same check that fills the table. Counted once in ten seconds, not
+   at every letter typed. */
+function bzReadyCounts(dk) {
+  var key = dk + "|" + engineRule.tag() + "|" + g_bzSavedPullAt, was = ctx.readyCount; if (was && was.key === key && Date.now() - was.at < 10000) return was.n;
+  var n = {};
+  var c = LCACHE[dk]; if (c) Object.keys(c.lists).forEach(function (k) { (c.lists[k] || []).forEach(function (f) {
+    var v = f.verifiedEvent; if (!bzUpcomingFixture(f) || !v || !v.ev) return;
+    try {
+      var L = bzLinesFromMarkets(v.ev.markets || [], v.bookEventId, v.ev), books = {}, ladders = {};
+      BZ_ACTIVE_MARKETS.forEach(function (mk) { var x = L[mk]; books[mk] = x ? { OVER: x.overBook || null, UNDER: x.underBook || null } : null; ladders[mk] = x && x.ladder || null; });
+      if (bzSavedRowsFor(f, L, BZ_LEAGUES[k]) || bzTrackedResult({ value: f.eventId, bookEventId: f.bookEventId, sourceEventId: f.sourceEventId }, { eligible: true, books: books, ladders: ladders })) n[k] = (n[k] || 0) + 1;
+    } catch (_r) {}
+  }); });
+  ctx.readyCount = { key: key, at: Date.now(), n: n }; return n;
+}
 function drawLeaguesAll(q) {
     var list = $("apLeagueList"); if (!list) return;
     var countEl = $("apLeagueCount"), az = $("apLeagueAZ");
@@ -112,7 +127,7 @@ var byName = collator ? collator.compare(a.t, b.t) : (a.t.toLowerCase() < b.t.to
     });
     list.innerHTML = "";
     list.scrollTop = 0;
-    var have = {}, last = null;
+    var have = {}, last = null, ready = bzReadyCounts(dk);
     rows.forEach(function (l) {
 var letter = apLetter(l.t);
       if (letter !== last) {
@@ -123,7 +138,7 @@ var letter = apLetter(l.t);
       var lab = document.createElement("label"), cb = document.createElement("input");
       cb.type = "checkbox"; cb.value = l.v; cb.checked = S.cfg.leagues.indexOf(l.v) >= 0;
       lab.appendChild(cb);
-      lab.appendChild(document.createTextNode(l.t + "  ·  " + n + " game" + (n === 1 ? "" : "s")));
+      lab.appendChild(document.createTextNode(l.t + "  ·  " + n + " game" + (n === 1 ? "" : "s") + (ready[l.v] ? "  ·  ⚡ " + ready[l.v] + " ready" : "")));
       list.appendChild(lab);
     });
     var extra = "";
