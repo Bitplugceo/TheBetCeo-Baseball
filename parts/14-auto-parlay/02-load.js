@@ -29,14 +29,14 @@ function startMs(g) {
 function hasStarted(g) { var t = startMs(g); return isFinite(t) && t <= Date.now(); }
 function fmtTime(g) { var t = startMs(g); return isFinite(t) ? fmtT(t) : "NaN"; }
 /* LOCKED NOTE #23: chosen by the owner, see LOCKED-NOTES.md. */
-function freshCfg() { return { legs: 8, day: 0, allMode: true, leagues: [], minGrade: "C", rankBy: "WIN", ev: "OFF" }; }
+function freshCfg() { return { legs: 8, day: 0, allMode: true, leagues: [], minGrade: "C", rankBy: "WIN" }; }
 function load(srcObj) {
     var s = null;
     if (srcObj && typeof srcObj === "object") s = srcObj;
     else { try { s = JSON.parse(localStorage.getItem(LS_KEY) || "null"); } catch (e) { s = null; } }
     if (!s || typeof s !== "object" || s.v !== 1) s = { v: 1 };
     s.cfg = Object.assign(freshCfg(), s.cfg && typeof s.cfg === "object" ? s.cfg : {});
-    s.cfg.legs = clampInt(s.cfg.legs, 1, 50, 8);
+    s.cfg.legs = clampInt(s.cfg.legs, 1, SlipMix.MAX, SlipMix.MAX);
     s.cfg.day = s.cfg.day === 1 ? 1 : 0;
     if (!Array.isArray(s.cfg.leagues)) s.cfg.leagues = [];
     s.cfg.leagues = s.cfg.leagues.filter(function (v, i, a) { return typeof v === "string" && v && a.indexOf(v) === i; });
@@ -47,7 +47,7 @@ function load(srcObj) {
      
     s.cfg.rankBy = s.cfg.rankBy === "TIME" ? "TIME" : "WIN";
      
-    s.cfg.ev = SlipMix.level(s.cfg.ev);
+    delete s.cfg.ev;
     delete s.cfg.skipNegEv; delete s.cfg.onlyPriced; delete s.odds;
     if (!s.games || typeof s.games !== "object" || Array.isArray(s.games)) s.games = {};
     s.run = Object.assign({ active: false, discovered: {}, info: {}, available: {} }, s.run && typeof s.run === "object" ? s.run : {});

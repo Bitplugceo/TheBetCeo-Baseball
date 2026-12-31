@@ -57,6 +57,12 @@ function setErr(g, msg, diagnostic) {
   g.at = Date.now();
 }
 /* the bookmaker's selection of one line and side in the list of now; null when that line is not listed */
+/* the price that side has now at that line; the engine only knows it */
+function bzPaidAt(ms, mk, line, side) {
+  var bk = ms && ms.books && ms.books[mk], i = side === "OVER" ? 0 : 1; if (!bk) return null;
+  if (Number(ms.marketLines && ms.marketLines[mk]) === Number(line)) return PriceRule.price(bk.paid && bk.paid[i]);
+  var lr = (ms.ladders && ms.ladders[mk] || []).filter(function (y) { return Number(y.line) === Number(line); })[0]; return lr ? PriceRule.price(i ? lr.underPaid : lr.overPaid) : null;
+}
 function bzBookAt(ms, mk, line, side) {
   var bk = ms && ms.books && ms.books[mk]; if (!bk) return null;
   if (Number(ms.marketLines && ms.marketLines[mk]) === Number(line)) return bk[side] || null;
@@ -67,7 +73,7 @@ function bzPublishLegs(r, g, ms, now) {
   if (!r || !Array.isArray(r.legs)) return r;
   var ids = [g.value, g.bookEventId, g.sourceEventId].filter(Boolean), A1 = {}; if (now) r.legs.forEach(function (x) { A1[x.mk || x.marketKey] = bzOnePick.answer(Object.assign({}, x, { marketKey: x.mk || x.marketKey }), Date.now()); });
   g.pub = bzOnePick.stamp(ids); g.svAt = bzSavedAtOf(g);
-  r.legs = bzOnePick.publish(r.legs.map(function (x) { return Object.assign({}, x, { bookOf: function (line, side) { return bzBookAt(ms, x.mk || x.marketKey, line, side); } }); }), ids, now ? function (mk) { return A1[mk]; } : null)
+  r.legs = bzOnePick.publish(r.legs.map(function (x) { return Object.assign({}, x, { bookOf: function (line, side) { return bzBookAt(ms, x.mk || x.marketKey, line, side); }, paidOf: function (line, side) { return bzPaidAt(ms, x.mk || x.marketKey, line, side); } }); }), ids, now ? function (mk) { return A1[mk]; } : null)
     .map(function (x) { delete x.bookOf; if (x.heldPick) x.no = x.reason; return x; });
   if (r.status === "play" || r.status === "noplay") { r.alts = r.legs.filter(isFullPlay); r.status = r.alts.length ? "play" : r.status === "play" ? "noplay" : r.status; if (r.status === "noplay" && !r.reason) r.reason = r.legs.map(function (x) { return x.no || ""; }).filter(Boolean).join(" | ").slice(0, 400); if (r.status === "play") r.nodata = false; }
   return r;
@@ -95,7 +101,7 @@ function bzTrackedResult(g, ms) {
     var book = bzBookAt(ms, mk, Number(t.line), side);
     legs.push({ mk: mk, marketKey: mk, pick: String(t.pick || ""), side: side, line: Number(t.line), proj: t.proj, edge: t.edge,
       pSide: Number(t.prob), pAdj: isFiniteVal(t.probAdj) ? Number(t.probAdj) : Number(t.prob), pPush: Number(t.pPush) || 0,
-      grade: t.grade, noHistory: t.noHistory === true, book: book || null, fromTracked: true, dq: bzDqOf(t),
+      grade: t.grade, noHistory: t.noHistory === true, book: book || null, paid: t.paid, fromTracked: true, dq: bzDqOf(t),
       eventId: t.eventId, bookEventId: t.bookEventId, sourceEventId: t.sourceEventId, homeTeam: t.homeTeam, awayTeam: t.awayTeam, createdAt: t.createdAt, lk: t.lk, resultStatus: "pending", reach: t.reach, openLine: t.openLine, nowOff: t.nowOff, nowLine: t.nowLine, movedAt: t.movedAt });
   }
   var full = legs.filter(isFullPlay); if (!full.length) return null;

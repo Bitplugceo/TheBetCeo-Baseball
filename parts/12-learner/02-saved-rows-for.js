@@ -77,10 +77,11 @@ function bzSavedRowsFor(f, lines, lg) {
     if (Math.abs(Number(x.thr) - Number(effectiveEdge(L, mk))) > 1e-3 || (paused ? z.pick : /^LEAGUE (PAUSED|TRUST NOT LOADED)/.test(String(z.why || "")))) return null;
     const p = { marketKey: mk, mk, name: BZ_MARKETS[mk].label, line: Number(z.line), proj: Number(x.proj), edge: Number(z.edge), needEdge: Number(x.need), side: z.side, pSide: Number(z.p), qSide: Number(x.q), pPush: Number(z.push) || 0, reason: String(z.why || ""), h2hEvidence: z.h2h || null, formEvidence: z.form || null, reach: z.reach || null, dq: z.dq || null, saved: true };
     if (!z.pick) { out.push(Object.assign(p, { pick: "NO PLAY", grade: "NaN" })); continue; }
+    if (!PriceRule.price(z.paid)) return null; /* a pick saved without its price (before the owner's order of 31 December 2026): predicted again */
     const leg = Number(z.line) === Number(q.line) ? q : Number.isInteger(Number(q.line)) && Math.abs(Number(z.line) - Number(q.line)) === 0.5 ? bzHalfLeg(q, Number(z.line), q.ladder) : null;
     /* a saved pick beside a .5 main line was made before the order "no buffer": it is predicted again */
     if (!leg || leg !== q && !(Number.isInteger(Number(q.line)) && Math.abs(Number(leg.line) - Number(q.line)) === 0.5)) return null;
-    out.push(Object.assign(p, { pick: bzPickText(mk, z.side, Number(z.line)), grade: z.grade, book: z.side === "OVER" ? leg.overBook : leg.underBook, pAdj: Number(z.p) },
+    out.push(Object.assign(p, { pick: bzPickText(mk, z.side, Number(z.line)), grade: z.grade, book: z.side === "OVER" ? leg.overBook : leg.underBook, pAdj: Number(z.p), paid: PriceRule.price(z.paid) },
       leg === q ? {} : { midLine: Number(q.line), midPick: bzPickText(mk, z.side, Number(q.line)), midEdge: Number(x.edge), bufferSteps: 0, bufferVersion: "BZ-BUFFER-LINE-V1" }));
   }
   return out.length ? out : null;

@@ -8,9 +8,9 @@ import zlib from "node:zlib"; import path from "path"; import { RATING_ID } from
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) pass++; else { fail++; console.log("  FAIL " + n + (x === undefined ? "" : " — " + JSON.stringify(x).slice(0, 900))); } };
 const DAY = 864e5, DAY_END = Math.ceil((Date.now() + 36e5) / DAY) * DAY - 36e5, KO = Math.min(Date.now() + 2 * 36e5, DAY_END - 5000); /* always today in the page's day (UTC+1), so the league is listed late in the evening too */
-const tot = (id, l, fav) => ({ id: String(id), specifier: "total=" + l, status: 0, favourite: fav, outcomes: [{ id: "12", isActive: 1, desc: "Over " + l }, { id: "13", isActive: 1, desc: "Under " + l }] });
+const tot = (id, l, fav) => ({ id: String(id), specifier: "total=" + l, status: 0, favourite: fav, outcomes: [{ id: "12", isActive: 1, paid: 1.95, desc: "Over " + l }, { id: "13", isActive: 1, paid: 1.95, desc: "Under " + l }] });
 const hcp = (x, fav) => ({ id: "256", specifier: "hcp=" + x, status: 0, favourite: fav, outcomes: [{ id: "1714", isActive: 1, fair: 0.4, desc: "Home (" + x + ")" }, { id: "1715", isActive: 1, fair: 0.6, desc: "Away (" + -x + ")" }] });
-const markets = [tot(258, 7.5, 0), tot(258, 8.5, 1), tot(258, 9.5, 0), tot(276, 4.5, 1), tot(260, 4.5, 1), tot(261, 3.5, 1), hcp(-1.5, 1), { id: "251", specifier: "", status: 0, favourite: 1, outcomes: [{ id: "4", isActive: 1, desc: "Home", fair: 0.6 }, { id: "5", isActive: 1, desc: "Away", fair: 0.4 }] }];
+const markets = [tot(258, 7.5, 0), tot(258, 8.5, 1), tot(258, 9.5, 0), tot(276, 4.5, 1), tot(260, 4.5, 1), tot(261, 3.5, 1), hcp(-1.5, 1), { id: "251", specifier: "", status: 0, favourite: 1, outcomes: [{ id: "4", isActive: 1, paid: 1.95, desc: "Home", fair: 0.6 }, { id: "5", isActive: 1, paid: 1.95, desc: "Away", fair: 0.4 }] }];
 const event = { eventId: "sr:match:900", homeTeamName: "Los Angeles Dodgers", awayTeamName: "San Diego Padres", homeTeamId: "sr:competitor:1", awayTeamId: "sr:competitor:2", estimateStartTime: KO, status: 0, matchStatus: "Not start", markets, lk: "mlb", src: "cloudbet", cbId: "1", checkedAt: Date.now(), espn: { id: "401", home: "12", away: "17" } };
 const games = (pf, pa) => Array.from({ length: 10 }, (_, i) => ({ id: "g" + pf + i, t: Date.now() - (i + 1) * 7 * DAY, home: i % 2 === 0, opp: "9", oppName: "X", pf: pf + (i % 3) - 1, pa: pa + (i % 2), pf1: Math.round(pf / 2), pa1: Math.round(pa / 2) }));
 const F = require("../shared/bz-formula.js"), last = (pf, pa) => Array.from({ length: 10 }, (_, i) => [500 + pf * 20 + i, Math.floor(Date.now() / 1000) - (i + 1) * 7 * 86400, 9, i % 2 === 0 ? 1 : 0, pf + (i % 3) - 1, pa + (i % 2), Math.round(pf / 2), Math.round(pa / 2)]), all = { ft: 1, h1: 1, tth: 1, tta: 1, hcp: 1, ml: 1 };
@@ -85,6 +85,8 @@ ok("other mode: not used", await used("Object.values(g_bzSaved).forEach((x) => {
 ok("other model version: not used", await used("g_bzSaved['sr:match:900|h1'].mv = 'old'") === false);
 ok("minimum edge changed: not used", await used("g_bzSaved['sr:match:900|ft'].thr += 0.5") === false);
 ok("league pause changed: not used", await used("g_bzSaved['sr:match:900|ft'].fin.why = 'LEAGUE PAUSED: x'") === false);
+ok("a pick saved without its price: not used", await used("Object.assign(g_bzSaved['sr:match:900|ft'].fin, { pick: true, grade: 'B', paid: undefined })") === false);
+ok("with its price: used", await used("Object.assign(g_bzSaved['sr:match:900|ft'].fin, { pick: true, grade: 'B', paid: 1.95 })") === true);
 ok("too old: not used", await used("Object.values(g_bzSaved).forEach((x) => { x.at = Date.now() - BZ_SAVED_MAX_AGE_MS - 1; })") === false);
 ok("one listed market without a saved prediction: not used", await used("delete g_bzSaved['sr:match:900|hcp']") === false);
 

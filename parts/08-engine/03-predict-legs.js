@@ -115,7 +115,7 @@ function bzPredictLegs(o) {
       p.book = (p.side === "OVER" ? oo.overBook : oo.underBook) || null;
       p.pAdj = Number(p.pSide);
       p.paid = PriceRule.price(p.side === "OVER" ? oo.overPaid : oo.underPaid);
-      if (!PriceRule.keeps(p.pAdj, p.paid)) { p.pick = "NO PLAY"; p.grade = "NaN"; p.reason = PriceRule.WHY; p.book = null; }
+      const stop = PriceRule.stops(p.pAdj, p.paid); if (stop) { p.pick = "NO PLAY"; p.grade = "NaN"; p.reason = stop; p.book = null; }
     }
     if (o.learn && !o.manual && !q.manual) bzLearnRecord(o.fixture, L, null, mk, main.gated ? Object.assign({}, main.p, { pick: "NO PLAY" }) : main.p, { play: !main.gated && main.p.pick !== "NO PLAY", blocked: !!block, src: o.src || "app", fin: Object.assign(bzFinalOf(p), { w: o.odds && o.odds.ml && isFiniteVal(o.odds.ml.fair) ? Math.round(Number(o.odds.ml.fair) * 1000) / 1000 : null }) });
     rows.push(p);
