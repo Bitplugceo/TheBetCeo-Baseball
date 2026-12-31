@@ -14,7 +14,7 @@ async function bzFetchHistory(lg, homeEspn, awayEspn, asOf) {
 function bzTeamGames(rows, opponents, asOf) {
   const avg = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaNv);
   return GamesUsed.recent(Array.isArray(rows) ? rows : [], asOf).slice(0, BZ_CONFIG.lastN).filter((g) => g && isFiniteVal(g.pf) && isFiniteVal(g.pa)).map((g) => {
-    const opp = ((opponents && opponents[g.opp]) || []).filter((x) => x && String(x.id) !== String(g.id) && isFiniteVal(x.pf) && isFiniteVal(x.pa));
+    const opp = ((opponents && opponents[g.opp]) || []).filter((x) => x && String(x.id) !== String(g.id) && isFiniteVal(x.pf) && isFiniteVal(x.pa)).slice(0, BZ_CONFIG.lastN);
     const enough = opp.length >= BZ_CONFIG.minOppGames, h1 = opp.filter((x) => isFiniteVal(x.pf1) && isFiniteVal(x.pa1));
     return { id: String(g.id), t: Number(g.t), home: g.home === true, ns: !!g.ns, opp: String(g.opp || ""), oppName: String(g.oppName || ""), pf: Number(g.pf), pa: Number(g.pa),
       pf1: isFiniteVal(g.pf1) ? Number(g.pf1) : NaNv, pa1: isFiniteVal(g.pa1) ? Number(g.pa1) : NaNv, ot: Number(g.ot) || 0,

@@ -17,6 +17,13 @@ ok("LOCKED #44 a sixth, older game is never read, however good it was", R.form({
 ok("LOCKED #44 a push and a missing number pull in no older game; four that decide can still pass, three cannot", R.form({ A: [9, 9, 9, 5.5, 1, 9], B: [9, 9, 9, 9, 1] }, 5.5, "OVER").status === "PASS" && R.form({ A: [9, 9, NaN, NaN, 1, 9, 9], B: [9, 9, 9, 9, 1] }, 5.5, "OVER").status === "UNAVAILABLE");
 ok("LOCKED #44 the meetings need 2 of 2, 2 of 3, 3 of 4, 3 of 5 and nothing wider", [2, 3, 4, 5].map((n) => R.need(n)).join() === "2,2,3,3" && R.need(1) !== R.need(1));
 
+/* the opponent averages behind a game read the newest five opponent games only, never a wider list handed in */
+{ const code = fs.readFileSync(new URL("../parts/06-form-and-meetings/01-meeting-row.js", import.meta.url), "utf8");
+  const bzTeamGames = new Function("GamesUsed", "BZ_CONFIG", "isFiniteVal", "NaNv", code + "; return bzTeamGames;")({ recent: (r) => r }, { lastN: 5, minOppGames: 3 }, (v) => Number.isFinite(Number(v)), NaN);
+  const opp = Array.from({ length: 10 }, (_, i) => ({ id: "o" + i, pf: i < 5 ? 10 : 0, pa: i < 5 ? 2 : 8, pf1: i < 5 ? 6 : 0, pa1: i < 5 ? 1 : 5 }));
+  const g = bzTeamGames([{ id: "g1", t: 1, home: true, opp: "9", pf: 5, pa: 3, pf1: 2, pa1: 1 }], { 9: opp }, 2)[0];
+  ok("LOCKED #44 opponent averages are sliced to the last five", g.oppPF === 10 && g.oppPA === 2 && g.oppPF1 === 6 && g.oppPA1 === 1, g); }
+
 /* the worker: history and meetings are capped at five even when a wider window is asked for */
 const E = await import("../worker/espn.js");
 const fin = (id, t, h, a) => ({ id: String(id), t, done: true, void: false, ty: 2, ns: false, h: { id: String(h), n: "H" + h }, a: { id: String(a), n: "A" + a }, hs: 6, as: 4, q: [[1, 0], [1, 1], [1, 1], [1, 1], [1, 0], [0, 0], [0, 0], [0, 0], [1, 1]], hb: 9, ot: 0, qt: [6, 4] });
@@ -32,6 +39,7 @@ ok("LOCKED #44 the ratings file holds five games and five meetings, newest first
 
 /* the settings research rule reads the same five, and its meetings input is the last five only */
 const K = await import("../tools/settings-core.mjs");
+ok("LOCKED #44 the research/backtest settings try last five only, no wider window", JSON.stringify(K.WIN) === "[5]" && K.CFG.length > 0 && K.CFG.every((c) => c[0] === 5) && K.CFG.every((c) => !/last (?:[6-9]|\d\d)/.test(K.cfgText(c))), [K.WIN, K.CFG.slice(0,3)]);
 ok("LOCKED #44 the research rule is the last-5 rule", K.needOf(5) === 3 && K.both60(3, 5, 3)[2] === true && K.both60(2, 5, 5)[2] === false && K.INPUT.includes("meetings, last 5") && !K.INPUT.some((x) => /1\d/.test(x)), K.INPUT);
 
 console.log((fail ? "FAIL" : "PASS") + " last-5 strip: " + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);
