@@ -99,6 +99,7 @@ jobs:
           node tests/phase5-bz-r4.test.mjs || bad="$bad phase5-bz-r4.test.mjs"
           node tests/phase5-bz-r5.test.mjs || bad="$bad phase5-bz-r5.test.mjs"
           node tests/phase5-bz-r6.test.mjs || bad="$bad phase5-bz-r6.test.mjs"
+          node tests/supply-wiring.test.mjs || bad="$bad supply-wiring.test.mjs"
           node tests/phase5-bz-r7.test.mjs || bad="$bad phase5-bz-r7.test.mjs"
           node tests/phase5-bz-r8.test.mjs || bad="$bad phase5-bz-r8.test.mjs"
           node tests/phase5-locked-behaviour.test.mjs || bad="$bad phase5-locked-behaviour.test.mjs"
