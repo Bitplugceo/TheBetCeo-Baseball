@@ -8,4 +8,5 @@ ok("a count that could not be read is NaN, never a nought", ["NaN", null, undefi
 ok("each learner has its own line, an empty one none", L.lines({ live: 0, parts: [["Tuner", "has changed nothing yet"], null, ["x", ""]] }).slice(2).join() === "Tuner: has changed nothing yet"); ok("no text becomes code", !/<i>|<script/.test(L.html({ live: 1, changes: [{ what: "<i>a</i><script>" }] })));
 { const i = page.indexOf('<div class="bbg-h">At a glance'), near = page.slice(Math.max(0, i - 3200), i); ok("it stands on top of the Learning page", i > 0 && page.includes("=== LEARNER-HONEST BEGIN ===") && /LearnerHonest\.html\(/.test(page) && /honestTop(\(\))?|x\.honest/.test(near.slice(-120)), near.slice(-160)); }
 ok("the count is the count of the box below", /changes: \(TH\.changelog \|\| \[\]\)/.test(page) && /action: "rollback", n: nw\.k,/.test(fs.readFileSync(new URL("../worker/learn.js", import.meta.url), "utf8")), "count");
+ok("edges that were not read are NaN, never a nought", page.includes("live: !g_bzThresh ? null"), "nan");
 console.log(`learner honest: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

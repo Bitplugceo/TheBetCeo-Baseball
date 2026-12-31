@@ -188,7 +188,7 @@ The big files `index.html` are joined from the parts by `node tools/build.mjs`; 
 | 96 | `shared/push-all.js` | 51 | get, put, bytes, pathOf, own, awake, note, ask and 4 more | 49, 61, 89 | open |
 | 97 | `shared/raid.js` | 75 | watch, end, say, wait, run, each, fetch, __fetchLimit and 1 more | 27, 100 | open |
 | 98 | `shared/slip-book.js` | 159 | refused, no, say, why, noAnswer, keyOf, idOf, lineIn and 13 more | 5, 26, 33, 36, 48, 49, 50, 51, 87, 100 | open |
-| 99 | `shared/slip-mix.js` | 52 | num, ev, allows, worth, pick, table, take, said and 5 more | 40, 47, 48, 53, 81, 84, 89 | open |
+| 99 | `shared/slip-mix.js` | 54 | num, ev, allows, worth, pick, table, take, said and 5 more | 40, 47, 48, 53, 81, 84, 89 | open |
 | 100 | `shared/table-view.js` | 88 | shown, num, edge, hcp, team, hcpPick, side, margin and 15 more | 3, 11, 23, 28, 31, 49, 51, 55, 56, 59 | open |
 
 ## 21. Server: its other files
