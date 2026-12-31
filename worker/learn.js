@@ -130,7 +130,7 @@ export function tuneOne(rows, prev, now, R) {
     if (nw.k >= R.rollbackAfter) {
       if (nw.u < 0 && nw.u < old.u) {
         return { state: Object.assign(state, { v: prev.prev, prev: cur, changedAt: now, rolledBack: true, status: "rolled back" }), n,
-          log: { action: "rollback", from: cur, to: prev.prev, reason: `next ${nw.k} plays at ${cur}: ${nw.w}W ${nw.k - nw.w}L (${nw.u} points); ${prev.prev} would have made ${old.u} points on the same games` } };
+          log: { action: "rollback", n: nw.k, from: cur, to: prev.prev, reason: `next ${nw.k} plays at ${cur}: ${nw.w}W ${nw.k - nw.w}L (${nw.u} points); ${prev.prev} would have made ${old.u} points on the same games` } };
       }
       state.prev = undefined; state.changedAt = undefined;
     } else if (!(prev.changedAt <= now && now - prev.changedAt <= R.windowDays * DAY)) { state.prev = undefined; state.changedAt = undefined; /* hardly a game passes it: the waiting ends with the window, and it is learnt again */
@@ -151,7 +151,7 @@ export function tuneOne(rows, prev, now, R) {
   if (tb.k < R.minTestPlays || !(tb.u > tc.u)) return { state: Object.assign(state, { status: "kept (" + best + " did not beat " + cur + " on the newest 30%)" }), log: null, n };
   if (!(g.mean >= R.minGain) || !(g.p <= R.alpha)) return { state: Object.assign(state, { status: "kept (" + best + " beat " + cur + " on the newest 30% by " + g.mean + " points a row, p=" + g.p + ": not proven; needs >= " + R.minGain + " and p <= " + R.alpha + ")" }), log: null, n };
   return { state: Object.assign(state, { v: best, prev: cur, changedAt: now, rolledBack: false, status: best > cur ? "raised" : "lowered" }), n,
-    log: { action: best > cur ? "raised" : "lowered", from: cur, to: best, reason: `${n} settled rows (${n - plays} NO PLAY), ${cands.length} values tried. Older 70%: ${bestU.u} points at ${best} vs ${scoreAt(train, cur).u} at ${cur}. Newest 30%: ${tb.u} vs ${tc.u} (gain ${g.mean} a row, p=${g.p})` } };
+    log: { action: best > cur ? "raised" : "lowered", n, from: cur, to: best, reason: `${n} settled rows (${n - plays} NO PLAY), ${cands.length} values tried. Older 70%: ${bestU.u} points at ${best} vs ${scoreAt(train, cur).u} at ${cur}. Newest 30%: ${tb.u} vs ${tc.u} (gain ${g.mean} a row, p=${g.p})` } };
 }
 /* a game moved to another day stands in two files: the row made last counts, once */
 function oneEach(all) {
