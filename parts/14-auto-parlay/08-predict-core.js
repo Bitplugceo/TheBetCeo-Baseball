@@ -1,12 +1,12 @@
 /* PART of index.html. Inside , piece 7 of 15. */
-/* Design: Hard: a pick, in every market, stays only when the meetings and the last ten games both back it; without two meetings that decide the form decides alone (shared/one-rule.js).
+/* Design: Hard: a pick, in every market, stays only when the meetings and the last five games both back it; without two meetings that decide the form decides alone (shared/one-rule.js).
    Normal: both are only shown. The page and the background run always start in Hard. */
 function bzDecideLeg(k, L, model, line, ctx, h2, games) {
   const p = evaluate(k, L, model, line, ctx); if (!p.side) return { p, hh: null, gated: false };
   const hh = bzH2HEvidence(h2, k, p.side, p.line), form = bzFormEvidence(games, k, p.side, p.line);
   /* how far the line may move before the 60% break, for OVER and for UNDER; counted for a NO PLAY too, because an easier line can bring the pick back */
   p.reach = engineRule.reach(p.line, (l, up) => { const s = up ? "OVER" : "UNDER", m = bzH2HEvidence(h2, k, s, l); return !engineRule.agree({ status: m.status, decided: (m.support || 0) + (m.against || 0) }, bzFormEvidence(games, k, s, l)); });
-  const no = engineRule.agree({ status: hh.status, decided: (hh.support || 0) + (hh.against || 0) }, form), why = no === "meetings" ? bzH2HGateReason(hh) : no ? "Recent form: the last ten games do not back this pick: " + form.text : "";
+  const no = engineRule.agree({ status: hh.status, decided: (hh.support || 0) + (hh.against || 0) }, form), why = no === "meetings" ? bzH2HGateReason(hh) : no ? "Recent form: the last five games do not back this pick: " + form.text : "";
   p.h2hEvidence = hh; p.formEvidence = form;
   if (no && p.pick !== "NO PLAY") {
     if (engineRule.hard()) return { p: Object.assign({}, p, { pick: "NO PLAY", grade: "NaN", reason: why, blockedPick: p.pick }), hh, gated: true, why };
@@ -61,7 +61,7 @@ async function bzPredictCore(f, opts) {
   const odds = { verified: true, fetchedAt: Date.now() }; have.forEach((mk) => { odds[mk] = ln[mk]; }); if (ln.ml) odds.ml = ln.ml; /* only read by the formula */
   const guardInfo = guard(lg, f);
   const res = bzPredictLegs({ lg, gH: D.gH, gA: D.gA, ns: !!f.ns, odds, h2h: D.h2h, fixture: f, manual: false, learn: true, src: window.BZ_SHADOW ? "shadow" : "ap" });
-  if (res.why && !res.model && /last 10 incomplete|there are no numbers for this game|starting pitcher/i.test(res.why)) r.nodata = true;
+  if (res.why && !res.model && /last \d+ incomplete|there are no numbers for this game|starting pitcher/i.test(res.why)) r.nodata = true;
   if (!bzRatings.fresh()) return noplayAll("The team ratings of today have not been loaded yet; this game is tried again.", "RATINGS_NOT_LOADED", true, "ratings");
   const legs = res.rows.map((p) => {
     const base = { mk: p.marketKey, marketKey: p.marketKey, line: p.line, proj: p.proj, edge: p.edge, pSide: p.pSide, h2hEvidence: p.h2hEvidence || null, formEvidence: p.formEvidence || null, reach: p.reach || null, dq: p.dq || undefined };

@@ -17,7 +17,7 @@ await page.waitForTimeout(2500);
 const R = await page.evaluate((markets) => {
   const now = Date.now(), day = 86400e3;
   g_bzNumbers.mlb = { n: 200, first: now - 100 * day, last: now - 2 * day, avgTotal: 8.9, sdTotal: 4.4, avgH1: 5, sdH1: 3.3, avgTeam: 4.45, sdTeam: 3.2, avgTeamH1: 2.5, sdTeamH1: 2.3, sdMargin: 4.5, sdMarginH1: 3.3, homeEdge: 0.1 };
-  const games = (pf, pa) => Array.from({ length: 10 }, (_, i) => ({ id: "g" + i, t: now - (i + 1) * 7 * day, home: i % 2 === 0, ns: false, pf: pf + (i % 3) - 1, pa: pa + (i % 2), pf1: Math.round(pf / 2), pa1: Math.round(pa / 2), opp: "o" + i }));
+  const games = (pf, pa) => Array.from({ length: 5 }, (_, i) => ({ id: "g" + i, t: now - (i + 1) * 7 * day, home: i % 2 === 0, ns: false, pf: pf + (i % 3) - 1, pa: pa + (i % 2), pf1: Math.round(pf / 2), pa1: Math.round(pa / 2), opp: "o" + i }));
   const ev = { homeTeamName: "Los Angeles Dodgers", awayTeamName: "San Diego Padres" };
   const L5 = bzLinesFromMarkets(markets, "sr:match:71516172", ev);
   const lines = Object.fromEntries(Object.entries(L5).map(([k, v]) => [k, v && { line: v.line, keys: Object.keys(v), ob: v.overBook, ub: v.underBook }]));

@@ -11,4 +11,4 @@ export function configLab(rows) {
     out.push({ key: key.slice(0, 120), best: best.val, bestRate: r3(best.w / best.n), bestN: best.n, worst: worst.val, worstRate: r3(worst.w / worst.n), worstN: worst.n, proven: range(best.w, best.n)[0] > range(worst.w, worst.n)[1] });
   } return out.sort((a, b) => b.bestRate - b.worstRate - (a.bestRate - a.worstRate)).slice(0, LAB.KEEP);
 }
-export const ruleName = (tag) => (/^meetings-form-\d+$/.test(tag) ? "Hard" : /^meetings-form-\d+-n$/.test(tag) ? "Normal" : "");
+export const ruleName = (tag) => (/^meetings-form-(?:last5-)?\d+$/.test(tag) ? "Hard" : /^meetings-form-(?:last5-)?\d+-n$/.test(tag) ? "Normal" : "");

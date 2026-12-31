@@ -13,7 +13,7 @@ async function bzFetchHistory(lg, homeEspn, awayEspn, asOf) {
 /* END LOCKED INPUT */
 function bzTeamGames(rows, opponents, asOf) {
   const avg = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaNv);
-  return GamesUsed.recent((Array.isArray(rows) ? rows : []).filter((g) => g && isFiniteVal(g.pf) && isFiniteVal(g.pa)), asOf).slice(0, BZ_CONFIG.lastN).map((g) => {
+  return GamesUsed.recent(Array.isArray(rows) ? rows : [], asOf).slice(0, BZ_CONFIG.lastN).filter((g) => g && isFiniteVal(g.pf) && isFiniteVal(g.pa)).map((g) => {
     const opp = ((opponents && opponents[g.opp]) || []).filter((x) => x && String(x.id) !== String(g.id) && isFiniteVal(x.pf) && isFiniteVal(x.pa));
     const enough = opp.length >= BZ_CONFIG.minOppGames, h1 = opp.filter((x) => isFiniteVal(x.pf1) && isFiniteVal(x.pa1));
     return { id: String(g.id), t: Number(g.t), home: g.home === true, ns: !!g.ns, opp: String(g.opp || ""), oppName: String(g.oppName || ""), pf: Number(g.pf), pa: Number(g.pa),
@@ -50,10 +50,10 @@ async function bzFetchH2H(lg, homeEspn, awayEspn, asOf) {
 }
 /* END LOCKED INPUT */
 async function bzLoadMatchData(lg, f, asOf) {
-  /* the ratings file holds the last ten games and the meetings too; only a team with fewer than ten stored games is asked for on its own */
+  /* the ratings file holds the last five games and the meetings too; only a team with fewer than five stored games is asked for on its own */
   await bzRatings.ready().catch(() => null);
   const own = bzRatings.games(f);
-  if (own) { if (own.numbers) g_bzNumbers[lg.key] = Object.assign({}, own.numbers, { league: lg.name, key: lg.key, at: Date.now(), store: null }); return { gH: GamesUsed.recent(own.gH, f.start || asOf), gA: GamesUsed.recent(own.gA, f.start || asOf), h2h: own.h2h.slice(0, BZ_CONFIG.h2hMax), h2hErr: "", numbers: leagueStats(lg), store: null, asOf: Number(asOf) || Date.now() }; }
+  if (own) { if (own.numbers) g_bzNumbers[lg.key] = Object.assign({}, own.numbers, { league: lg.name, key: lg.key, at: Date.now(), store: null }); return { gH: GamesUsed.recent(own.gH, f.start || asOf).slice(0, BZ_CONFIG.lastN), gA: GamesUsed.recent(own.gA, f.start || asOf).slice(0, BZ_CONFIG.lastN), h2h: own.h2h.slice(0, BZ_CONFIG.h2hMax), h2hErr: "", numbers: leagueStats(lg), store: null, asOf: Number(asOf) || Date.now() }; }
   let h2hErr = "";
   const [hist, h2h] = await Promise.all([bzFetchHistory(lg, f.homeEspn, f.awayEspn, asOf), bzFetchH2H(lg, f.homeEspn, f.awayEspn, asOf).catch((e) => { h2hErr = String(e && e.message || e); return Object.assign([], { failed: h2hErr }); })]);
   const gH = bzTeamGames(hist.home, hist.opponents, f.start || asOf), gA = bzTeamGames(hist.away, hist.opponents, f.start || asOf);

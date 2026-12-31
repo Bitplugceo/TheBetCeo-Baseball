@@ -82,7 +82,7 @@ async function onFixtureSelect() {
   setVal("teamAName", f.home); setVal("teamBName", f.away); relabel();
   accordionOpen("fixtureSection");
   engineDebug("Fixture selected: " + f.home + " v " + f.away + " (" + f.eventId + (f.espnId ? ", ESPN " + f.espnId : ", no ESPN match") + ")");
-  fetchSpin("Match selected. Reading both teams' last 10 and H2H…");
+  fetchSpin("Match selected. Reading both teams' last 5 and H2H…");
   /* Design: lines and stats load side by side; the line of the match list is on screen at once */
   const lines = withErrorBoundary(fetchLines, "fetchLines_pickFixture")(false), load = Promise.all([lines, withErrorBoundary(fetchStats, "fetchStats_pickFixture")()])
     .catch((e) => { if (AppState.fixture === f) fetchDone("❌ Match fetch failed: " + String(e && e.message || e), true); });

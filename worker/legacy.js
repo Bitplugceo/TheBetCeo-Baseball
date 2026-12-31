@@ -214,7 +214,7 @@ async function eventRoute(url, env) {
 }
 async function historyRoute(url, env) {
   const L = LEAGUE_BY_KEY[String(url.searchParams.get("league") || "")], home = String(url.searchParams.get("home") || ""), away = String(url.searchParams.get("away") || "");
-  const before = beforeOf(url), n = Math.max(1, Math.min(15, Number(url.searchParams.get("n")) || 10));
+  const before = beforeOf(url), n = Math.max(1, Math.min(5, Number(url.searchParams.get("n")) || 5));
   if (before === null) return jres({ ok: false, error: "before_must_be_a_moment" }, 400);
   if (!L || !home || !away || home === away) return jres({ ok: false, error: "league_home_away_required" }, 400);
   const finals = await loadFinals(env, L.key), st = await espnState(env), ls = (st.leagues || {})[L.key] || {};

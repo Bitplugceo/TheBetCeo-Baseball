@@ -47,7 +47,7 @@ async function pullSavedPredictions(force) {
   try { const j = await bzSoon(fetch(BZ_WORKER_URL + "/bz/predictions", { cache: "no-store" }).then((r) => r.json())); return j && j.ok ? bzSavedPut(j.rows) : 0; }
   catch (e) { reportSoftFailure("saved-predictions", e); return 0; }
 }
-/* Design: has one of the teams played since a prediction was saved? The file with the ratings names the last ten games of both and is made anew every hour */
+/* Design: has one of the teams played since a prediction was saved? The file with the ratings names the last five games of both and is made anew every hour */
 /* LOCKED NOTE #12: chosen by the owner, see LOCKED-NOTES.md. */
 function bzPlayedSince(f, at) { const own = bzRatings.games(f); return !!own && [own.gH, own.gA].some((l) => l.some((g) => g.t + 3 * 3600000 > Number(at))); }
 /* the games behind the numbers of the chosen match, in the small list under the boxes */
@@ -58,7 +58,7 @@ function bzShowGames(f, d, A, B) {
       const rows = l.map((g) => ({ t: g.t, done: true, home: g.ns ? null : g.home, opp: g.oppName || names[g.opp] || "", my: g.pf, their: g.pa })); marks[s] = { all: GamesUsed.season(rows, start) };
       return { name, rest: GamesUsed.rest(rows, start), rows, notes: rows.length < BZ_CONFIG.lastN ? ["Only " + rows.length + " finished games are known."] : [] };
     }, sides = [side("a", A, d.gH), side("b", B, d.gA)];
-    GamesUsed.show(document.getElementById("h2hSection"), { about: "The last ten games of the regular season and the play-offs, also over the end of a season. Scores are final scores, extra innings included, as the bookmaker counts them.", marks, sides, h2h: { rows: d.h2h.map((m) => ({ t: m.t, home: null, opp: A + " v " + B, my: m.home, their: m.away })), notes: [d.h2h.failed ? "A season of meetings did not load." : d.h2h.length < 2 ? "Fewer than two meetings are known, so the last ten games decide alone." : ""] } });
+    GamesUsed.show(document.getElementById("h2hSection"), { about: "The last five games of the regular season and the play-offs, also over the end of a season. Scores are final scores, extra innings included, as the bookmaker counts them.", marks, sides, h2h: { rows: d.h2h.map((m) => ({ t: m.t, home: null, opp: A + " v " + B, my: m.home, their: m.away })), notes: [d.h2h.failed ? "A season of meetings did not load." : d.h2h.length < 2 ? "Fewer than two meetings are known, so the last five games decide alone." : ""] } });
     if (window.bzUpdateSampleCountLabels) window.bzUpdateSampleCountLabels(); /* the boxes were counted before the seasons were known */
   } catch (e) { engineDebug("the list of used games failed", { message: String(e && e.message || e) }); }
 }

@@ -35,14 +35,14 @@ export function follow() {
       }
       if (pn) PEN(s).add(t, 120, pen, pn); if (last.length > 60) last.splice(0, last.length - 60);
       for (const b of bs) { if (none(b, 3, 8)) continue; const n = b[3] + b[6]; if (n <= 0) continue; const v = [b[7], b[6], b[5], b[4] - b[5]]; B(b[0]).add(t, 400, v, n); lgb.add(t, 120, v, n); }
-      const starters = bs.filter((b) => b[1]).map((b) => b[0]); if (starters.length >= 8) { const o = get(order, s); o.push(starters); if (o.length > 10) o.shift(); }
+      const starters = bs.filter((b) => b[1]).map((b) => b[0]); if (starters.length >= 8) { const o = get(order, s); o.push(starters); if (o.length > 5) o.shift(); }
       if (tt && tt[0]) T(s).add(t, 120, [tt[7], tt[6] + (tt[8] || 0), tt[5], tt[2] - tt[5], (tt[3] || 0) + 2 * (tt[4] || 0), tt[9] || 0], tt[0]);
       RUN(s).add(t, 100, [rs], 1); played.set(s, (played.get(s) || 0) + 1);
     }
     const all = g.hs + g.as; lgr.add(t, 60, [all], 1); DEF(g.h).add(t, 100, [g.as], 1); DEF(g.a).add(t, 100, [g.hs], 1); if (!g.ns && g.v) PARK(g.v).add(t, 1000, [all], 1); ROAD(g.a).add(t, 1000, [all], 1);
   }
   const batter = (id, t, avg) => { const q = B(id); return bat(q.weight(t, 400) > 1 ? q.get(t, 400, avg, TRUST_B) : avg); };
-  /* the nine who started most often in the team's last ten games: the line-up that is to be expected while the real one is not known */
+  /* the nine who started most often in the team's last five games: the line-up that is to be expected while the real one is not known */
   const usual = (team) => { const n = new Map(); for (const l of order.get(team) || []) for (const id of l) n.set(id, (n.get(id) || 0) + 1); return [...n].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 9).map((x) => x[0]); };
   /* the numbers of a coming game, one row for each side that bats. g: { t, h, a, v, ns }, sp: the two starting pitchers, line: the two line-ups or null */
   function rows(g, sp, line) {

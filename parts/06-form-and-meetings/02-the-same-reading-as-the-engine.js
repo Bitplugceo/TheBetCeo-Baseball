@@ -1,7 +1,7 @@
 /* PART of index.html. */
 (function (root) {
   "use strict";
-  var REQUIRED = 10;
+  var REQUIRED = 5;
   function parseCount(raw) {
     if (raw == null) return 0;
     /* the same reading as the engine: whole numbers with a comma, a semicolon or a space between them */
@@ -17,7 +17,7 @@
       if (!input) continue;
       var n = parseCount(input.value);
       var req = parseInt(span.getAttribute("data-required"), 10) || REQUIRED;
-      /* two teams do not meet ten times in every league: a shorter list of meetings is no fault */
+      /* two teams do not meet five times in every league: a shorter list of meetings is no fault */
       var h2h = /H2H$/.test(span.getAttribute("data-count-for"));
       var label = h2h ? n + "/" + req + " USED" : badCount(input.value, req) ? n + "/" + req + " CHECK THE NUMBERS" : n >= req ? (n + "/" + req + " VERIFIED") : (n + "/" + req + " INCOMPLETE");
       /* Design: a box never calls the games of an earlier season verified: it says how many are of this one */
@@ -25,7 +25,7 @@
       var own = !h2h && root.GamesUsed && !badCount(input.value, req) && root.GamesUsed.label(input.id, n, req); if (own) label = own;
       var short = !own && !h2h && n > 0 && n < req && !badCount(input.value, req);
       if (span.textContent !== label) {
-        if (short) span.innerHTML = '<span class="l10-count-short">' + n + '</span>/' + req + ' INCOMPLETE';
+        if (short) span.innerHTML = '<span class="l5-count-short">' + n + '</span>/' + req + ' INCOMPLETE';
         else span.textContent = label;
         updated++;
       }

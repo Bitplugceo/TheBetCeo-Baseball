@@ -6,12 +6,13 @@ const BZ_BUILD = "bz-engine-v1.0-20261221";
 const WORKER_URL = "https://thebetceo-baseball.dianatiaseca6.workers.dev/";
 const WORKER_BASE_URL = WORKER_URL.replace(/\/+$/, "");
 const BZ_CONFIG = Object.freeze({
-  lastN: 10, minGames: 10, h2hMax: 10,
+  lastN: 5, minGames: 5, h2hMax: 5,
   minOppGames: 3, minLeagueGames: 60,
   lineRange: { ft: [4, 20], h1: [1.5, 12], tth: [0.5, 12], tta: [0.5, 12], hcp: [-6, 6], ml: [0.5, 0.5] },
   maxProbSide: 0.85,
   volatilityMult: 1.6, maxPairPicksPerDay: 5, maxPlayerPicksPerDay: 5
 });
+window.DATA_QUALITY_CFG = { full: "5 for each", thin: "few" };
 const BZ_MARKETS = {
   ft: { id: 258, label: "Total Runs" },
   h1: { id: 276, label: "First 5 Innings" },

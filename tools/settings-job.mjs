@@ -1,5 +1,5 @@
 /* Design: The backtest of every setting for baseball (tools/settings-core.mjs, tools/settings-run.mjs): brings in the stored past seasons, the numbers that play in the app (its ratings, with the
-   weights of the seasons before and the line-up that was to be expected), and the bookmakers' first and last totals. The app has no formula from the last ten games, so that row says the same
+   weights of the seasons before and the line-up that was to be expected), and the bookmakers' first and last totals. The app has no formula from the last five games, so that row says the same
    as the app; the run line is no line for the margin (always one and a half, with uneven prices), so the margin is judged without one. It only reads; the log shows totals.
      CF_TOKEN=... CF_ACC=... R2_BUCKET=... node tools/settings-job.mjs */
 import fs from "fs"; import { fileURLToPath } from "url"; import { createRequire } from "module"; import { allGames } from "./season-store.mjs"; import { walk, fit, rate, OVER } from "./ratings-core.mjs"; import { looks, MIN_GAMES } from "./backtest-core.mjs"; import { thread, main, isMainThread, workerData } from "./settings-run.mjs";

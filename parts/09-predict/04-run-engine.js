@@ -33,7 +33,7 @@ function runEngine() {
   else {
     const A = readTeam("a"), B = readTeam("b"); gH = A.ok ? A.games : []; gA = B.ok ? B.games : [];
     h2h = bzH2HFromInputs();
-    if (statsEdited) addIssue("Typed scores differ from the fetched ones: they count only for the check of the last 10 games and the meetings. The projection stays on the team ratings.");
+    if (statsEdited) addIssue("Typed scores differ from the fetched ones: they count only for the check of the last 5 games and the meetings. The projection stays on the team ratings.");
   }
   const corr = trackerCorrelationBlock(lg, nameA, nameB);
   const res = bzPredictLegs({ lg, gH, gA, ns: !!(f && f.ns), odds, h2h, fixture: f, manual: !!odds.manual, learn: !odds.manual && !!f && !bzOnlyShown(), src: "app" });

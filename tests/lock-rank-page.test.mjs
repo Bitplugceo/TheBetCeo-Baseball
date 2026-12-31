@@ -13,7 +13,7 @@ await page.waitForTimeout(2500);
 const R = await page.evaluate(() => {
   const now = Date.now(), day = 86400e3;
   g_bzNumbers.mlb = { n: 200, first: now - 100 * day, last: now - 2 * day, avgTotal: 8.9, sdTotal: 4.4, avgH1: 5, sdH1: 3.3, avgTeam: 4.45, sdTeam: 3.2, avgTeamH1: 2.5, sdTeamH1: 2.3, sdMargin: 4.5, sdMarginH1: 3.3, homeEdge: 0.1, homeEdgeH1: 0.2, league: "USA - MLB", key: "mlb" };
-  const games = (pf, pa) => Array.from({ length: 10 }, (_, i) => ({ id: "g" + i, t: now - (i + 1) * 7 * day, home: i % 2 === 0, ns: false, pf: pf + (i % 3) - 1, pa: pa + (i % 2), pf1: Math.round(pf / 2), pa1: Math.round(pa / 2), oppPF: 4, oppPA: 4, oppPF1: 2, oppPA1: 2 }));
+  const games = (pf, pa) => Array.from({ length: 5 }, (_, i) => ({ id: "g" + i, t: now - (i + 1) * 7 * day, home: i % 2 === 0, ns: false, pf: pf + (i % 3) - 1, pa: pa + (i % 2), pf1: Math.round(pf / 2), pa1: Math.round(pa / 2), oppPF: 4, oppPA: 4, oppPF1: 2, oppPA1: 2 }));
   const gH = games(6, 3), gA = games(3, 5);
   const tot = (id, ln, o, u) => ({ id, specifier: "total=" + ln, status: 0, outcomes: [{ id: "12", desc: "Over " + ln, odds: String(o), fair: u / (o + u), isActive: 1 }, { id: "13", desc: "Under " + ln, odds: String(u), fair: o / (o + u), isActive: 1 }] });
   const hcp = (x, h, a) => ({ id: 256, specifier: "hcp=" + x, status: 0, outcomes: [{ id: "1714", desc: "Home (" + x + ")", odds: String(h), fair: a / (h + a), isActive: 1 }, { id: "1715", desc: "Away (" + (-x) + ")", odds: String(a), fair: h / (h + a), isActive: 1 }] });

@@ -128,8 +128,8 @@ fin3.push(mk("x1", "28", "8", 5, 3, 5), mk("x2", "8", "28", 4, 6, 12));
 fin3.sort((a, b) => a.t - b.t);
 env2.BZ_BUCKET.m.set("bz/v1/espn/mlb/finals.json", { body: JSON.stringify(fin3), etag: "f3" });
 r = await call(env2, "/bz/history?league=mlb&home=27&away=28&before=" + now);
-ok(r.status === 200 && r.body.home.length === 10 && r.body.away.length === 2 && r.body.home[0].t > r.body.home[1].t, "history: home team's last 10 (newest first), away team's 2 stored finals");
-ok(r.body.home.every((x) => x.pf + x.pa > 0 && x.pf1 != null && x.pa1 != null) && r.body.opponents["5"].length === 10 && r.body.numbers.n === fin3.length, "each game has runs for/against (whole game and first five innings); opponents' games and league numbers included");
+ok(r.status === 200 && r.body.home.length === 5 && r.body.away.length === 2 && r.body.home[0].t > r.body.home[1].t, "history: home team's last 5 (newest first), away team's 2 stored finals");
+ok(r.body.home.every((x) => x.pf + x.pa > 0 && x.pf1 != null && x.pa1 != null) && r.body.opponents["5"].length === 5 && r.body.numbers.n === fin3.length, "each game has runs for/against (whole game and first five innings); opponents' games and league numbers included");
 r = await call(env2, "/bz/history?league=nba&home=1&away=2");
 ok(r.status === 400, "unknown league refused");
 /* h2h: stored meetings first; older seasons from ESPN (fake) */
@@ -141,11 +141,11 @@ const h = await E.headToHead(env2, E.LEAGUE_BY_KEY.mlb, "27", "28", now, h2hFetc
 
 ok(h.meetings.length === 2 && h.meetings[0].id === "m1" && h.meetings[1].id === "401700001" && E.validFinal(h.meetings[1]) && JSON.stringify(E.h1Of(h.meetings[1])) === "[4,3]", "head to head: the stored meeting plus an older season's meeting with its first five innings from the summary");
 
-/* spring (ESPN season type 1) is left out of the league numbers, a team's last 10 and head to head */
+/* spring (ESPN season type 1) is left out of the league numbers, a team's last 5 and head to head */
 {
   const pre = Object.assign(mk("p1", "27", "28", 20, 15, 2), { ty: 1 }), withPre = fin3.concat([pre]).sort((a, b) => a.t - b.t);
   const lgN = E.leagueNumbers(withPre), last = E.lastGames(withPre, "27", now, 10);
-  ok(lgN.n === fin3.length && last.every((x) => x.id !== "p1") && last.length === 10, "spring game left out of league numbers and last 10");
+  ok(lgN.n === fin3.length && last.every((x) => x.id !== "p1") && last.length === 5, "spring game left out of league numbers and last 5, even when a wider window is asked for");
 }
 
 /* asleep without games: one look at ESPN every six hours and nothing else; a season game wakes it, a spring game does not */

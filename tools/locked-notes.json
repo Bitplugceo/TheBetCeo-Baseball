@@ -144,8 +144,8 @@
  {
   "n": 13,
   "title": "A box never calls the games of an earlier season verified",
-  "was": "The box said 10/10 VERIFIED while some of the ten games were from an earlier season.",
-  "now": "Owner's order of 27 December 2026: \"Yes, fix them all, then relock and push to main\". The box says \"6/10 THIS SEASON + 4 OLDER\", and the list of used games marks the older ones. In basketball the home and away boxes hold games of this season only. Which games count did not change: ice hockey, American football and baseball use the last ten over the end of a season on purpose. Tennis has no seasons, and football's winter breaks are too long to tell a season by them.",
+  "was": "The box said 5/5 VERIFIED while some of the five games were from an earlier season.",
+  "now": "Owner's order of 27 December 2026: \"Yes, fix them all, then relock and push to main\", on the last-5 window of 31 December 2026 (note #44). The box says \"3/5 THIS SEASON + 2 OLDER\", and the list of used games marks the older ones. In basketball the home and away boxes hold games of this season only. Baseball uses the last five over the end of a season on purpose. Tennis has no seasons, and football's winter breaks are too long to tell a season by them.",
   "file": "index.html",
   "has": [
    "var own = !h2h && root.GamesUsed"
@@ -199,12 +199,12 @@
  {
   "n": 18,
   "title": "The recent form counts games of this season and the last one, nothing older",
-  "was": "The last ten games were filled up from any older season.",
+  "was": "The last five games were filled up from any older season.",
   "now": "Owner's order of 29 December 2026: \"Anything older than last season should be counted out but if it's still within the range of this current season and last then it's acceptable\". One shared rule in all engines: a game of the last twelve months always counts, one older than two years never, and between them the breaks between seasons are counted (tennis: calendar years). The meetings of the two teams have their own rule, and the team ratings weigh old games down by themselves.",
   "file": "index.html",
   "has": [
-   "return { gH: GamesUsed.recent(own.gH, f.start || asOf), gA: GamesUsed.recent(own.gA, f.start || asOf)",
-   "GamesUsed.recent((Array.isArray(rows) ? rows : [])"
+   "return { gH: GamesUsed.recent(own.gH, f.start || asOf).slice(0, BZ_CONFIG.lastN), gA: GamesUsed.recent(own.gA, f.start || asOf).slice(0, BZ_CONFIG.lastN)",
+   "return GamesUsed.recent(Array.isArray(rows) ? rows : [], asOf).slice(0, BZ_CONFIG.lastN)"
   ],
   "test": "tests/order2.test.mjs"
  },
@@ -506,5 +506,17 @@
    "ev: \"OFF\""
   ],
   "test": "tests/slip-mix.test.mjs"
+ },
+ {
+  "n": 44,
+  "title": "Last five games and last five meetings only (owner, 31 Dec 2026)",
+  "was": "The form check, the boxes and the meetings read a wider window, and a missing or level game could pull an older one in to fill it.",
+  "now": "Owner's order of 31 December 2026: strip the engine to the last five only. Both teams' last five games and the last five meetings are the whole window everywhere: the boxes, the fetch, the ratings file, the worker history and meetings, the form and meetings checks (60% each, at least four games that decide), the volatility guard and the expected line-up. Nothing older is pulled in for a push, a missing first-five-innings score or a short list: fewer than five games for a team is NO PLAY, honestly. The starting pitcher is still named or there are no numbers, and his rating and the learner brain keep their long faded history; no wider form window stands beside them. Saved predictions from the wider rule carry another tag and are made again.",
+  "file": "index.html",
+  "has": [
+   "lastN: 5, minGames: 5, h2hMax: 5",
+   "var MEETINGS = 5, FORM = 5, MIN = 4, ID = \"meetings-form-last5-1\""
+  ],
+  "test": "tests/last5-strip.test.mjs"
  }
 ]

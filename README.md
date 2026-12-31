@@ -8,7 +8,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 
 | | Subject | Folder | Files |
 |---|---|---|---|
-| 01 | **Start of the page: first safety, addresses, storage, buttons** | [`parts/01-start`](parts/01-start) | 4 |
+| 01 | **Start of the page: first safety, addresses, storage, buttons** | [`parts/01-start`](parts/01-start) | 5 |
 | 03 | **Leagues and teams** | [`parts/03-leagues-and-teams`](parts/03-leagues-and-teams) | 1 |
 | 04 | **Where games, results and statistics come from** | [`parts/04-data-sources`](parts/04-data-sources) | 1 |
 | 05 | **Games of the day and betting lines** | [`parts/05-games-and-lines`](parts/05-games-and-lines) | 6 |
@@ -32,12 +32,13 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 ### Every file
 
 <details>
-<summary><b>01. Start of the page: first safety, addresses, storage, buttons</b> (4)</summary>
+<summary><b>01. Start of the page: first safety, addresses, storage, buttons</b> (5)</summary>
 
 - [parts/ORDER-index.html](parts/ORDER-index.html)
 - [parts/01-start/01-boot-errors.js](parts/01-start/01-boot-errors.js)
 - [parts/01-start/02-boot.js](parts/01-start/02-boot.js)
 - [parts/01-start/03-on-click.js](parts/01-start/03-on-click.js)
+- [parts/01-start/04-one-rule-last5.js](parts/01-start/04-one-rule-last5.js)
 
 </details>
 
@@ -319,7 +320,7 @@ The baseball engine, with the same app as the other four. MLB, five markets: Tot
 
 **All five markets play.** On past seasons no market has proved a profit yet. One whose picks have clearly lost money (at least 300 of them, a loss of more than twice its uncertainty) stops by itself.
 
-**Hard and Normal.** The page always starts in Hard: a pick stays only when the meetings and the last ten games both back it with 60%. Without meetings the last ten games decide alone. Normal only shows both checks.
+**Hard and Normal.** The page always starts in Hard: a pick stays only when the meetings and the last five games both back it with 60%. Without meetings the last five games decide alone. Normal only shows both checks.
 
 **It sleeps without games.** Two days after the last MLB game the server and the jobs stop working, and they start again by themselves two to three days before the next one. Spring games do not count.
 

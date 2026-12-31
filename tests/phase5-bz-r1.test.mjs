@@ -15,7 +15,7 @@ ok("tier constructor rejected, full kept", dq.make("constructor", 1) === null &&
 
 /* index functions, extracted and executed */
 function extract(name) { const i = html.indexOf("function " + name + "("); let d = 0; const j = html.indexOf("{", i); for (let k = j; k < html.length; k++) { if (html[k] === "{") d++; if (html[k] === "}") { d--; if (!d) return html.slice(i, k + 1); } } throw new Error(name); }
-const boxes = {}; const ctx = { console, NaNv: NaN, BZ_CONFIG: { h2hMax: 10 }, BZ_MARKETS: { ft: 1, h1: 1, tth: 1, tta: 1, hcp: 1, ml: 1 }, BZ_LEAGUE_LIST: [{ key: "mlb", name: "USA - MLB" }],
+const boxes = {}; const ctx = { console, NaNv: NaN, BZ_CONFIG: { h2hMax: 5 }, BZ_MARKETS: { ft: 1, h1: 1, tth: 1, tta: 1, hcp: 1, ml: 1 }, BZ_LEAGUE_LIST: [{ key: "mlb", name: "USA - MLB" }],
   bzSided: (m) => m === "hcp" || m === "ml", isFiniteVal: (v) => typeof v === "number" ? Number.isFinite(v) : typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)),
   _pct: (w, l) => w + l ? w / (w + l) * 100 : NaN, PLAYER_FIELDS: ["FTScored", "FTAllowed", "1HScored", "1HAllowed"], BZ_H2H_IDS: ["aFTH2H", "bFTH2H", "a1HH2H", "b1HH2H"],
   document: { getElementById: (id) => ({ value: boxes[id] || "" }) }, TableView: req(new URL("shared/table-view.js", root).pathname) };
@@ -34,7 +34,7 @@ ok("meetingRow keeps a real score", real && real.ft === 8 && real.h1 === 6, real
 /* an impossible 0 total is not form/meetings evidence (0 in first five still is) */
 const meet = (ft, i) => ({ eventId: "m" + i, t: now - i * 864e5, ft, h1: 0, tth: 0, tta: 0, hcp: 0, ml: 1 });
 ok("zero ft meetings do not pass", ctx.bzH2HEvidence([meet(0, 1), meet(0, 2), meet(9, 3)], "ft", "UNDER", 8.5).status === "UNAVAILABLE");
-const zeroGames = Array.from({ length: 10 }, () => ({ pf: 0, pa: 0, pf1: 0, pa1: 0 }));
+const zeroGames = Array.from({ length: 5 }, () => ({ pf: 0, pa: 0, pf1: 0, pa1: 0 }));
 ok("zero ft form is unavailable, zero h1 form still counts", ctx.bzFormEvidence({ A: zeroGames, B: zeroGames }, "ft", "UNDER", 8.5).status === "UNAVAILABLE" && ctx.bzFormEvidence({ A: zeroGames, B: zeroGames }, "h1", "UNDER", 4.5).status === "PASS");
 /* a void push is not a settled push */
 const rec = ctx._rec([{ resultStatus: "push", actualScore: "VOID" }, { resultStatus: "push", actualScore: "4 - 4" }, { resultStatus: "void" }]);

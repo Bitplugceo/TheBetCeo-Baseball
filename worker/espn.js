@@ -166,10 +166,10 @@ export function teamView(r, tid) {
   return { id: r.id, t: r.t, home, ns: !!r.ns, opp: home ? r.a.id : r.h.id, oppName: home ? r.a.n : r.h.n, pf: home ? r.hs : r.as, pa: home ? r.as : r.hs, pf1: home ? h1[0] : h1[1], pa1: home ? h1[1] : h1[0], ot: r.ot || 0, ty: r.ty };
 }
 export function lastGames(finals, tid, before, n) {
-  return (finals || []).filter((r) => validFinal(r) && r.ty !== 1 && r.t < before && (r.h.id === tid || r.a.id === tid)).sort((a, b) => b.t - a.t).slice(0, n || 10).map((r) => teamView(r, tid));
+  return (finals || []).filter((r) => validFinal(r) && r.ty !== 1 && r.t < before && (r.h.id === tid || r.a.id === tid)).sort((a, b) => b.t - a.t).slice(0, Math.min(5, n || 5)).map((r) => teamView(r, tid));
 }
 
-export const H2H_MAX = 10, H2H_SEASONS = 2;
+export const H2H_MAX = 5, H2H_SEASONS = 2;
 const seasonOf = (ms) => { const d = new Date(ms); return d.getUTCFullYear(); };
 async function cachedJson(url, ttlS, fetchImpl, usable) {
   const cache = typeof caches !== "undefined" && caches.default ? caches.default : null, ck = new Request("https://bz-espn-cache.local/" + encodeURIComponent(url));

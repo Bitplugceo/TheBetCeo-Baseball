@@ -2,7 +2,7 @@
    get their expected runs from both starting pitchers, the relief, the line-ups and the ground. A game whose starting pitcher is not named yet gets no numbers: he
    counts more than anybody else. It asks ESPN and the storage directly and uses none of the Worker's daily requests.
      bz/v1/seasons/next.json.gz    { v, id, at, trust, open, numbers, names: { team: name }, games: [[game, start (s), home, away, league, total, margin, 1 neutral, earlier games of the team that has
-                                   fewer, home's last ten games, away's, last meetings, [home's starter, away's], 1 real line-ups]], wait: [games without a named starter], own }
+                                   fewer, home's last five games, away's, last five meetings, [home's starter, away's], 1 real line-ups]], wait: [games without a named starter], own }
                                    a last game: [game, start (s), opponent, 1 home + 2 neutral ground, for, against, first five innings for, against]
                                    a meeting: [game, start (s), runs of the coming game's home side, of its away side, first five innings home, away]
      bz/v1/seasons/rated.json.gz   { v, id, at, games: { "<game>": [total, margin, null, earlier games, league] } }: as they stood last before the start
@@ -23,7 +23,7 @@ const five = (g) => h1Of({ q: g.ia.map((x, i) => [g.ih[i] == null && i === g.ia.
 export function lastGames(games, before) {
   const of = new Map(), put = (k, x) => { if (!of.has(k)) of.set(k, []); of.get(k).push(x); }, pair = (a, b) => [String(a), String(b)].sort().join("/");
   for (const g of games) { if (g.t + OVER > before) break; const f = five(g), s = Math.round(g.t / 1000), id = Number(g.id), ns = g.ns ? 2 : 0; put(g.h, [id, s, Number(g.a), 1 + ns, g.hs, g.as, f[0], f[1]]); put(g.a, [id, s, Number(g.h), ns, g.as, g.hs, f[1], f[0]]); put(pair(g.h, g.a), [g.h, [id, s, g.hs, g.as, f[0], f[1]], [id, s, g.as, g.hs, f[1], f[0]]]); }
-  return { last: (t) => (of.get(String(t)) || []).slice(-10).reverse(), met: (h, a) => (of.get(pair(h, a)) || []).filter((x) => x[1][1] * 1000 > before - H2H_SEASONS * 365 * DAY).slice(-H2H_MAX).reverse().map((x) => (x[0] === String(h) ? x[1] : x[2])) };
+  return { last: (t) => (of.get(String(t)) || []).slice(-5).reverse(), met: (h, a) => (of.get(pair(h, a)) || []).filter((x) => x[1][1] * 1000 > before - H2H_SEASONS * 365 * DAY).slice(-H2H_MAX).reverse().map((x) => (x[0] === String(h) ? x[1] : x[2])) };
 }
 export const numbersOf = (games, now) => leagueNumbers(games.filter((g) => g.t > now - 365 * DAY && g.ia.every((x) => x != null)).map((g) => ({ id: g.id, t: g.t, done: true, ty: g.ty, ns: !!g.ns, ot: Math.max(0, g.ia.length - 9), hs: g.hs, as: g.as, hb: g.ih.filter((x) => x != null).length, q: g.ia.map((x, i) => [g.ih[i] == null ? 0 : g.ih[i], x]), qt: [g.hs, g.as] })));
 /* a coming game from ESPN's list: teams, ground and the announced starting pitchers */

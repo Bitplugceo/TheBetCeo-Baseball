@@ -11,7 +11,7 @@ async function fetchStats(_retry) {
   const _bound = { a: normName(A), b: normName(B), gen: _gen }; g_bzFetchBound = _bound;
   if (btn) { btn.disabled = true; btn._owner = _bound; }
   const asOf = Date.now();
-  fetchSpin("Reading the last 10 and H2H for " + A + " and " + B + "…");
+  fetchSpin("Reading the last 5 and H2H for " + A + " and " + B + "…");
   try {
     const d = await bzLoadMatchData(lg, f, asOf);
     if (stale()) { engineDebug("stats for " + A + " v " + B + " discarded (match changed while loading)"); return; }
@@ -34,8 +34,8 @@ async function fetchStats(_retry) {
     const msg = (incomplete ? "⚠️ " : "✅ ") + A + " " + d.gH.length + "/" + BZ_CONFIG.lastN + ", " + B + " " + d.gA.length + "/" + BZ_CONFIG.lastN + " · H2H " + d.h2h.length + (d.h2hErr ? " (H2H: " + d.h2hErr + ")" : "") + " · " + lg.name + " · league games " + (N ? N.n : 0);
     try { BZDB.log(incomplete || !nOk ? "WARN" : "SUCCESS", "FETCH", msg); } catch (_e) {}
     if (!nOk) setStatusHTML('<div style="font-weight:bold;">' + escapeHtml("⚠ " + AppState.lastFetch.storeNote + " — NO PLAY until they are in.") + "</div>", "err");
-    else if (incomplete) setStatusHTML('<div style="font-weight:bold;">' + escapeHtml("⚠ Last 10 incomplete: " + A + " " + d.gH.length + "/10, " + B + " " + d.gA.length + "/10 — NO PLAY.") + "</div>", "err");
-    else setStatusHTML('<div style="font-weight:bold;">' + escapeHtml("Last 10 loaded for both teams ✅" + (d.h2h.length ? " · H2H " + d.h2h.length : "")) + "</div>", "ok");
+    else if (incomplete) setStatusHTML('<div style="font-weight:bold;">' + escapeHtml("⚠ Last 5 incomplete: " + A + " " + d.gH.length + "/5, " + B + " " + d.gA.length + "/5 — NO PLAY.") + "</div>", "err");
+    else setStatusHTML('<div style="font-weight:bold;">' + escapeHtml("Last 5 loaded for both teams ✅" + (d.h2h.length ? " · H2H " + d.h2h.length : "")) + "</div>", "ok");
   } catch (e) {
     AppState.hist = null; AppState.h2hSets = []; bzShowGames();
     AppState.lastFetch = { at: Date.now(), league: lg.key, A, B, nA: 0, nB: 0, nH2H: 0, sig: statsSig(), truncated: true, failed: true, historySource: "espn" };

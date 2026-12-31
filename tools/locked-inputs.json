@@ -19,8 +19,8 @@
   "bzFetchHistory": "05f438b791ea972cc7d9",
   "bzFetchH2H": "2041b9eea88ce5d5f73f",
   "loadFixtures": "ca6f960809a065b7c58e",
-  "onFixtureSelect": "015c87cfe9222c894bed",
-  "fetchStats": "1c4eff3951a6beb254a5",
+  "onFixtureSelect": "11c7c9837c376474be4b",
+  "fetchStats": "2d0b134be6bffbc43a05",
   "bzLinesFromMarkets": "5b4d8f37de02dec86632",
   "fetchLines": "b0b177e1d0c2d5676a39",
   "bzShowLines": "ee92f4f1ae9932ba097b",
@@ -31,10 +31,10 @@
   "bzMarketLines": "8c7d208eac241bd94a1a"
  },
  "worker/espn.js": {
-  "whole file": "e7dd66f4efae16f88a96"
+  "whole file": "277af5fe5e609ba99dfb"
  },
  "worker/legacy.js": {
-  "whole file": "c3ff6c402db4606f23d9"
+  "whole file": "3a7af434f4d119986830"
  },
  "worker/gate.js": {
   "whole file": "43fee24d7387aed449cc"

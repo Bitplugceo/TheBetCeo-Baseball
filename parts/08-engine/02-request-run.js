@@ -29,7 +29,7 @@ function bzRequestRun() {
   if (!L || L.f !== AppState.fixture) { runEngine(); return Promise.resolve(true); }
   const table = document.getElementById("results"), saved = bzHomeEligible(bzSavedRowsFor(L.f, AppState.odds, curLeague()), curLeague(), L.f.home, L.f.away);
   if (table && saved) { table.style.display = "table"; table.innerHTML = "<tr><th>Pick</th><th>Projection</th><th>Edge</th><th>Model Grade</th><th>Prediction</th></tr>"; renderRows(table, saved, curLeague(), L.f.home, L.f.away, leagueStats(curLeague())); }
-  else if (table) { table.style.display = "table"; table.innerHTML = '<tr><td colspan="5"><span class="spinner"></span>Predicting as soon as the last 10 are in…</td></tr>'; }
+  else if (table) { table.style.display = "table"; table.innerHTML = '<tr><td colspan="5"><span class="spinner"></span>Predicting as soon as the last 5 are in…</td></tr>'; }
   return Promise.race([L.load, new Promise((r) => setTimeout(r, BZ_RUN_WAIT_MS))]).then(() => { if (id !== g_bzRunQueued || AppState.fixture !== L.f || gen !== (window.__bzMatchGen || 0)) return false; runEngine(); return true; });
 }
 window.bzRequestRun = bzRequestRun;

@@ -80,6 +80,7 @@ jobs:
           node tests/own.test.mjs || bad="$bad own.test.mjs"
           node tests/money.test.mjs || bad="$bad money.test.mjs"
           node tests/locked-notes.test.mjs || bad="$bad locked-notes.test.mjs"
+          node tests/last5-strip.test.mjs || bad="$bad last5-strip.test.mjs"
           node tests/shared-same.test.mjs || bad="$bad shared-same.test.mjs"
           node tests/verified-fixes.test.mjs || bad="$bad verified-fixes.test.mjs"
           node tests/pin-full-phone.test.mjs || bad="$bad pin-full-phone.test.mjs"

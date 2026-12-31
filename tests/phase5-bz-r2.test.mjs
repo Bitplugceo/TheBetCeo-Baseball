@@ -19,7 +19,7 @@ const isFiniteVal = (v) => typeof v === "number" ? Number.isFinite(v) : typeof v
 {
   const els = { aFTH2H: { value: "5,,3" }, bFTH2H: { value: "4,2,1" }, a1HH2H: { value: "" }, b1HH2H: { value: "" } };
   const f = new Function("document", "BZ_CONFIG", "NaNv", grab("parseSeries") + grab("bzH2HFromInputs") + ";return { parseSeries, bzH2HFromInputs };")(
-    { getElementById: (id) => els[id] }, { h2hMax: 10 }, NaN);
+    { getElementById: (id) => els[id] }, { h2hMax: 5 }, NaN);
   const rows = f.bzH2HFromInputs();
   ok("missing meeting does not pair 3 with 2", rows.length === 2 && rows[0].ft === 9 && rows[1].home === 3 && rows[1].away === 1, rows);
   ok("parseSeries keeps the hole", JSON.stringify(f.parseSeries("aFTH2H")) === "[5,null,3]");
@@ -89,7 +89,7 @@ ok("immediate retry excludes HTTP 429", /attempt === 0 && !\/HTTP 429\\b\/\.test
     const cache = new Map();
     const f = await new AsyncFunction("BZ_WORKER_URL", "BZ_H2H_TTL_MS", "BZ_CONFIG", "_cache", "fetchJson", "bzMeetingRow", "NaNv",
       grab("bzBucket") + "async " + grab("bzFetchH2H") + ";return bzFetchH2H;")(
-      "https://x.test", 3600000, { h2hMax: 10 }, cache,
+      "https://x.test", 3600000, { h2hMax: 5 }, cache,
       async (url) => { cache.set(url, { t: Date.now(), d: {} }); return { ok: true, meetings: [], errors: [err] }; },
       () => null, NaN);
     const rows = await f({ key: "mlb" }, "27", "28", Date.now());
