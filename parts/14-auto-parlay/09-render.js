@@ -100,7 +100,7 @@ function counts(dk) {
 function render() {
     if (!$("apModal")) return;
     var dk = dayKeyOf(S.cfg.day), c = counts(dk), running = ctx.running;
-    if (document.activeElement !== $("apLegs")) $("apLegs").value = S.cfg.legs;  
+    if (document.activeElement !== $("apLegs")) $("apLegs").value = SlipMix.box(S.cfg.legs);  
 
      
     var dayBtn = $("apDayBtn");

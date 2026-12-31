@@ -157,7 +157,7 @@ function makeSlipSnapshot(sel) {
       g = g || {}; var b = g.best || {}, k = b.book || {};
       var bk = Object.freeze({ eventId: String(k.eventId || ""), marketId: String(k.marketId || ""), specifier: k.specifier == null ? null : String(k.specifier), outcomeId: String(k.outcomeId || "") });
       var missing = ["pAdj", "win"].filter(function (n) { return !isFiniteVal(b[n]); });
-      var best = Object.freeze({ projection: b.projection == null ? null : b.projection, market: b.market, marketKey: String(b.marketKey || ""), pick: String(b.pick || ""), side: String(b.side || ""), line: b.line, reach: b.reach, dq: b.dq || null, grade: b.grade, win: b.win, pAdj: isFiniteVal(b.pAdj) ? Number(b.pAdj) : NaN, pPush: isFiniteVal(b.pPush) ? Math.max(0, Math.min(1, Number(b.pPush))) : 0, missing: Object.freeze(missing), book: bk });
+      var best = Object.freeze({ evp: Number(b.evp != null ? b.evp : b.pAdj != null ? b.pAdj : b.win), projection: b.projection == null ? null : b.projection, market: b.market, marketKey: String(b.marketKey || ""), pick: String(b.pick || ""), side: String(b.side || ""), line: b.line, reach: b.reach, dq: b.dq || null, grade: b.grade, win: b.win, pAdj: isFiniteVal(b.pAdj) ? Number(b.pAdj) : NaN, pPush: isFiniteVal(b.pPush) ? Math.max(0, Math.min(1, Number(b.pPush))) : 0, missing: Object.freeze(missing), book: bk });
       return Object.freeze({ key: String(g.key || ""), value: String(g.value || ""), league: String(g.league || ""), leagueLabel: String(g.leagueLabel || g.league || ""), home: String(g.home || ""), away: String(g.away || ""), eventDate: String(g.eventDate || ""), best: best });
     }));
   }
