@@ -72,7 +72,7 @@ function parlayText(sel, dk) {
       lines.push("   " + marketLabel(b, g) + ": " + pickLabel(b, g) + " · " + (b.grade ? "grade " + b.grade + " · " : "") + (fin(b.win) ? Math.round(Number(b.win) * 100) + "%" : "NaN"));
     });
      
-    lines.push("All-leg win probability ≈ " + fmtPct(st.combined) + " (" + BZ_PARLAY_LABEL + "; model " + fmtPct(st.raw) + ", stress " + fmtPct(st.stress) + ")");
+    /* joint chance/price/return never shown (locked) */
     return lines.join("\n");
   }
 function bookBaseUrl() { return (typeof WORKER_BASE_URL !== "undefined" && WORKER_BASE_URL) ? WORKER_BASE_URL : "https://thebetceo-baseball.dianatiaseca6.workers.dev"; }
