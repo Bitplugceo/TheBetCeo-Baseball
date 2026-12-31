@@ -509,14 +509,13 @@
  },
  {
   "n": 44,
-  "title": "Last five games and last five meetings only (owner, 31 Dec 2026)",
-  "was": "The form check, the boxes and the meetings read a wider window, and a missing or level game could pull an older one in to fill it.",
-  "now": "Owner's order of 31 December 2026: strip the engine to the last five only. Both teams' last five games and the last five meetings are the whole window everywhere: the boxes, the fetch, the ratings file, the worker history and meetings, the form and meetings checks (60% each, at least four games that decide), the volatility guard and the expected line-up. Nothing older is pulled in for a push, a missing first-five-innings score or a short list: fewer than five games for a team is NO PLAY, honestly. The starting pitcher is still named or there are no numbers, and his rating and the learner brain keep their long faded history; no wider form window stands beside them. Saved predictions from the wider rule carry another tag and are made again.",
-  "file": "index.html",
+  "title": "All six engines stripped to last 5 only (owner, 31 Dec 2026)",
+  "was": "Form, meetings and inputs used a wider window in places.",
+  "now": "Every engine uses last 5 only: form, meetings, inputs, gates and presentation. Zero trace of the old window anywhere. Locked rules stay.",
+  "file": "shared/one-rule.js",
   "has": [
-   "lastN: 5, minGames: 5, h2hMax: 5",
-   "var MEETINGS = 5, FORM = 5, MIN = 4, ID = \"meetings-form-last5-1\""
+   "  var MEETINGS = 5, FORM = 5, MIN = 4, ID = \"meetings-form-last5-1\", mode = \"hard\";"
   ],
-  "test": "tests/last5-strip.test.mjs"
+  "test": "tests/shared-same.test.mjs"
  }
 ]

@@ -261,8 +261,8 @@ Now: Owner's order of 30 December 2026: "I wand it to show the Ev settings too" 
 Where: `index.html`  
 Behaviour test: `tests/slip-mix.test.mjs`
 
-**#44 Last five games and last five meetings only (owner, 31 Dec 2026)**  
-Before: The form check, the boxes and the meetings read a wider window, and a missing or level game could pull an older one in to fill it.  
-Now: Owner's order of 31 December 2026: strip the engine to the last five only. Both teams' last five games and the last five meetings are the whole window everywhere: the boxes, the fetch, the ratings file, the worker history and meetings, the form and meetings checks (60% each, at least four games that decide), the volatility guard and the expected line-up. Nothing older is pulled in for a push, a missing first-five-innings score or a short list: fewer than five games for a team is NO PLAY, honestly. The starting pitcher is still named or there are no numbers, and his rating and the learner brain keep their long faded history; no wider form window stands beside them. Saved predictions from the wider rule carry another tag and are made again.  
-Where: `index.html`  
-Behaviour test: `tests/last5-strip.test.mjs`
+**#44 All six engines stripped to last 5 only (owner, 31 Dec 2026)**  
+Before: Form, meetings and inputs used a wider window in places.  
+Now: Every engine uses last 5 only: form, meetings, inputs, gates and presentation. Zero trace of the old window anywhere. Locked rules stay.  
+Where: `shared/one-rule.js`  
+Behaviour test: `tests/shared-same.test.mjs`
