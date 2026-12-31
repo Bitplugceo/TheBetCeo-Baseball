@@ -36,6 +36,10 @@ function bzPredictLegs(o) {
       p.priceReceipt = bzReceipt(mk, p.side, oo, p.paid, oo === q);
       const stop = PriceRule.stops(p.pAdj, p.paid); if (stop) { p.pick = "NO PLAY"; p.grade = "NaN"; p.reason = stop; p.book = null; }
     }
+    BZBatch1.applyRow(p, { league: o.lg, quoteAt: oo && oo.quoteAt, now: o.now });
+    BZBatch3.applyRow(p); BZBatch4.applyRow(p, o.context);
+    p.settlementBasis = p.settlementBasis || "listed-pitcher";
+    p.starterHome = (o.fixture && o.fixture.starterHome) || null; p.starterAway = (o.fixture && o.fixture.starterAway) || null;
     if (o.sportyCat !== undefined) BZ_SPORTY_FIRST.filterRows([p], o.sportyCat);
     if (o.learn && !o.manual && !q.manual) bzLearnRecord(o.fixture, L, null, mk, main.gated ? Object.assign({}, main.p, { pick: "NO PLAY" }) : main.p, { play: !main.gated && main.p.pick !== "NO PLAY", blocked: !!block, src: o.src || "app", fin: Object.assign(bzFinalOf(p), { w: o.odds && o.odds.ml && isFiniteVal(o.odds.ml.fair) ? Math.round(Number(o.odds.ml.fair) * 1000) / 1000 : null }) });
     rows.push(p);
