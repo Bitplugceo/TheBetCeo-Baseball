@@ -23,8 +23,8 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 | 16 | **Debug** | [`parts/16-debug`](parts/16-debug) | 2 |
 | 17 | **Phone app: messages, storage, refresh, cloud copy** | [`parts/17-phone-app`](parts/17-phone-app) | 4 |
 | 18 | **Look: colours, sizes, places** | [`parts/18-look`](parts/18-look) | 16 |
-| 20 | **Files that all six engines share** | [`shared`](shared) | 21 |
-| 21 | **Server: its other files** | [`worker`](worker) | 21 |
+| 20 | **Files that all six engines share** | [`shared`](shared) | 22 |
+| 21 | **Server: its other files** | [`worker`](worker) | 22 |
 | 22 | **App: service worker and small pages** | front folder | 1 |
 | 23 | **Jobs and tools that run on GitHub** | [`tools`](tools) | 33 |
 | 24 | **Timers on GitHub** | [`.github/workflows`](.github/workflows) | 7 |
@@ -201,7 +201,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 </details>
 
 <details>
-<summary><b>20. Files that all six engines share</b> (21)</summary>
+<summary><b>20. Files that all six engines share</b> (22)</summary>
 
 - [shared/brain-watch.js](shared/brain-watch.js)
 - [shared/bz-formula.js](shared/bz-formula.js)
@@ -221,6 +221,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 - [shared/price-rule.js](shared/price-rule.js)
 - [shared/push-all.js](shared/push-all.js)
 - [shared/raid.js](shared/raid.js)
+- [shared/slip-bangbet.js](shared/slip-bangbet.js)
 - [shared/slip-book.js](shared/slip-book.js)
 - [shared/slip-mix.js](shared/slip-mix.js)
 - [shared/table-view.js](shared/table-view.js)
@@ -228,10 +229,11 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 </details>
 
 <details>
-<summary><b>21. Server: its other files</b> (21)</summary>
+<summary><b>21. Server: its other files</b> (22)</summary>
 
 - [worker/book-lines.js](worker/book-lines.js)
 - [worker/book-list.js](worker/book-list.js)
+- [worker/book-log.js](worker/book-log.js)
 - [worker/book.js](worker/book.js)
 - [worker/books-sport.js](worker/books-sport.js)
 - [worker/books.js](worker/books.js)

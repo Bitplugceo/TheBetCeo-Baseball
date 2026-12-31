@@ -1,4 +1,4 @@
-import { sbGate } from "./gate.js";
+import { sbGate } from "./gate.js"; import { bookNote } from "./book-log.js";
 
 export const MAX_BOOK_SELECTIONS = 50;
 export function cleanSelections(sels) {
@@ -32,7 +32,9 @@ export function bookReason(bizCode, message) {
   return "upstream_rejected";
 }
 const gateRefusal = (r) => ({ ok: false, status: 429, error: "rate_limited", reason: "gate_" + r.gate, message: r.reason || null, retryAt: r.retryAt || null });
-export async function bookSelections(env, selections) {
+/* what SportyBet said is kept, so a refusal can be explained; our own queue's no is not SportyBet's */
+export async function bookSelections(env, selections) { const r = await askSporty(env, selections); if (r.bizCode != null) await bookNote(env.BZ_BUCKET, "bz/v1/book-log.json", selections, r); return r; }
+async function askSporty(env, selections) {
   const r = await sbGate(env, { path: "orders/share", method: "POST", body: JSON.stringify({ selections }), kind: "book", owner: "bz", reuseMs: 0, maxWaitMs: 25e3 });
   if (r.gate === "paused" || r.gate === "limited" || r.gate === "busy" || r.gate === "cap") return gateRefusal(r);
   if (r.gate !== "ok") return { ok: false, status: 502, error: "upstream_fetch_failed", message: r.error || null };

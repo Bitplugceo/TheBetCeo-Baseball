@@ -95,10 +95,11 @@ async function runSplit() {
     var chunks = []; for (var i = 0; i < accepted.length; i += n) chunks.push(accepted.slice(i, i + n));
     if (!splitIsCorrect(chunks, accepted.length, n)) { m.out.innerHTML = '<div class="apNote" style="color:#d92d2a">Split check failed: the codes were not in exact order of the start times, so nothing was booked.</div>' + skipHtmlOf(skipped); return; }
     var noTime = accepted.filter(function (v) { return !isFinite(startMs(v.game)); }).length;
-    var told = 0, cards = [], failed = 0, gone = 0 /* refused while a code was booked */, okCodes = 0, batchId = "s" + Date.now() + "_" + (++bkBatchSeq);
+    var bangs = [], told = 0, cards = [], failed = 0, gone = 0 /* refused while a code was booked */, okCodes = 0, batchId = "s" + Date.now() + "_" + (++bkBatchSeq);
     for (var c = 0; c < chunks.length; c++) {
       if (m.btn) m.btn.textContent = "Booking code " + (c + 1) + "/" + chunks.length + "…";
       var ch = chunks[c], times = function (l) { return l.length ? fmtTime(l[0].game) + (l.length > 1 ? " – " + fmtTime(l[l.length - 1].game) : "") : ""; }, range = times(ch);
+      bangs.push(bangCode(ch, "Bangbet code " + (c + 1) + " of " + chunks.length + " (backup) · " + range, batchId));
       try {
         var booked = await bookSafe(ch, skipped, m.out), code = booked.code; gone += ch.length - booked.legs.length; ch = booked.legs; range = times(ch);
         okCodes++;
@@ -108,6 +109,7 @@ async function runSplit() {
       }
       m.out.innerHTML = '<div class="apMuted" style="padding:4px 0">' + (accepted.length - gone) + " valid game" + (accepted.length - gone === 1 ? "" : "s") + " → " + okCodes + "/" + chunks.length + " code" + (chunks.length === 1 ? "" : "s") + " booked" + (skipped.length ? " · " + skipped.length + " skipped" : "") + (noTime ? " · " + noTime + " without a kickoff time placed last" : "") + (okCodes ? " · codes are in Booked codes below" : "") + "</div>" + goneOn(m) + cards.join("") + skipHtmlOf(skipped);
     }
+    m.out.innerHTML += (await Promise.all(bangs)).map(bangHtml).join("");
   } catch (e) {
     m.out.innerHTML = '<div class="apNote" style="color:#d92d2a">Could not split: ' + esc(e && e.message ? e.message : e) + "</div>" + skipHtmlOf(skipped);
   } finally { multiEnd(m); }

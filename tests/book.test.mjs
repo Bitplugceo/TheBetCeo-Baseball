@@ -17,6 +17,10 @@ _resetLocalGate();
 let r = await post([leg]);
 ok(r.status === 200 && r.body.ok && r.body.data.shareCode === "TT12AB" && r.cors === "*", "booking answered with the share code (" + JSON.stringify(r.body) + ")");
 ok(sent.length === 1 && sent[0].url === "https://www.sportybet.com/api/ng/orders/share" && sent[0].method === "POST" && JSON.parse(sent[0].body).selections[0].specifier === "total=8.5", "one POST to orders/share with the legs");
+{ /* what SportyBet answered is kept for the report, without the games (worker/book-log.js) */
+  _resetLocalGate(); const st = new Map(), had = reply, env = { TEST_LOCAL_GATE: 1, BZ_BUCKET: { get: async (k) => st.has(k) ? { text: async () => st.get(k), json: async () => JSON.parse(st.get(k)) } : null, put: async (k, v) => { st.set(k, String(v)); return {}; }, delete: async () => {}, list: async () => ({ objects: [] }), head: async () => null } }; reply = { bizCode: 19000, message: "invalid event data 73720148" };
+  await W.fetch(new Request("https://tt.local/sporty/book", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ selections: [leg] }) }), env, { waitUntil() {} }); reply = had; sent.pop(); const L = JSON.parse(st.get("bz/v1/book-log.json") || "{}").list || [];
+  ok(L.length === 1 && L[0].ok === false && L[0].biz === 19000 && L[0].say === "invalid event data #" && L[0].legs.join() === leg.marketId && !/match|total/.test(JSON.stringify(L)), "SportyBet's answer is kept with the market numbers only: " + JSON.stringify(L)); _resetLocalGate(); }
 r = await post([leg, leg]);
 ok(r.status === 400 && /duplicate/.test(r.body.error) && sent.length === 1, "duplicate market refused before SportyBet");
 r = await post([{ eventId: "x", marketId: "1", outcomeId: "2" }]);
