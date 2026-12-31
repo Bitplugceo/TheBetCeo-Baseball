@@ -48,7 +48,9 @@ function configPageHtml() {
   const row = (a, b) => `<div class="row"><span>${a}</span><span>${b}</span></div>`;
   /* Design: every box is closed until it is tapped, as in basketball; what was opened stays open when the page is drawn again (renderTracker) */
   const sec = (title, body) => `<details class="sec" data-section="${title.replace(/<[^>]*>|&\w+;|\(.*|[^\w ]/g, "").trim().replace(/ +/g, "-").toLowerCase()}"><summary class="sec-summary"><span class="sec-title">${title}</span><span class="sec-chevron">▾</span></summary><div class="sec-body">${body}</div></details>`;
-  const glance = `<div id="bzLearnGlance"><div class="bbg-h">At a glance</div><div class="bbg-g">
+  /* one count and one last change, from the change log below (shared/learner-honest.js) */
+  const TH = g_bzThresh || {}, onNow = (TH.thresholds && TH.thresholds.leagues) || {}, honestTop = LearnerHonest.html({ live: Object.keys(onNow).reduce((n, l) => n + Object.keys(onNow[l] || {}).length, 0), changes: (TH.changelog || []).map((e) => ({ what: e.action === "reset" ? "every minimum edge back to its first value (new model version)" : `minimum edge of ${e.league} ${BZ_MK_NAME[String(e.market)] || "NaN"} from ${e.from} to ${e.to}`, at: e.at, n: e.n })), parts: [["Minimum edges", "learned from settled games with a line, each league and market on its own"], LearnerHonest.brain()] });
+  const glance = `<div id="bzLearnGlance">${honestTop}<div class="bbg-h">At a glance</div><div class="bbg-g">
     ${tile("Predictions saved", all.length, "qualified picks only")}
     ${tile("Settled", at.settled, "graded against the ESPN final")}
     ${tile("Waiting for results", pend.length + (pend.length === 1 ? " pick" : " picks"), "settled automatically by the worker")}

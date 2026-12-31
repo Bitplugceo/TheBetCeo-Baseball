@@ -47,7 +47,7 @@ async function autoTotalMarketStatus(f, fresh) {
   var books = {}, ladders = {}, snap = {};
   BZ_ACTIVE_MARKETS.forEach(function (mk) {
     var x = L5[mk];
-    books[mk] = x ? { OVER: x.overBook || null, UNDER: x.underBook || null, paid: [x.overPaid || null, x.underPaid || null] } : null;
+    books[mk] = x ? { OVER: x.overBook || null, UNDER: x.underBook || null, paid: [x.overPaid || null, x.underPaid || null], from: x.from } : null;
     ladders[mk] = x && Array.isArray(x.ladder) ? x.ladder : null;
     snap[AUTO_MARKET_ID[mk]] = x ? { found: true, active: true, line: x.line, specifier: x.overBook.specifier, overId: x.overBook.outcomeId, underId: x.underBook.outcomeId, selectionsVerified: true } : null;
   });

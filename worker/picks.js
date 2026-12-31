@@ -2,6 +2,7 @@ import { getJson, update, list } from "./store.js";
 import { cleanDq } from "./learn.js";
 import { verdict, finalsLookup, BZ_MARKETS, MARKET_IDS, SIDES } from "./settle.js";
 import { pushItemOf } from "./push.js";
+import PriceReceipt from "../shared/price-receipt.js";
 
 const DAY = 864e5, dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
 export const SETTLE_EVERY_MIN = 10, SETTLE_AFTER_MS = 3 * 3600e3, SETTLE_DAYS = 9, VOID_AFTER_MS = 7 * DAY;
@@ -32,7 +33,7 @@ export function cleanPick(p) {
     src: p.src === "shadow" ? "shadow" : "", pick: String(p.pick || "").slice(0, 60), grade: String(p.grade || "").slice(0, 8),
     proj: Number.isFinite(Number(p.proj)) && p.proj !== null ? Number(p.proj) : null, edge: Number.isFinite(Number(p.edge)) && p.edge !== null ? Number(p.edge) : null,
     prob: Number(p.prob) > 0 && Number(p.prob) < 1 ? Number(p.prob) : null, mid: p.midLine != null && Number.isFinite(Number(p.midLine)) ? Number(p.midLine) : null,
-    ...(Number(p.paid) > 1 && Number(p.paid) < 1000 ? { paid: Number(p.paid) } : {}), mv: String(p.mv || "").slice(0, 40), created: Number(p.createdAt) > 0 ? Math.min(Number(p.createdAt), Date.now()) /* a phone whose clock is ahead */ : Date.now(), ...(cleanDq(p.dq) ? { dq: cleanDq(p.dq) } : {}), ...movedOf(p, line) } };
+    ...(Number(p.paid) > 1 && Number(p.paid) < 1000 ? { paid: Number(p.paid) } : {}), ...(PriceReceipt.clean(p.priceReceipt) ? { receipt: PriceReceipt.clean(p.priceReceipt) } : {}), mv: String(p.mv || "").slice(0, 40), created: Number(p.createdAt) > 0 ? Math.min(Number(p.createdAt), Date.now()) /* a phone whose clock is ahead */ : Date.now(), ...(cleanDq(p.dq) ? { dq: cleanDq(p.dq) } : {}), ...movedOf(p, line) } };
 }
 /* Design: a pick moves with the bookmaker's line until the game starts, or is NO PLAY. open: the first line, off: NO PLAY now, offLine: the line it was taken off at */
 function movedOf(p, line) {
@@ -110,7 +111,7 @@ export async function picksGet(request, url, env) {
   const newest = newestOf(docs);
   for (const doc of docs) {
     Object.entries(doc && doc.rows || {}).filter(([sig, r]) => newest.get(sig) === r).map((x) => x[1]).forEach((r) => { if (r.status === "deleted") { deleted.push({ sig: r.sig, at: r.del }); return; } if (Number(r.p && r.p.eventDate) >= since - DAY && !(r.p.off === true && Number(r.p.eventDate) <= now)) rows.push(Object.assign({ sig: r.sig, status: r.status, actual: r.actual, score: r.score, settled: r.settled || 0, mk: r.p.marketKey, mid: MARKET_IDS[r.p.marketKey] || "", lk: r.p.lk, espnId: r.p.espnId, hid: r.p.hid, id: r.p.eventId, t: r.p.eventDate, line: r.p.line, side: r.p.side,
-      src: r.p.src || "", lg: r.p.league,  h: r.p.home, a: r.p.away, start: r.p.eventDate, created: r.p.created || r.at, pick: r.p.pick || "", grade: r.p.grade || "", proj: r.p.proj == null ? null : r.p.proj, edge: r.p.edge == null ? null : r.p.edge, mv: r.p.mv || "", prob: r.p.prob == null ? null : r.p.prob, midLine: r.p.mid == null ? null : r.p.mid, play: true }, r.p.dq ? { dq: r.p.dq } : {}, r.p.moved ? { moved: r.p.moved, open: r.p.open } : {}, r.p.off === true ? { off: true, offLine: r.p.offLine } : {})); });
+      src: r.p.src || "", lg: r.p.league,  h: r.p.home, a: r.p.away, start: r.p.eventDate, created: r.p.created || r.at, pick: r.p.pick || "", grade: r.p.grade || "", proj: r.p.proj == null ? null : r.p.proj, edge: r.p.edge == null ? null : r.p.edge, mv: r.p.mv || "", prob: r.p.prob == null ? null : r.p.prob, midLine: r.p.mid == null ? null : r.p.mid, play: true }, r.p.dq ? { dq: r.p.dq } : {}, r.p.paid ? { paid: r.p.paid } : {}, r.p.receipt ? { receipt: r.p.receipt } : {}, r.p.moved ? { moved: r.p.moved, open: r.p.open } : {}, r.p.off === true ? { off: true, offLine: r.p.offLine } : {})); });
   }
   Object.entries(((await getJson(env, goneKey(user), null)).value || {}).rows || {}).forEach(([sig, at]) => { if (!newest.has(sig)) deleted.push({ sig, at: Number(at) }); });
   return { status: 200, body: { ok: true, n: rows.length, rows, deleted } };

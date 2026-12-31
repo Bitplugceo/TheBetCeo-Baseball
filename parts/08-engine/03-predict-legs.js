@@ -81,6 +81,11 @@ function bzManualOdds() {
   if (any && fetched && fetched.ml) out.ml = Object.assign({}, fetched.ml, { manual: true }); /* only read by the formula */
   return any ? out : null;
 }
+/* what a pick was made against, for the engine only (shared/price-receipt.js). leg: the line it stands on, main: is that the bookmaker's own main line */
+function bzReceipt(mk, side, leg, paid, main) {
+  const over = side === "OVER", b = (over ? leg.overBook : leg.underBook) || {}, from = leg.from || {};
+  return PriceReceipt.make({ marketKey: mk, side: bzIsHcp(mk) ? (over ? "home" : "away") : side, line: leg.line, price: paid, oppositePrice: over ? leg.underPaid : leg.overPaid, book: from.book, quoteAt: from.at, marketId: b.marketId, specifier: b.specifier, outcomeId: b.outcomeId, eventId: b.eventId, mainLine: main, sourceRoute: "lines" });
+}
 function bzPredictLegs(o) {
   const bridge = window.__bzEngineBridge, rows = [];
   const N = leagueStats(o.lg), L = N ? Object.assign({}, N, { league: o.lg.name, key: o.lg.key }) : { league: o.lg.name, key: o.lg.key, n: 0 };
@@ -115,7 +120,8 @@ function bzPredictLegs(o) {
       p.book = (p.side === "OVER" ? oo.overBook : oo.underBook) || null;
       p.pAdj = Number(p.pSide);
       p.paid = PriceRule.price(p.side === "OVER" ? oo.overPaid : oo.underPaid);
-      if (!PriceRule.keeps(p.pAdj, p.paid)) { p.pick = "NO PLAY"; p.grade = "NaN"; p.reason = PriceRule.WHY; p.book = null; }
+      p.priceReceipt = bzReceipt(mk, p.side, oo, p.paid, oo === q);
+      const stop = PriceRule.stops(p.pAdj, p.paid); if (stop) { p.pick = "NO PLAY"; p.grade = "NaN"; p.reason = stop; p.book = null; }
     }
     if (o.learn && !o.manual && !q.manual) bzLearnRecord(o.fixture, L, null, mk, main.gated ? Object.assign({}, main.p, { pick: "NO PLAY" }) : main.p, { play: !main.gated && main.p.pick !== "NO PLAY", blocked: !!block, src: o.src || "app", fin: Object.assign(bzFinalOf(p), { w: o.odds && o.odds.ml && isFiniteVal(o.odds.ml.fair) ? Math.round(Number(o.odds.ml.fair) * 1000) / 1000 : null }) });
     rows.push(p);
