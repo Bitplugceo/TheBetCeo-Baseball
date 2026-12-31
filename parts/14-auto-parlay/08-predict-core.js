@@ -60,7 +60,9 @@ async function bzPredictCore(f, opts) {
   await tick();
   const odds = { verified: true, fetchedAt: Date.now() }; have.forEach((mk) => { odds[mk] = ln[mk]; }); if (ln.ml) odds.ml = ln.ml; /* only read by the formula */
   const guardInfo = guard(lg, f);
-  const res = bzPredictLegs({ lg, gH: D.gH, gA: D.gA, ns: !!f.ns, odds, h2h: D.h2h, fixture: f, manual: false, learn: true, src: window.BZ_SHADOW ? "shadow" : "ap" });
+  const ve = opts.verifiedEvent;
+  const sportyCat = ve && ve.ev && Array.isArray(ve.ev.markets) ? BZ_SPORTY_FIRST.catalogue(ve.ev.markets, ve.checkedAt) : BZ_SPORTY_FIRST.catalogueFromOwnIds(ln.ownIds, Date.now());
+  const res = bzPredictLegs({ lg, gH: D.gH, gA: D.gA, ns: !!f.ns, odds, h2h: D.h2h, fixture: f, manual: false, learn: true, src: window.BZ_SHADOW ? "shadow" : "ap", sportyCat });
   if (res.why && !res.model && /last \d+ incomplete|there are no numbers for this game|starting pitcher/i.test(res.why)) r.nodata = true;
   if (!bzRatings.fresh()) return noplayAll("The team ratings of today have not been loaded yet; this game is tried again.", "RATINGS_NOT_LOADED", true, "ratings");
   const legs = res.rows.map((p) => {
