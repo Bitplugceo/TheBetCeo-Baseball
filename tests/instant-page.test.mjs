@@ -87,6 +87,7 @@ ok("minimum edge changed: not used", await used("g_bzSaved['sr:match:900|ft'].th
 ok("league pause changed: not used", await used("g_bzSaved['sr:match:900|ft'].fin.why = 'LEAGUE PAUSED: x'") === false);
 ok("a pick saved without its price: not used", await used("Object.assign(g_bzSaved['sr:match:900|ft'].fin, { pick: true, grade: 'B', paid: undefined })") === false);
 ok("with its price: used", await used("Object.assign(g_bzSaved['sr:match:900|ft'].fin, { pick: true, grade: 'B', paid: 1.95 })") === true);
+ok("a price that does not pay for its chance any more: not used", await used("Object.assign(g_bzSaved['sr:match:900|ft'].fin, { pick: true, grade: 'B', paid: 1.95, p: 0.4 })") === false);
 ok("too old: not used", await used("Object.values(g_bzSaved).forEach((x) => { x.at = Date.now() - BZ_SAVED_MAX_AGE_MS - 1; })") === false);
 ok("one listed market without a saved prediction: not used", await used("delete g_bzSaved['sr:match:900|hcp']") === false);
 
