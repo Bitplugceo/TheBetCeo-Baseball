@@ -1,0 +1,6 @@
+/* PART of index.html. */
+.section-toggle .toggle-title {
+  display: block;
+  font-weight: 800;
+  color: var(--section-toggle-text) !important;
+}

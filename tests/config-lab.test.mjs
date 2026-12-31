@@ -1,8 +1,9 @@
 /* The Config lab (natural experiments) from the saved predictions to the learning page. Made-up picks, no network. The same text in American football, tennis and baseball.
    Run: node tests/config-lab.test.mjs   */
 import fs from "node:fs"; import { configLab, ruleName, LAB } from "../worker/config-lab.js";
+import { readSplit } from "../tools/split-text.mjs";
 let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) pass++; else { fail++; console.log("  FAIL " + n + (x === undefined ? "" : " — " + JSON.stringify(x).slice(0, 700))); } };
-const DAY = 864e5, H = 36e5, now = Date.parse("2026-12-19T12:00:00Z"), text = (f) => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8"), rows = (key, val, n, w) => Array.from({ length: n }, (_, i) => ({ win: i < w, set: { [key]: val } }));
+const DAY = 864e5, H = 36e5, now = Date.parse("2026-12-19T12:00:00Z"), text = (f) => readSplit(f), rows = (key, val, n, w) => Array.from({ length: n }, (_, i) => ({ win: i < w, set: { [key]: val } }));
 /* 1. the counting */
 { const l = configLab([...rows("Rule", "Hard", 100, 70), ...rows("Rule", "Normal", 100, 40), ...rows("Edge", 2, 40, 22), ...rows("Edge", 3, 40, 20), ...rows("Edge", 4, 29, 29), ...rows("Alone", "x", 90, 60)]);
   ok("best against worst, the largest difference first; a clear one is proposed, a small one is not", l.length === 2 && JSON.stringify(l[0]) === '{"key":"Rule","best":"Hard","bestRate":0.7,"bestN":100,"worst":"Normal","worstRate":0.4,"worstN":100,"proven":true}' && l[1].key === "Edge" && l[1].best === "2" && !l[1].proven, l);

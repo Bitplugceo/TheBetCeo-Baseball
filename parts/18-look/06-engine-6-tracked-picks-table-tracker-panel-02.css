@@ -1,0 +1,68 @@
+/* PART of index.html. */
+.tracker-summary-sub {
+  color: var(--tracker-subtext);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.tracker-analytics-section {
+  border: 1px solid var(--table-border);
+  background: var(--panel);
+}
+.tracker-analytics-section-head {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--table-border);
+  background: linear-gradient(90deg, var(--tracker-head-bg) 0%, #434b5a 100%);
+  color: var(--tracker-head-text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+body.dark-mode .tracker-analytics-section-head {
+  background: linear-gradient(90deg, #111 0%, #1a1a1a 100%);
+}
+.tracker-analytics-section-title {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+.tracker-analytics-section-meta {
+  font-size: 10px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.85);
+}
+.tracker-analytics-section-body {
+  padding: 10px;
+}
+
+
+
+
+
+
+.tracker-report-table td.num,
+.tracker-report-table th.num,
+.tracker-report-table td.rate,
+.tracker-report-table th.rate{
+  white-space: nowrap;
+  width: 1%;
+}
+
+.tracker-analytics-table td.num,
+.tracker-analytics-table th.num,
+.tracker-analytics-table td.rate,
+.tracker-analytics-table th.rate {
+  white-space: normal;
+  width: auto;
+}
+
+
+
+
+
+
+
+
+

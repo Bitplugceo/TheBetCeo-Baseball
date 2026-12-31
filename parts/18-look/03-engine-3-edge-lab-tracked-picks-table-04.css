@@ -1,0 +1,101 @@
+/* PART of index.html. */
+#trackedPicksTable td.track-win,
+body.dark-mode #trackedPicksTable td.track-win {
+  background: #257a20 !important;
+  color: #fff !important;
+}
+#trackedPicksTable td.track-loss,
+body.dark-mode #trackedPicksTable td.track-loss {
+  background: #c91920 !important;
+  color: #fff !important;
+}
+#trackedPicksTable td.track-push,
+body.dark-mode #trackedPicksTable td.track-push {
+  background: #3a404c !important;
+  color: #fff !important;
+}
+#trackedPicksTable td.track-pending,
+body.dark-mode #trackedPicksTable td.track-pending {
+  background: #eceff3 !important;
+  color: #2a2f38 !important;
+}
+body.dark-mode .conf-a { background: #257a20 !important; color: #fff !important; }
+body.dark-mode .conf-b { background: #2e7d32 !important; color: #fff !important; }
+body.dark-mode .conf-c { background: #9c6200 !important; color: #fff !important; }
+body.dark-mode .conf-none { background: #0f0f0f !important; color: #9a9a9a !important; }
+.tracker-head {
+  font-size: 13px !important;
+  font-weight: 800 !important;
+}
+
+.track-win {
+  background: #257a20 !important;
+  color: #fff !important;
+  font-weight: 800 !important;
+}
+
+.track-loss {
+  background: #c91920 !important;
+  color: #fff !important;
+  font-weight: 800 !important;
+}
+
+.track-push {
+  background: #3a404c !important;
+  color: #fff !important;
+  font-weight: 800 !important;
+}
+
+.tracker-status-stack {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+}
+
+
+.tracker-manual-btn {
+  background: #eceff3 !important;
+  color: #2a2f38 !important;
+  border: 1px solid #d7dbe1 !important;
+  box-shadow: none !important;
+  padding: 3px 6px !important;
+  margin: 0 !important;
+  min-width: 26px !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+}
+
+body.dark-mode .tracker-manual-btn {
+  background: #1a1a1a !important;
+  color: #ffffff !important;
+  border-color: #2a2a2a !important;
+}
+
+
+.manual-settle-overlay {
+  padding: 18px;
+  box-sizing: border-box;
+}
+.manual-settle-card input {
+  width: 100%;
+  max-width: none;
+  margin: 0 0 12px;
+  font-size: 16px;
+  padding: 10px 8px;
+}
+.manual-settle-teams label span {  overflow: hidden; text-overflow: ellipsis;  }
+
+
+
+
+
+
+.tracker-debug-log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 5px;
+}
+

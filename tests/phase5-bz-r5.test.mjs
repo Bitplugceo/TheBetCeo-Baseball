@@ -1,6 +1,7 @@
 /* Phase 5 cross-engine fixes, baseball, basketball issues 149-185: the analogues that were present.
    Made-up data only, no network (fetch is stubbed). Run: node tests/phase5-bz-r5.test.mjs */
 import fs from "fs";
+import { readSplit } from "../tools/split-text.mjs";
 let pass = 0, fail = 0;
 const ok = (c, msg) => { if (c) pass++; else { fail++; console.log("FAIL:", msg); } };
 function memBucket(init) {
@@ -33,7 +34,7 @@ const evOf = (hs, as, qh, qa, name) => ({ events: [{ id: "1", date: "2026-07-01T
   ok(S.verdict({ marketKey: "ft", side: "OVER", line: 8.5, hid: "1" }, { void: true }).status === "void", "165 a cancelled game still voids at once"); }
 
 /* app mirror */
-{ const w = fs.readFileSync(new URL("../worker/bz-worker.js", import.meta.url), "utf8"), src = w.slice(w.indexOf("const APP_MIRROR_ORIGIN"));
+{ const w = readSplit("worker/bz-worker.js"), src = w.slice(w.indexOf("const APP_MIRROR_ORIGIN"));
   globalThis.fetch = async () => new Response("x", { status: 200, headers: { ETag: '"a"' } });
   const route = new Function(src.replace("async function appMirrorRoute", "return async function appMirrorRoute"))();
   const ask = (p) => route(new Request("https://w" + p), new URL("https://w" + p), "/R/");

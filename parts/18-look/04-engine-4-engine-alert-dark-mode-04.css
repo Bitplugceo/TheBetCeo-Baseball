@@ -1,0 +1,46 @@
+/* PART of index.html. */
+.tracker-empty {
+  padding: 18px 16px;
+  color: var(--tracker-subtext);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+body.dark-mode .tracker-analytics-panel {
+  background: var(--tracker-summary-bg);
+}
+
+.tracker-report-subtitle {
+  margin: 0 0 10px 0;
+  color: var(--tracker-subtext);
+  font-size: 10px;
+  line-height: 1.25;
+  font-weight: 700;
+}
+
+
+.tracker-report-table-wrap {
+  margin: 0;
+  overflow-x: auto;
+}
+
+.tracker-report-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+  font-size: 10px;
+  line-height: 1.2;
+  background: var(--panel);
+}
+
+.tracker-report-table th,
+.tracker-report-table td {
+  border: 1px solid var(--table-border);
+  padding: 5px 4px;
+  text-align: left;
+  vertical-align: top;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: auto;
+}

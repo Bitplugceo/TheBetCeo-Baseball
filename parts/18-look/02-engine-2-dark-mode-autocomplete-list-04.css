@@ -1,0 +1,68 @@
+/* PART of index.html. */
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s !important; } }
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.actions {
+  text-align: center;
+  padding-bottom: 20px;
+}
+
+#runBtn,
+#clearBtn {
+  opacity: 1 !important;
+  border: none !important;
+  cursor: pointer !important;
+  padding: 5px 14px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  min-width: 0 !important;
+  width: auto !important;
+}
+
+#runBtn {
+  background: #257a20 !important;
+  color: #fff !important;
+  box-shadow: 0 2px 8px rgba(58, 156, 53, 0.35) !important;
+}
+
+#runBtn:disabled {
+  opacity: 0.55 !important;
+  cursor: wait !important;
+}
+
+#clearBtn {
+  background: #3a404c !important;
+  color: #fff !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2) !important;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin: 0 6px 10px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+  font-size: 12px;
+  background: var(--panel) !important;
+}
+
+th,
+td {
+  border: 1px solid var(--table-border);
+  padding: 10px 8px !important;
+  text-align: center;
+  vertical-align: middle;
+}
+
+th {
+  background: var(--table-head) !important;
+  color: #fff !important;
+  font-weight: 700;
+}
