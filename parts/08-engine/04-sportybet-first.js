@@ -40,7 +40,7 @@ const BZ_SPORTY_FIRST = (() => {
   const fillAllowed = (cat, k, line) => !!(cat && cat.known && playableKey(k) && cat.offered(k, line));
   function filterRows(rows, cat, opts) {
     const now = Number(opts && opts.now) || Date.now();
-    if (!cat || !cat.known) { (rows || []).forEach((r) => { if (r) { r.bookable = null; r.bookableLabel = "SportyBet list not verified"; } }); return rows; }
+    if (!cat || !cat.known || cat.exact === false) { (rows || []).forEach((r) => { if (r) { r.bookable = false; r.bookableLabel = "SportyBet list not verified"; if (r.pick && r.pick !== "NO PLAY") { r.blockedPick = r.blockedPick || r.pick; r.pick = "NO PLAY"; r.grade = "NaN"; r.paid = null; r.book = null; r.priceReceipt = null; r.reason = "No pick: SportyBet list unknown or not exact-line verified, manual lines included; she only plays SportyBet-listed games and the list is never guessed."; } } }); return rows; }
     const stale = cat.at && now - cat.at > STALE_MS;
     (rows || []).forEach((row) => { if (!row || !row.marketKey) return;
       const okLine = !stale && playableKey(row.marketKey) && cat.offered(row.marketKey, row.line);

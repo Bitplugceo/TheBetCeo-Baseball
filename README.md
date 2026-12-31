@@ -13,7 +13,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 | 04 | **Where games, results and statistics come from** | [`parts/04-data-sources`](parts/04-data-sources) | 1 |
 | 05 | **Games of the day and betting lines** | [`parts/05-games-and-lines`](parts/05-games-and-lines) | 8 |
 | 06 | **Last matches (form) and head to head** | [`parts/06-form-and-meetings`](parts/06-form-and-meetings) | 2 |
-| 08 | **The engine: the numbers behind a prediction** | [`parts/08-engine`](parts/08-engine) | 5 |
+| 08 | **The engine: the numbers behind a prediction** | [`parts/08-engine`](parts/08-engine) | 11 |
 | 09 | **Predict page: from the numbers to the pick** | [`parts/09-predict`](parts/09-predict) | 7 |
 | 10 | **Tracked Picks page** | [`parts/10-tracked-picks`](parts/10-tracked-picks) | 10 |
 | 11 | **Settling picks: win, loss, push** | [`parts/11-settle-picks`](parts/11-settle-picks) | 3 |
@@ -80,13 +80,19 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 </details>
 
 <details>
-<summary><b>08. The engine: the numbers behind a prediction</b> (5)</summary>
+<summary><b>08. The engine: the numbers behind a prediction</b> (11)</summary>
 
 - [parts/08-engine/01-ratings.js](parts/08-engine/01-ratings.js)
 - [parts/08-engine/02-request-run.js](parts/08-engine/02-request-run.js)
 - [parts/08-engine/03-predict-legs-02.js](parts/08-engine/03-predict-legs-02.js)
 - [parts/08-engine/03-predict-legs.js](parts/08-engine/03-predict-legs.js)
 - [parts/08-engine/04-sportybet-first.js](parts/08-engine/04-sportybet-first.js)
+- [parts/08-engine/05-bz-batch1.js](parts/08-engine/05-bz-batch1.js)
+- [parts/08-engine/06-bz-batch2.js](parts/08-engine/06-bz-batch2.js)
+- [parts/08-engine/07-bz-batch3.js](parts/08-engine/07-bz-batch3.js)
+- [parts/08-engine/08-bz-batch4.js](parts/08-engine/08-bz-batch4.js)
+- [parts/08-engine/09-bz-batch5.js](parts/08-engine/09-bz-batch5.js)
+- [parts/08-engine/10-bz-batch6.js](parts/08-engine/10-bz-batch6.js)
 
 </details>
 
@@ -394,7 +400,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 
 The baseball engine, with the same app as the other four. MLB, five markets: Total Runs, First 5 Innings, Home Team Runs, Away Team Runs, Run Line.
 
-**All five markets play.** On past seasons no market has proved a profit yet. One whose picks have clearly lost money (at least 300 of them, a loss of more than twice its uncertainty) stops by itself.
+**All five markets play.** On past seasons no market has proved a profit yet. One whose picks have clearly lost money (proven harm by paired evidence; permanent kill owner-only) stops by itself.
 
 **Hard and Normal.** The page always starts in Hard: a pick stays only when the meetings and the last five games both back it with 60%. Without meetings the last five games decide alone. Normal only shows both checks.
 

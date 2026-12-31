@@ -26,7 +26,7 @@ const BZ_MARKETS = {
 /* LOCKED NOTE #3: chosen by the owner, see LOCKED-NOTES.md. */
 const BZ_ACTIVE_MARKETS = Object.freeze(["ft", "h1", "tth", "tta", "hcp"]);
 const BZ_KNOWN_MARKETS = Object.freeze(BZ_ACTIVE_MARKETS.concat("ml"));
-const BZ_MARKET_OF_ID = Object.freeze({ 258: "ft", 276: "h1", 260: "tth", 261: "tta", 256: "hcp", 251: "ml" });
+const BZ_MARKET_OF_ID = Object.freeze({ 258: "ft", 276: "h1", 260: "tth", 261: "tta", 256: "hcp", 275: "h1hcp", 251: "ml" });
 /* Design: the edge is how many points of win chance we see above the bookmaker's own fair chance. For an even bet 2.5 are needed; the formula asks for fewer on an underdog and for more on a
    favourite. The learner makes it larger or smaller in proportion to these. */
 const BZ_BASE_EDGE = Object.freeze({ mlb: { ft: 2.5, h1: 2.5, tth: 2.5, tta: 2.5, hcp: 2.5, ml: 2.5 } });

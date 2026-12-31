@@ -2,25 +2,9 @@
 
 These rules are for every person and every model that reviews, audits, fixes or builds anything here.
 
-## Rule 1: a fix for one is a fix for all
+## Rule 1: this engine only
 
-There are six engines, and they are one product:
-
-| Engine | Repository |
-|---|---|
-| Basketball | `Bitplugceo/TheBetCeo-Basketball` |
-| Ice hockey | `Bitplugceo/TheBetCeo-Ice-Hockey` |
-| American football | `Bitplugceo/TheBetCeo-American-Football` |
-| Tennis | `Bitplugceo/TheBetCeo-Tennis` |
-| Baseball | `Bitplugceo/TheBetCeo-Baseball` |
-| Football (soccer) | `Bitplugceo/TheBetCeo-Football` |
-
-This repository is **baseball**. Basketball is the reference: what it has and what fits baseball, baseball has too.
-
-- Whatever you fix, change or add in one engine, you do in the other five too, as far as they have that part, in the same piece of work. The owner must never have to ask for it.
-- Before you say that something is done, look in all six. The same feature has the same name, the same look, the same place and the same behaviour in each.
-- **The only exception:** the fix is personal to that engine alone and does not fit the others (a rule of one sport, a market or a data source that only one has). Then say so plainly in your report: which engine, and why it does not fit the rest.
-- If you can not reach one of the six repositories, say which one is still open. Do not call the work finished.
+Baseball stands alone (owner order 31 Dec 2026). Deal only with this engine; do not mirror fixes to other engines. Old fix-for-all rule deleted.
 
 ## Rule 2: only the owner's choices are locked
 

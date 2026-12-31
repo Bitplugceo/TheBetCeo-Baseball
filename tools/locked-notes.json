@@ -52,12 +52,12 @@
  },
  {
   "n": 5,
-  "title": "Home-screen name is TheBetCeo ⚾",
+  "title": "Home-screen name is TheBetCeo \u26be",
   "was": "Add to Home Screen showed a different name (engine title/short name), so the owner had to rename it by hand on her phone.",
-  "now": "Owner order 26 Dec 2026: manifest name and short_name, apple-mobile-web-app-title and page title are all exactly \"TheBetCeo ⚾\", with the shared TheBetCeo engine icon, so Add to Home Screen shows that name and icon by itself. Existing home-screen icons keep their old name until removed and re-added.",
+  "now": "Owner order 26 Dec 2026: manifest name and short_name, apple-mobile-web-app-title and page title are all exactly \"TheBetCeo \u26be\", with the shared TheBetCeo engine icon, so Add to Home Screen shows that name and icon by itself. Existing home-screen icons keep their old name until removed and re-added.",
   "file": "index.html",
   "has": [
-   "content=\"TheBetCeo ⚾\""
+   "content=\"TheBetCeo \u26be\""
   ]
  },
  {
@@ -383,7 +383,7 @@
   "now": "Owner's order of 30 December 2026: nine round keys as big as on the iPhone's own screen, a dot for each of the six digits, and the words of the lock above them. The key with the tick is the Unlock button, and the PIN is written nowhere. The same text in all six engines (shared/look.js and shared/look.css).",
   "file": "index.html",
   "has": [
-   "if (x === \"✓\") { var u = c.querySelector(\".engine-lock-btn, #engineLockBtn\"); if (u) u.click(); return; }",
+   "if (x === \"\u2713\") { var u = c.querySelector(\".engine-lock-btn, #engineLockBtn\"); if (u) u.click(); return; }",
    "--k:min(20.5vw,10.2vh,120px)"
   ],
   "test": "tests/look-page.test.mjs"
@@ -417,7 +417,7 @@
   "now": "Owner's order of 30 December 2026: with the old page its old name is back, on the button and in every message that names it. Football has no such button.",
   "file": "index.html",
   "has": [
-   "▶ Predict</button>"
+   "\u25b6 Predict</button>"
   ],
   "test": "tests/look-page.test.mjs"
  },
@@ -563,5 +563,77 @@
    "only complete a line"
   ],
   "test": "tests/sportybet-first.test.mjs"
+ },
+ {
+  "title": "MLB only, ratings prior labelled (owner, 31 Dec 2026)",
+  "was": "Approved full-close decision.",
+  "now": "Owner approved 31 Dec 2026: MLB only until sealed; ratings/GLM labelled history priors exempt, last-5 gate/display unchanged.",
+  "file": "parts/08-engine/05-bz-batch1.js",
+  "has": [
+   "MLB only until sealed",
+   "history prior"
+  ],
+  "test": "tests/batch1-correctness.test.mjs",
+  "n": 49
+ },
+ {
+  "title": "Unknown SportyBet list NO PLAY (owner, 31 Dec 2026)",
+  "was": "Approved full-close decision.",
+  "now": "Unknown/stale/not exact-line SportyBet catalogue is NO PLAY, manual lines included; catalogue first, fill-only.",
+  "file": "parts/08-engine/04-sportybet-first.js",
+  "has": [
+   "unknown or not exact-line",
+   "manual lines included"
+  ],
+  "test": "tests/batch1-correctness.test.mjs",
+  "n": 50
+ },
+ {
+  "title": "Intervals calibration EV margin (owner, 31 Dec 2026)",
+  "was": "Approved full-close decision.",
+  "now": "80% interval grade/LOCK/rank lower end; one calibration + de-vig market prior live bounded auto-demote; EV margin proven losing band only.",
+  "file": "parts/08-engine/07-bz-batch3.js",
+  "has": [
+   "80% interval",
+   "proven losing band"
+  ],
+  "test": "tests/batch3-intervals.test.mjs",
+  "n": 51
+ },
+ {
+  "title": "Context adapters free (owner, 31 Dec 2026)",
+  "was": "Approved full-close decision.",
+  "now": "Weather/umpire/platoon/bullpen/rest/doubleheader/opener capped live unknown wider; MLB Stats personal-use labelled budgeted, MET free, Odds no-key disabled.",
+  "file": "parts/08-engine/08-bz-batch4.js",
+  "has": [
+   "weather/umpire/platoon/bullpen",
+   "personal-use"
+  ],
+  "test": "tests/batch4-context.test.mjs",
+  "n": 52
+ },
+ {
+  "title": "Learner honesty monitor parlay (owner, 31 Dec 2026)",
+  "was": "Approved full-close decision.",
+  "now": "True LIVE count, kill switch stops all, LEARN applies nothing, brain proof-gated, monitor cell-pause no all-MLB halt, parlay joint never shown.",
+  "file": "parts/08-engine/09-bz-batch5.js",
+  "has": [
+   "kill switch stops",
+   "joint chance/price/return never in slip text"
+  ],
+  "test": "tests/batch5-learning.test.mjs",
+  "n": 53
+ },
+ {
+  "title": "Evidence closing settlement (owner, 31 Dec 2026)",
+  "was": "Approved full-close decision.",
+  "now": "Immutable evidence, receipt, closing T-60/15/last missed never backfilled, per-book settlement listed-pitcher void not push.",
+  "file": "parts/08-engine/06-bz-batch2.js",
+  "has": [
+   "missed_never_backfilled",
+   "listed-pitcher"
+  ],
+  "test": "tests/batch2-evidence.test.mjs",
+  "n": 54
  }
 ]

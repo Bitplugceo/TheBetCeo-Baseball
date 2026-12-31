@@ -37,7 +37,7 @@ function runEngine() {
   }
   const corr = trackerCorrelationBlock(lg, nameA, nameB);
   const snap = AppState.marketSnapshot;
-  const sportyCat = odds.manual ? undefined : (snap && snap.ev && f && String(snap.fixtureId) === String(f.eventId) ? BZ_SPORTY_FIRST.catalogue(snap.ev.markets, snap.checkedAt) : BZ_SPORTY_FIRST.catalogue(null, null));
+  const sportyCat = odds.manual ? BZ_SPORTY_FIRST.catalogue(null, null) : (snap && snap.ev && f && String(snap.fixtureId) === String(f.eventId) ? BZ_SPORTY_FIRST.catalogue(snap.ev.markets, snap.checkedAt) : BZ_SPORTY_FIRST.catalogue(null, null));
   const res = bzPredictLegs({ lg, gH, gA, ns: !!(f && f.ns), odds, h2h, fixture: f, manual: !!odds.manual, learn: !odds.manual && !!f && !bzOnlyShown(), src: "app", sportyCat });
   res.rows.forEach((p) => {
     if (p.pick !== "NO PLAY" && corr[p.marketKey]) { p.blockedPick = p.pick; p.pick = "NO PLAY"; p.grade = "NaN"; p.reason = corr[p.marketKey]; }

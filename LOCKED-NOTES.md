@@ -290,3 +290,39 @@ Before: The three bookmakers' lines were joined and a pick could stand on a mark
 Now: Owner's order of 31 December 2026: she only plays games on SportyBet, so the engine sees the SportyBet catalogue first (cached, minimal calls, budget and refusal backoff), predicts only inside SportyBet-listed markets and lines, and Bangbet/Superbet only complete a line or confirm a price inside that universe. Not listed is NO PLAY; a stale list under a rate limit is NO PLAY, never a guessed list. Winner stays never played (locked #3).  
 Where: `parts/08-engine/04-sportybet-first.js`  
 Behaviour test: `tests/sportybet-first.test.mjs`
+
+**#49 MLB only, ratings prior labelled (owner, 31 Dec 2026)**  
+Before: Approved full-close decision.  
+Now: Owner approved 31 Dec 2026: MLB only until sealed; ratings/GLM labelled history priors exempt, last-5 gate/display unchanged.  
+Where: `parts/08-engine/05-bz-batch1.js`  
+Behaviour test: `tests/batch1-correctness.test.mjs`
+
+**#50 Unknown SportyBet list NO PLAY (owner, 31 Dec 2026)**  
+Before: Approved full-close decision.  
+Now: Unknown/stale/not exact-line SportyBet catalogue is NO PLAY, manual lines included; catalogue first, fill-only.  
+Where: `parts/08-engine/04-sportybet-first.js`  
+Behaviour test: `tests/batch1-correctness.test.mjs`
+
+**#51 Intervals calibration EV margin (owner, 31 Dec 2026)**  
+Before: Approved full-close decision.  
+Now: 80% interval grade/LOCK/rank lower end; one calibration + de-vig market prior live bounded auto-demote; EV margin proven losing band only.  
+Where: `parts/08-engine/07-bz-batch3.js`  
+Behaviour test: `tests/batch3-intervals.test.mjs`
+
+**#52 Context adapters free (owner, 31 Dec 2026)**  
+Before: Approved full-close decision.  
+Now: Weather/umpire/platoon/bullpen/rest/doubleheader/opener capped live unknown wider; MLB Stats personal-use labelled budgeted, MET free, Odds no-key disabled.  
+Where: `parts/08-engine/08-bz-batch4.js`  
+Behaviour test: `tests/batch4-context.test.mjs`
+
+**#53 Learner honesty monitor parlay (owner, 31 Dec 2026)**  
+Before: Approved full-close decision.  
+Now: True LIVE count, kill switch stops all, LEARN applies nothing, brain proof-gated, monitor cell-pause no all-MLB halt, parlay joint never shown.  
+Where: `parts/08-engine/09-bz-batch5.js`  
+Behaviour test: `tests/batch5-learning.test.mjs`
+
+**#54 Evidence closing settlement (owner, 31 Dec 2026)**  
+Before: Approved full-close decision.  
+Now: Immutable evidence, receipt, closing T-60/15/last missed never backfilled, per-book settlement listed-pitcher void not push.  
+Where: `parts/08-engine/06-bz-batch2.js`  
+Behaviour test: `tests/batch2-evidence.test.mjs`
