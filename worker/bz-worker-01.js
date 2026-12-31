@@ -11,6 +11,7 @@ import { seasonStep } from "./season.js";
 import { espnCron } from "./espn.js";
 import { linesPage, linesBooks } from "./lines.js";
 import { appMirrorRoute } from "./bz-worker-02.js";
+import { supplyRoute } from "./supply.js";
 /* Design: Every engine is locked by its worker. */
 export const BZ_LOCK = createEngineLock({ pinVars: ["BZ_ENGINE_PIN"], salt: "bz", bucket: (env) => env && env.BZ_BUCKET });
 export const BZ_PUSH_CFG = { engine: "bz", name: "Baseball", subject: "https://bitplugceo.github.io/TheBetCeo-Baseball/" };
@@ -57,6 +58,10 @@ export const engine = {
         if (!hasStore(env)) return json({ ok: false, error: "no_r2_binding" }, 503);
         const r = request.method === "POST" ? await picksPost(request, env) : request.method === "GET" ? await picksGet(request, new URL(request.url), env) : { status: 405, body: { ok: false, error: "method_not_allowed" } };
         return json(r.body, r.status);
+      }
+      if (p === "/bz/supply" || p === "/bz/evidence" || p === "/bz/closing") {
+        if (!hasStore(env)) return json({ ok: false, error: "no_r2_binding" }, 503);
+        return supplyRoute(request, env);
       }
       const lr = await legacyRoute(request, env, ctx, BUILD); if (lr) return lr;
       return json({ ok: false, error: "not_found" }, 404);

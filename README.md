@@ -13,7 +13,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 | 04 | **Where games, results and statistics come from** | [`parts/04-data-sources`](parts/04-data-sources) | 1 |
 | 05 | **Games of the day and betting lines** | [`parts/05-games-and-lines`](parts/05-games-and-lines) | 8 |
 | 06 | **Last matches (form) and head to head** | [`parts/06-form-and-meetings`](parts/06-form-and-meetings) | 2 |
-| 08 | **The engine: the numbers behind a prediction** | [`parts/08-engine`](parts/08-engine) | 11 |
+| 08 | **The engine: the numbers behind a prediction** | [`parts/08-engine`](parts/08-engine) | 12 |
 | 09 | **Predict page: from the numbers to the pick** | [`parts/09-predict`](parts/09-predict) | 7 |
 | 10 | **Tracked Picks page** | [`parts/10-tracked-picks`](parts/10-tracked-picks) | 10 |
 | 11 | **Settling picks: win, loss, push** | [`parts/11-settle-picks`](parts/11-settle-picks) | 3 |
@@ -24,7 +24,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 | 17 | **Phone app: messages, storage, refresh, cloud copy** | [`parts/17-phone-app`](parts/17-phone-app) | 6 |
 | 18 | **Look: colours, sizes, places** | [`parts/18-look`](parts/18-look) | 39 |
 | 20 | **Files that all six engines share** | [`shared`](shared) | 21 |
-| 21 | **Server: its other files** | [`worker`](worker) | 36 |
+| 21 | **Server: its other files** | [`worker`](worker) | 37 |
 | 22 | **App: service worker and small pages** | front folder | 1 |
 | 23 | **Jobs and tools that run on GitHub** | [`tools`](tools) | 38 |
 | 24 | **Timers on GitHub** | [`.github/workflows`](.github/workflows) | 7 |
@@ -80,7 +80,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 </details>
 
 <details>
-<summary><b>08. The engine: the numbers behind a prediction</b> (11)</summary>
+<summary><b>08. The engine: the numbers behind a prediction</b> (12)</summary>
 
 - [parts/08-engine/01-ratings.js](parts/08-engine/01-ratings.js)
 - [parts/08-engine/02-request-run.js](parts/08-engine/02-request-run.js)
@@ -93,6 +93,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 - [parts/08-engine/08-bz-batch4.js](parts/08-engine/08-bz-batch4.js)
 - [parts/08-engine/09-bz-batch5.js](parts/08-engine/09-bz-batch5.js)
 - [parts/08-engine/10-bz-batch6.js](parts/08-engine/10-bz-batch6.js)
+- [parts/08-engine/11-bz-supply.js](parts/08-engine/11-bz-supply.js)
 
 </details>
 
@@ -287,7 +288,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 </details>
 
 <details>
-<summary><b>21. Server: its other files</b> (36)</summary>
+<summary><b>21. Server: its other files</b> (37)</summary>
 
 - [worker/book-lines.js](worker/book-lines.js)
 - [worker/book-list.js](worker/book-list.js)
@@ -324,6 +325,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 - [worker/season.js](worker/season.js)
 - [worker/settle.js](worker/settle.js)
 - [worker/store.js](worker/store.js)
+- [worker/supply.js](worker/supply.js)
 - [worker/usage.js](worker/usage.js)
 
 </details>
