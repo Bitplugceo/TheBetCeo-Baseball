@@ -29,7 +29,7 @@ function renderTracker() {
   g_trackerRendered = all.slice();
   const r = _rec(all), pend = activePicks.filter((p) => p.nowOff !== true && String(p.resultStatus || "pending").toLowerCase() === "pending"), live = pend.filter((p) => g_liveGameStatus.has(String(p.eventId))).length;
   const voids = all.filter((p) => TableView.isVoid(p)).length;
-  sumEl.innerHTML = `<span id="trackerSummaryCounts">${TableView.counts({ live, waiting: all.filter((p) => p.archived && p.nowOff !== true && String(p.resultStatus || "pending").toLowerCase() === "pending").length, pending: pend.length - live, wins: r.wins, losses: r.losses, pushes: r.pushes, voids })}</span>`;
+  sumEl.innerHTML = `<span id="trackerSummaryCounts">${TableView.counts({ live, waiting: all.filter((p) => p.archived && p.nowOff !== true && String(p.resultStatus || "pending").toLowerCase() === "pending").length, pending: pend.length - live, wins: r.wins, losses: r.losses, pushes: r.pushes, voids }) + PriceReceipt.words(all)}</span>`;
   const fill = document.getElementById("enginePerfFill"), pctEl = document.getElementById("enginePerfPct"); if (fill) fill.style.width = (isFinite(r.winPct) ? Math.round(r.winPct) : 0) + "%"; if (pctEl) pctEl.textContent = isFinite(r.winPct) ? Math.round(r.winPct) + "%" : "NaN";
   syncTrackerModalView(); updateTrackerInsightsButton();
   if (!isTrackerPicksView()) {

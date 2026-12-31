@@ -34,12 +34,12 @@ function pickMainLine(markets, mk, eventId, ev) {
     const os = outs.filter((x) => bzOutcomeSide(mk, x, ev) === "OVER"), us = outs.filter((x) => bzOutcomeSide(mk, x, ev) === "UNDER");
     if (os.length !== 1 || us.length !== 1 || os[0].id == null || us[0].id == null) return null;
     const bk = (o) => ({ eventId: String(eventId), marketId: String(m.id), specifier: spec, outcomeId: String(o.id) });
-    return { line, fav: Number(m.favourite) === 1, open: String(m.status == null ? 0 : m.status) === "0" && bzOutcomeActive(os[0]) && bzOutcomeActive(us[0]), fair: Number(os[0].fair) > 0.02 && Number(os[0].fair) < 0.98 ? Number(os[0].fair) : null, overBook: bk(os[0]), underBook: bk(us[0]), overPaid: PriceRule.price(os[0].paid), underPaid: PriceRule.price(us[0].paid) };
+    return { line, fav: Number(m.favourite) === 1, open: String(m.status == null ? 0 : m.status) === "0" && bzOutcomeActive(os[0]) && bzOutcomeActive(us[0]), fair: Number(os[0].fair) > 0.02 && Number(os[0].fair) < 0.98 ? Number(os[0].fair) : null, overBook: bk(os[0]), underBook: bk(us[0]), overPaid: PriceRule.price(os[0].paid), underPaid: PriceRule.price(us[0].paid), from: m.book ? { book: String(m.book), at: Number(m.at) || null } : undefined };
   }).filter(Boolean);
   const open = all.filter((x) => x.open), rows = (open.length ? open : all).sort((a, b) => a.line - b.line);
   if (!rows.length) return null;
   const main = rows.find((x) => x.fav) || rows[Math.floor((rows.length - 1) / 2)];
-  const leg = (x) => ({ line: x.line, fair: x.fair, overBook: x.overBook, underBook: x.underBook, overPaid: x.open ? x.overPaid : null, underPaid: x.open ? x.underPaid : null });
+  const leg = (x) => ({ line: x.line, fair: x.fair, overBook: x.overBook, underBook: x.underBook, overPaid: x.open ? x.overPaid : null, underPaid: x.open ? x.underPaid : null, from: x.from });
   return Object.assign(leg(main), { ladder: rows.map(leg) });
 }
 /* LOCKED INPUT bzLinesFromMarkets: owner order, do not change. */
@@ -61,7 +61,7 @@ function bzFillLineBoxes(odds) {
    UNDER 9 -> UNDER 9.5, OVER 9 -> OVER 8.5, a home side at -2 -> -1.5. A typed line follows the same rule. */
 function bzHalfLine(line, side) { var n = Number(line); return Number.isInteger(n) ? n + (side === "OVER" ? -0.5 : 0.5) : n; }
 function bzHalfLeg(x, line, rows) {
-  var same = (rows || []).find(function (r) { return Math.abs(Number(r.line) - line) < 1e-6; }); if (same) return { line: line, overBook: same.overBook, underBook: same.underBook, overPaid: same.overPaid, underPaid: same.underPaid };
+  var same = (rows || []).find(function (r) { return Math.abs(Number(r.line) - line) < 1e-6; }); if (same) return { line: line, overBook: same.overBook, underBook: same.underBook, overPaid: same.overPaid, underPaid: same.underPaid, from: same.from };
   var bk = function (b) { return b ? Object.assign({}, b, { specifier: String(b.specifier || "").replace(/(total\s*=\s*)[+-]?[\d.]+/, "$1" + line).replace(/(hcp\s*=\s*)[+-]?[\d.]+/, "$1" + (0 - line)) }) : b; };
   return { line: line, overBook: bk(x.overBook), underBook: bk(x.underBook) };
 }
