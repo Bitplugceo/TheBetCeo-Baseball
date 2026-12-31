@@ -42,4 +42,11 @@ const K = await import("../tools/settings-core.mjs");
 ok("LOCKED #44 the research/backtest settings try last five only, no wider window", JSON.stringify(K.WIN) === "[5]" && K.CFG.length > 0 && K.CFG.every((c) => c[0] === 5) && K.CFG.every((c) => !/last (?:[6-9]|\d\d)/.test(K.cfgText(c))), [K.WIN, K.CFG.slice(0,3)]);
 ok("LOCKED #44 the research rule is the last-5 rule", K.needOf(5) === 3 && K.both60(3, 5, 3)[2] === true && K.both60(2, 5, 5)[2] === false && K.INPUT.includes("meetings, last 5") && !K.INPUT.some((x) => /1\d/.test(x)), K.INPUT);
 
+/* the shared files stand as the other engines have them: one-rule (ice hockey), data quality (football), games used (American football) */
+await import("../shared/data-quality.js"); await import("../shared/games-used.js"); await import("../shared/one-rule.js");
+{ const S = globalThis.engineRule, D = globalThis.DataQuality, G = globalThis.GamesUsed;
+  ok("LOCKED #44 shared one-rule: nothing wider than five, count capped at five, reach stops before a line that does not stand", S.need(6) !== S.need(6) && S.count([9, 9, 9, 9, 9, 9, 9], 5.5, "OVER", 10).used === 5 && S.reach(5.5, (l, up) => up ? l !== 6 : true)[0] === 5.5, [S.need(6), S.count([9, 9, 9, 9, 9, 9, 9], 5.5, "OVER", 10).used]);
+  ok("LOCKED #44 data quality: five is full, four is thin, three is too few, a wider ask is capped at five", D.count(5, 1)[0] === "full" && D.count(4, 1)[0] === "thin" && D.count(3, 1)[0] === "insufficient" && D.count(5, 0, 8)[0] === "full" && D.why(["thin", 0]).includes("4 (few)") && page.includes('thin: "4 (few)"'));
+  ok("LOCKED #44 games used: the count beside a box is out of five, not ten", G.count({ n: 3, season: 3 }) === "3/5 THIS SEASON" && G.count({ n: 5, season: 5 }) === ""); }
+
 console.log((fail ? "FAIL" : "PASS") + " last-5 strip: " + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);

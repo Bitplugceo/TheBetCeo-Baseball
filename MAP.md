@@ -180,7 +180,7 @@ The big files `index.html` are joined from the parts by `node tools/build.mjs`; 
 | 88 | `shared/look.js` | 253 | $, esc, get, put, chosen, phoneDark, isDark, mark and 42 more | 1, 11, 17, 48, 54, 56, 59, 63, 84, 89 | open |
 | 89 | `shared/match-list.js` | 60 | games, head, loading, known, row, draw, settle, choose and 4 more | 1, 2, 3, 6, 7, 11, 15, 17, 88, 98 | open |
 | 90 | `shared/match-open.js` | 64 | name, link, say, wait, open, choose, dayOf, start and 1 more | 28, 48, 53, 88 | open |
-| 91 | `shared/one-rule.js` | 57 | num, need, count, form, agree, reach, hard, paint and 2 more | 54, 85, 92 | open |
+| 91 | `shared/one-rule.js` | 58 | num, need, count, form, agree, reach, hard, paint and 2 more | 54, 85, 92 | open |
 | 92 | `shared/phone-room.js` | 169 | open, rows, missing, noted, read, newest, mark, write and 11 more | 5, 16, 17, 20, 25, 27, 28, 49, 81, 86 | open |
 | 93 | `shared/price-rule.js` | 27 | price, shut, keeps, key, list, of, PriceRule | 12, 18, 41, 54, 81 | open |
 | 94 | `shared/push-all.js` | 51 | get, put, bytes, pathOf, own, awake, note, ask and 4 more | 49, 61, 88 | open |

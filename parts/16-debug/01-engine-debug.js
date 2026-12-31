@@ -12,7 +12,7 @@ const BZ_CONFIG = Object.freeze({
   maxProbSide: 0.85,
   volatilityMult: 1.6, maxPairPicksPerDay: 5, maxPlayerPicksPerDay: 5
 });
-window.DATA_QUALITY_CFG = { full: "5 for each", thin: "few" };
+window.DATA_QUALITY_CFG = { full: "5 for each", thin: "4 (few)" };
 const BZ_MARKETS = {
   ft: { id: 258, label: "Total Runs" },
   h1: { id: 276, label: "First 5 Innings" },
