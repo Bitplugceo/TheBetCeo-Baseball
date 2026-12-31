@@ -30,7 +30,7 @@ const R = await page.evaluate((markets) => {
   const noIds = pickMainLine([{ id: "258", specifier: "total=7.5", status: 2, outcomes: [{ desc: "Over 7.5" }, { desc: "Under 7.5" }] }], "ft", "sr:match:1", ev);
   engineRule.setMode("normal");
   const res = bzPredictLegs({ lg: BZ_LEAGUES.mlb, gH: games(6, 3), gA: games(3, 5), ns: false, odds: Object.assign({ verified: true, fetchedAt: now }, L5), h2h: [0, 1, 2].map((i) => ({ eventId: "m" + i, t: now - (i + 1) * 200 * day, home: 7, away: 5, h1Home: 4, h1Away: 2, ft: 12 + i, h1: 6, tth: 7, tta: 5, hcp: 2, ml: 2 })), rating: { t: 11.8, d: 1.5, n: 9, lk: "mlb", trust: { mlb: { t: [0.3, 0.3], d: [0.6, 0.6] }, part: 0 }, open: { mlb: { ft: 1, h1: 1, tth: 1, tta: 1, hcp: 1, ml: 1 } } }, fixture: null, manual: false, learn: false, src: "test" });
-  const rows = res.rows.map((p) => ({ mk: p.marketKey, pick: p.pick, line: p.line, mid: p.midLine, side: p.side, why: p.reason, priced: Object.keys(p).some((k) => /odds|price|^ev$/i.test(k)), book: p.book && [p.book.marketId, p.book.specifier, p.book.outcomeId].join("|") }));
+  const rows = res.rows.map((p) => ({ mk: p.marketKey, pick: p.pick, line: p.line, mid: p.midLine, side: p.side, why: p.reason, priced: Object.keys(p).some((k) => k !== "priceReceipt" && /odds|price|^ev$/i.test(k)), book: p.book && [p.book.marketId, p.book.specifier, p.book.outcomeId].join("|") }));
   return { lines, mx: mx && { line: mx.line }, mid: mid && mid.line, noIds, bookable: bzLineBookable(L5.ft), rows };
 }, markets);
 ok("the five markets and the winner chance get a line from closed lines", ["ft", "h1", "tth", "tta", "hcp", "ml"].every((k) => R.lines[k]), JSON.stringify(R.lines));
@@ -44,7 +44,7 @@ ok("no favourite: the middle listed line", R.mid === 8.5, String(R.mid));
 ok("outcomes without ids: no line (no line = NO PLAY)", R.noIds === null);
 ok("the prediction runs on all five unpriced lines", R.rows.length === 5 && R.rows.every((r) => Number.isFinite(r.line)), JSON.stringify(R.rows));
 const ft = R.rows.find((r) => r.mk === "ft"); ok("a line without a price is predicted and never played, and the reason is said", ft.mid === 9 && ft.line === 8.5 && ft.side === "OVER" && ft.pick === "NO PLAY" && /No bookmaker shows a price/.test(ft.why), JSON.stringify(R.rows));
-ok("not one of the five is a pick, and no row holds a price", R.rows.every((r) => r.pick === "NO PLAY" && !r.priced), JSON.stringify(R.rows));
+ok("not one of the five is a pick, and no row holds a price but in the receipt the engine keeps for itself", R.rows.every((r) => r.pick === "NO PLAY" && !r.priced), JSON.stringify(R.rows));
 ok("no page errors", errors.length === 0, errors.join(" | "));
 await browser.close();
 console.log("baseball no-price line page tests: " + pass + " passed, " + fail + " failed");
