@@ -76,8 +76,8 @@ Where: `index.html`
 Behaviour test: `tests/games-used-page.test.mjs`
 
 **#13 A box never calls the games of an earlier season verified**  
-Before: The box said 5/5 VERIFIED while some of the five games were from an earlier season.  
-Now: Owner's order of 27 December 2026: "Yes, fix them all, then relock and push to main", on the last-5 window of 31 December 2026 (note #44). The box says "3/5 THIS SEASON + 2 OLDER", and the list of used games marks the older ones. In basketball the home and away boxes hold games of this season only. Baseball uses the last five over the end of a season on purpose. Tennis has no seasons, and football's winter breaks are too long to tell a season by them.  
+Before: The box said 10/10 VERIFIED while some of the ten games were from an earlier season.  
+Now: Owner's order of 27 December 2026: "Yes, fix them all, then relock and push to main". The box says "6/10 THIS SEASON + 4 OLDER", and the list of used games marks the older ones. In basketball the home and away boxes hold games of this season only. Which games count did not change: ice hockey, American football and baseball use the last ten over the end of a season on purpose. Tennis has no seasons, and football's winter breaks are too long to tell a season by them.  
 Where: `index.html`  
 Behaviour test: `tests/games-used-page.test.mjs`
 
@@ -106,7 +106,7 @@ Where: `index.html`
 Behaviour test: `tests/order2.test.mjs`
 
 **#18 The recent form counts games of this season and the last one, nothing older**  
-Before: The last five games were filled up from any older season.  
+Before: The last ten games were filled up from any older season.  
 Now: Owner's order of 29 December 2026: "Anything older than last season should be counted out but if it's still within the range of this current season and last then it's acceptable". One shared rule in all engines: a game of the last twelve months always counts, one older than two years never, and between them the breaks between seasons are counted (tennis: calendar years). The meetings of the two teams have their own rule, and the team ratings weigh old games down by themselves.  
 Where: `index.html`  
 Behaviour test: `tests/order2.test.mjs`
@@ -260,9 +260,3 @@ Before: The slip took the games with the highest chance, whatever league or mark
 Now: Owner's order of 30 December 2026: "I wand it to show the Ev settings too" and "If the engine has looked at everything together, it should now give me games that best match and can be in the same 8 game booking game ... So it might take one game from Germany and put another from Spain". The slip takes the strongest picks of all chosen leagues together; each time a league or a market stands on it already, another pick of it counts one point of chance less, and of one game the market that fits the others is taken. EV (chance times price, less 1) stands in the settings: Off, 0, 3, 5 or 10 percent and more; it begins at Off. On, only picks with a known price that bring at least that much go on the slip, best value first; no price is guessed and none is shown. Kickoff keeps the order of the starts. The same text in all six engines (shared/slip-mix.js).  
 Where: `index.html`  
 Behaviour test: `tests/slip-mix.test.mjs`
-
-**#44 Last five games and last five meetings only (owner, 31 Dec 2026)**  
-Before: The form check, the boxes and the meetings read a wider window, and a missing or level game could pull an older one in to fill it.  
-Now: Owner's order of 31 December 2026: strip the engine to the last five only. Both teams' last five games and the last five meetings are the whole window everywhere: the boxes, the fetch, the ratings file, the worker history and meetings, the form and meetings checks (60% each, at least four games that decide), the volatility guard and the expected line-up. Nothing older is pulled in for a push, a missing first-five-innings score or a short list: fewer than five games for a team is NO PLAY, honestly. The starting pitcher is still named or there are no numbers, and his rating and the learner brain keep their long faded history; no wider form window stands beside them. Saved predictions from the wider rule carry another tag and are made again.  
-Where: `index.html`  
-Behaviour test: `tests/last5-strip.test.mjs`
