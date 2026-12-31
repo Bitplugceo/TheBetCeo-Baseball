@@ -2,6 +2,7 @@
 /* The two extra bookmakers (Bangbet, Superbet): prices are read rightly, games are asked soonest first, a refusal is respected, nothing old is handed out, and they come after all other work of the timer.
    Made-up games only. The markets come from worker/books-sport.js, so the same text stands in the engines that have this reader. */
 import fs from "node:fs"; import * as K from "../worker/books.js"; import * as N from "../worker/books-sport.js";
+import { readSplit } from "../tools/split-text.mjs";
 let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) pass++; else { fail++; console.log("FAIL " + n + (d !== undefined ? " | " + JSON.stringify(d).slice(0, 500) : "")); } };
 const T0 = Date.UTC(2026, 11, 30, 18), M = 60e3, H = 36e5, ID = Object.keys(N.MARKETS);
 /* one market as Bangbet writes it, with prices 1.8, 1.9, 2 ... */
@@ -65,6 +66,6 @@ for (const [name, status, wait] of [["429", 429, 15 * M], ["403", 403, 6 * H]]) 
 { /* the timer: everything else first */
   const { B } = store(), order = [], all = [], real = { waitUntil: (p) => all.push(p) }, last = K.booksLast(real, async (u) => { order.push("book"); return { status: 503, text: async () => "" }; });
   last.ctx.waitUntil(new Promise((f) => setTimeout(() => { order.push("lines"); f(); }, 20))); last.ctx.waitUntil(Promise.reject(new Error("a part that fails"))); last.run(B, T0); await Promise.all(all); ok("the other work is done first, and a part of it that fails stops nothing", order[0] === "lines" && order.includes("book"), order);
-  const src = fs.readFileSync(new URL("../worker/bz-worker.js", import.meta.url), "utf8"), a = src.indexOf("async scheduled("), b = src.slice(a, src.indexOf("\n};", a) < 0 ? undefined : src.indexOf("\n};", a)); ok("the timer of this engine calls it", /booksLast\(ctx\)/.test(b) && /last\.run\(env\.[A-Z_]+, /.test(b), b.slice(0, 200));
+  const src = readSplit("worker/bz-worker.js"), a = src.indexOf("async scheduled("), b = src.slice(a, src.indexOf("\n};", a) < 0 ? undefined : src.indexOf("\n};", a)); ok("the timer of this engine calls it", /booksLast\(ctx\)/.test(b) && /last\.run\(env\.[A-Z_]+, /.test(b), b.slice(0, 200));
 }
 console.log(`extra bookmaker tests: ${pass} passed, ${fail} failed`); if (fail) process.exit(1);

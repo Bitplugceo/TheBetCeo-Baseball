@@ -1,0 +1,88 @@
+/* PART of index.html. */
+input:focus,
+select:focus {
+  outline: none;
+  border-color: #4aa346;
+  box-shadow: 0 0 0 2px rgba(74, 163, 70, 0.12);
+}
+
+input[type="checkbox"] {
+  width: 12px !important;
+  height: 12px !important;
+  min-width: 12px !important;
+  min-height: 12px !important;
+  max-width: 12px !important;
+  max-height: 12px !important;
+  margin-right: 6px !important;
+  vertical-align: middle !important;
+  appearance: checkbox !important;
+  -webkit-appearance: checkbox !important;
+}
+
+button {
+  padding: 8px 16px;
+  margin: 6px;
+  font-weight: 700;
+  background: #313744;
+  color: #fff;
+  border: none;
+  cursor: pointer;
+}
+
+button:hover {
+  opacity: 0.95;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.fetch-btn {
+  background: #2e7d32 !important;
+  color: #fff !important;
+  padding: 6px 12px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  border: none !important;
+  cursor: pointer;
+  margin-top: 4px;
+  box-shadow: 0 2px 6px rgba(73, 164, 67, 0.2);
+}
+
+.fixture-toolbar {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 8px;
+  flex-wrap: wrap;
+}
+
+.fixture-day {
+  background: #eceff3 !important;
+  color: #2a2f38 !important;
+  border: 1px solid #d7dbe1 !important;
+  padding: 6px 10px !important;
+  font-size: 12px !important;
+  font-weight: 700;
+  margin: 0;
+  min-width: 90px !important;
+  text-align: center;
+}
+
+.fixture-day.active {
+  background: #2e7d32 !important;
+  color: #fff !important;
+  border-color: #49a443 !important;
+}
+
+.autocomplete-wrap {
+  position: relative;
+  margin-bottom: 4px;
+}
+
+.autocomplete-wrap input {
+  width: 100%;
+  margin-bottom: 0;
+  box-sizing: border-box;
+}
+

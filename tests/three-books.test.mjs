@@ -1,5 +1,6 @@
 /* LOCKED #1: the three bookmakers of this engine. The lines are joined box by box (worker/book-lines.js), the list and the lines of one game come from them alone (worker/book-list.js). Made-up answers only. Run: node tests/three-books.test.mjs */
 import fs from "node:fs"; import * as K from "../worker/books.js"; import * as L from "../worker/book-lines.js"; import * as N from "../worker/books-sport.js";
+import { readSplit } from "../tools/split-text.mjs";
 let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) pass++; else { fail++; console.log("FAIL " + n + (x === undefined ? "" : " | " + JSON.stringify(x).slice(0, 600))); } };
 const M = 60e3, H = 36e5, T = Date.now(), names = { home: "Home Town", away: "Away City" };
 /* ---- the joining of the lines, with this engine's own markets (worker/books-sport.js) ---- */
@@ -53,7 +54,7 @@ store.set(PRE + "sb/snapshot.json", JSON.stringify(snap)); await K.booksTick({ B
   const no = await get("/sporty/bz/event?id=999"); ok("a game nobody knows has no lines", no.s === 404 && no.j.ok === false); }
 ok("a game that was moved stands at the time of the newer list", L.joinGames({ bangbet: { games: { 5: { at: T + 9 * H, h: "A", a: "B", l: "X - Y", s: T } } } }, [{ eventId: "sr:match:5", estimateStartTime: T + 10 * H, homeTeamName: "A", awayTeamName: "B" }], T).map((g) => g.at - T).join() === String(9 * H));
 { const h = await get("/bz/health"); ok("the health answer tells how the bookmakers are doing and holds no price", Array.isArray(h.j.books) && /^bangbet: last answer/.test(h.j.books[0]) && !/1\.9|"odds"/.test(h.j.books.join()), h.j.books); }
-{ const src = fs.readFileSync(new URL("../worker/bz-worker.js", import.meta.url), "utf8"); ok("the line recorder gets what the bookmakers answered in the timer's run", /last\.run\(env\.BZ_BUCKET, at, \(got\) => linesBooks\(env\.BZ_BUCKET, got, at\)\)/.test(src) && typeof W.default.scheduled === "function"); }
+{ const src = readSplit("worker/bz-worker.js"); ok("the line recorder gets what the bookmakers answered in the timer's run", /last\.run\(env\.BZ_BUCKET, at, \(got\) => linesBooks\(env\.BZ_BUCKET, got, at\)\)/.test(src) && typeof W.default.scheduled === "function"); }
 /* ---- the page: the kept line at once, then the line of this moment ---- */
 { const h = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8"), cut = (name) => { const i = h.indexOf("function " + name + "("), at = h.slice(i - 6, i) === "async " ? i - 6 : i; return h.slice(at, h.indexOf("\n}", i) + 2); }, now = Date.now();
   const young = new Function("BZ_LIST_YOUNG_MS", cut("bzListYoung").includes("\n}") && h.slice(h.indexOf("function bzListYoung("), h.indexOf("\n", h.indexOf("function bzListYoung("))) + "\nreturn bzListYoung;")(6e5);

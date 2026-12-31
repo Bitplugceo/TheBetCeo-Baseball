@@ -1,11 +1,12 @@
 import "./no-pin-open.mjs";
+import { readSplit } from "../tools/split-text.mjs";
 /* Phase 5 cross-engine fixes (baseball), issues 186-222: the ones present here. Made-up data only. */
 import fs from "node:fs";
 import vm from "node:vm";
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) pass++; else { fail++; console.log("  FAIL " + n + (x === undefined ? "" : " " + JSON.stringify(x))); } };
 const root = new URL("..", import.meta.url).pathname;
-const read = (f) => fs.readFileSync(root + f, "utf8");
+const read = (f) => readSplit(f);
 
 /* the browser-free DQ checks stand before the Playwright skip */
 {

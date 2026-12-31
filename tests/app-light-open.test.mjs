@@ -1,5 +1,6 @@
 /* The app opens from its saved copy and downloads the page only when it changed. */
 import fs from "node:fs"; import path from "node:path"; import vm from "node:vm"; import { fileURLToPath } from "node:url";
+import { readSplit } from "../tools/split-text.mjs";
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."), src = fs.readFileSync(path.join(root, "sw-app.js"), "utf8");
 const scope = "https://x.test" + (/github\.io|SCOPE_PATH/.test(src) ? "/Engine/" : "/");
 let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) pass++; else { fail++; console.log("FAIL " + n + (d ? " | " + d : "")); } };
@@ -66,7 +67,7 @@ for (const [n, d, want] of [["null", { json: () => null }, ""], ["a bare text", 
   clients = [tab("https://x.test/other/?next=" + new URL(scope).pathname), tab("https://y.test" + new URL(scope).pathname)]; await click(); ok("a tap on a notification never opens a page of something else", !did.focused.length && did.opened.length === 1, JSON.stringify(did));
   clients.push(tab(scope + "index.html")); await click(); ok("a tap goes to the open app", did.focused.join() === scope + "index.html" && !did.opened.length, JSON.stringify(did)); }
 /* the server side of the check */
-const wf = path.join(root, "worker/bz-worker.js"), w = fs.readFileSync(wf, "utf8"), i = w.indexOf("async function appMirrorRoute"), body = w.slice(i, w.indexOf("\n}\n", i) + 3);
+const wf = path.join(root, "worker/bz-worker.js"), w = readSplit("worker/bz-worker.js"), i = w.indexOf("async function appMirrorRoute"), body = w.slice(i, w.indexOf("\n}\n", i) + 3);
 const hosts = new Set(), real = globalThis.fetch; globalThis.fetch = async (u) => (hosts.add(new URL(u).origin), 0) || new Response("page", { status: 200, headers: { ETag: 'W/"abc"' } });
 const types = (w.match(/^(?:const|var|let) APP_MIRROR_[A-Z]+ = .*$/gm) || []).join("\n");
 const route = new Function(types + "\n" + body.replace(/^async function appMirrorRoute/, "return async function appMirrorRoute"))(), ask = (q) => { const u = new URL("https://w.test/app-mirror/index.html" + q); return route(new Request(u, { headers: { Origin: "https://bitplugceo.github.io" } }), u, "/Engine/"); };
