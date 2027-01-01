@@ -94,18 +94,18 @@ ok(smp.mlb && smp.mlb.markets.length === 3 && /1714/.test(smp.mlb.markets[1].out
 /* 6. legacyCron end to end with a fake SportyBet behind the gate: one request, lists written and tagged */
 _resetLocalGate();
 globalThis.__TN_GATE_GAP_MS = 0;
-{ const ms = snap.pages[1].events[0].markets, ml = ms.find((x) => String(x.id) === "251"), rl = ms.find((x) => String(x.id) === "256"), txt = JSON.stringify(snap.pages); ok(ml.outcomes[0].fair === 0.6 && ml.outcomes[1].fair === 0.4 && Math.abs(rl.outcomes[0].fair - 0.3659) < 1e-4 && !/"odds"|"probability"/.test(txt), "the bookmaker's fair chance is kept, his prices are not: " + JSON.stringify(ml.outcomes)); }
+{ const ms = snap.pages[1].events[0].markets, txt = JSON.stringify(snap.pages); ok(!txt.includes("\"fair\"") && !txt.includes("\"paid\"") && !txt.includes("\"odds\""), "no fair chance, paid or odds kept in the SportyBet catalogue snapshot"); }
 const env2 = { BZ_BUCKET: memBucket(), TEST_LOCAL_GATE: 1 };
 env2.BZ_BUCKET.m.set("bz/v1/espn/mlb/sched.json", { body: JSON.stringify([schedRow]), etag: "s" });
 const realFetch = globalThis.fetch; let sb = 0;
-globalThis.fetch = async (u) => { const s = String(u); if (/sportybet\.com/.test(s)) { sb++; ok(/sportId=sr%3Asport%3A3&marketId=258,276,260,261,256,251&/.test(s), "SportyBet asked for Baseball and exactly the six markets: " + s); return new Response(JSON.stringify(upcoming), { status: 200 }); } return new Response(JSON.stringify({ events: [] }), { status: 200 }); };
+globalThis.fetch = async (u) => { const s = String(u); if (/sportybet\.com/.test(s)) { sb++; ok(/sportId=sr%3Asport%3A3&marketId=258,276,260,261,256&/.test(s), "SportyBet asked for Baseball and exactly the five played markets, winner never: " + s); return new Response(JSON.stringify(upcoming), { status: 200 }); } return new Response(JSON.stringify({ events: [] }), { status: 200 }); };
 const res = await L.legacyCron(env2, now, null, (page) => linesPage(env2.BZ_BUCKET, page));
 ok(sb === 1 && res.job === "snapshot" && res.res && res.res.ok, "one SportyBet request per cron run: " + JSON.stringify(res).slice(0, 300));
 Date.now = () => now + 60e3;
 const res2 = await L.legacyCron(env2, now + 60e3);
 Date.now = () => now;
 ok(sb === 1 && res2.job === null, "nothing due a minute later: no SportyBet request, lists re-tagged");
-{ const raw = [...env2.BZ_BUCKET.m].filter((x) => x[0].startsWith("bz/v1/lines/raw/sb-")); ok(raw.length === 1 && JSON.stringify(JSON.parse(raw[0][1].body).raw) === JSON.stringify(upcoming) && !JSON.stringify(res).includes("bizCode"), "the page SportyBet answered with is put away once for the line history, and stays out of the run's log"); }
+{ const raw = [...env2.BZ_BUCKET.m].filter((x) => x[0].startsWith("bz/v1/lines/raw/")); ok(raw.length === 0, "raw SportyBet page is not stored (line recorder deleted)"); }
 globalThis.fetch = realFetch; delete globalThis.__TN_GATE_GAP_MS;
 /* the page read next is the one whose last try is the longest ago: a refused page never keeps the others waiting */
 { const st = { snap: { nPages: 3 }, tried: {} }, seq = [], M = 60e3; let tt = now; for (let i = 0; i < 6; i++) { const j = L.nextJob(st, tt, 0); seq.push(j ? j.page : 0); if (j) st.tried[j.page] = tt; tt += 10 * M; }
@@ -118,7 +118,7 @@ const call = async (e, path) => { const r = await W.fetch(new Request("https://b
 let r = await call(env2, "/sporty/bz/list?league=mlb");
 ok(r.status === 200 && r.body.ok && r.body.data.tournaments.length === 1 && r.body.data.tournaments[0].key === "mlb" && r.body.data.tournaments[0].events[0].espn.id === "401873300", "list route: MLB fixtures with their ESPN game");
 r = await call(env2, "/sporty/bz/event?id=sr:match:61301");
-ok(r.status === 200 && r.body.data.homeTeamName === "Colorado Rockies" && r.body.data.markets.length === 3, "event route: one fixture with its markets");
+ok(r.status === 200 && r.body.data.homeTeamName === "Colorado Rockies" && Array.isArray(r.body.data.markets) && r.body.data.sportyKnown === true && Array.isArray(r.body.data.sportyMarkets), "event route: one fixture, Bangbet markets plus SportyBet catalogue flags");
 r = await call(env2, "/sporty/bz/event?id=sr:match:404");
 ok(r.status === 404 && r.body.error === "event_not_in_snapshot", "unknown event: 404, nothing made up");
 /* history: build a small league of finals */

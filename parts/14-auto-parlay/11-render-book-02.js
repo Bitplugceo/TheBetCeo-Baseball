@@ -3,7 +3,7 @@ function preflightLegs(snapshot) {
   var candidates = [], skipped = [];
   snapshot.forEach(function (g) {
     var b = g && g.best, k = b && b.book, name = legName(g);
-    if (!bookComplete(k)) skipped.push(name + " (no complete SportyBet selection)");
+    if (!bookComplete(k)) skipped.push(name + " (no complete Bangbet selection)");
     else if (!autoBookOk({ marketKey: b.marketKey, pick: b.pick, side: b.side, book: k })) skipped.push(name + " (not a verified selection of this market)");
     else if (b.missing && b.missing.length) skipped.push(name + " (snapshot missing " + b.missing.join(",") + ")");
     else if (hasStarted(g)) skipped.push(name + " (already started)");
@@ -16,11 +16,6 @@ async function poolMap(items, limit, fn) {
   async function worker() { while (next < items.length) { var i = next++; res[i] = await fn(items[i], i); } }
   var ws = []; for (var w = 0; w < Math.min(limit, items.length); w++) ws.push(worker());
   await Promise.all(ws); return res;
-}
-/* what the bookmaker pays now for a leg, at its own line and side */
-function bzPriceNow(fresh, v) {
-  var b = v.game.best, k = v.book, x = fresh && fresh[b.marketKey], i = -1, r = x && [x].concat(x.ladder || []).filter(function (y) { if (!y.overBook || !y.underBook) return false; var n = [y.overBook, y.underBook].findIndex(function (z) { return String(z.marketId) === String(k.marketId) && String(z.specifier) === String(k.specifier) && String(z.outcomeId) === String(k.outcomeId); }); if (n >= 0) i = n; return n >= 0; })[0];
-  return r ? PriceRule.price([[r.overPaid, r.underPaid][i], x.paid && r === x ? x.paid[i] : null].filter(function (p) { return PriceRule.price(p) !== null; })[0]) : null;
 }
 /* the lines the bookmaker offers now for one market, in the form SlipBook reads */
 function bzBookRows(fresh, mk) {
@@ -50,12 +45,5 @@ async function validateLegs(candidates, skipped) {
     else if (hasStarted(v.game)) skipped.push(legName(v.game) + " (started during live validation)");
     else accepted.push(v);
   });
-  return root.SlipBook.paying(accepted, function (v) { return bzPriceNow(v.fresh, v); }, function (v, why) { skipped.push(legName(v.game) + " (" + why + ")"); });
-}
-/* Design: SportyBet refuses a whole slip for one leg it does not take; that leg is looked for, left out and named, and the others are booked (SlipBook, the same in all engines). */
-async function bookSafe(accepted, skipped, say) {
-  try {
-    var r = await root.SlipBook.run(accepted, { send: async function (part) { postBook.dropped = []; var c = await postBook(part); return { code: c, dropped: postBook.dropped }; }, name: function (v) { return v.label || legName(v.game); }, sure: function (v) { return v.sure === true; }, others: function (v) { return v.others ? v.others() : []; }, say: function (t) { if (say) say.innerHTML = '<div class="apMuted">' + esc(t) + "</div>"; } });
-    r.out.forEach(function (t) { skipped.push(t); }); if (!r.legs.length) throw new Error("SportyBet left out every game; nothing is on a code"); r.moved = root.SlipBook.moved(r.legs, function (v) { return legName(v.game); }); return r;
-  } catch (e) { (e && e.out || []).forEach(function (t) { skipped.push(t); }); throw e; }
+  return accepted; /* no price gate: a leg stands on its Bangbet line and our number */
 }

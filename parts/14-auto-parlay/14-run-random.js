@@ -4,11 +4,11 @@ async function runRandom(allowPartial) {
   var n = multiN(), skipped = [];
   try {
     var pf = preflightLegs(m.snapshot); skipped = pf.skipped;
-    m.out.innerHTML = '<div class="apMuted">Checking ' + pf.candidates.length + ' game' + (pf.candidates.length === 1 ? "" : "s") + ' on SportyBet…</div>';
+    m.out.innerHTML = '<div class="apMuted">Checking ' + pf.candidates.length + ' game' + (pf.candidates.length === 1 ? "" : "s") + ' on Bangbet…</div>';
     var accepted = await validateLegs(pf.candidates, skipped);
-    if (slipChanged(m)) { m.out.innerHTML = '<div class="apNote">The displayed slip changed while SportyBet validation was running. Review it and tap again; nothing was submitted.</div>'; return; }
+    if (slipChanged(m)) { m.out.innerHTML = '<div class="apNote">The displayed slip changed while the Bangbet line check was running. Review it and tap again; nothing was submitted.</div>'; return; }
     var pool = accepted.filter(function (v) { return !usedAlready(v.game); });
-    if (!accepted.length) { m.out.innerHTML = '<div class="apNote">Nothing booked: no displayed game passed the live SportyBet check.</div>' + skipHtmlOf(skipped); return; }
+    if (!accepted.length) { m.out.innerHTML = '<div class="apNote">Nothing booked: no displayed game passed the live Bangbet line check.</div>' + skipHtmlOf(skipped); return; }
     if (!pool.length) { m.out.innerHTML = '<div class="apNote">All ' + accepted.length + ' valid games are already inside random codes. Tap <b>Clear random</b> to start over.</div>' + skipHtmlOf(skipped); return; }
     if (pool.length < n && !allowPartial) {
       m.out.innerHTML = '<div class="apNote">Only ' + pool.length + ' unused valid game' + (pool.length === 1 ? "" : "s") + ' left (you asked for ' + n + '). No code was booked.<div style="margin-top:8px"><button type="button" class="apTool pri" data-act="rand-partial" style="justify-content:center">🔀 Book the remaining ' + pool.length + '</button></div></div>' + skipHtmlOf(skipped);
@@ -16,17 +16,18 @@ async function runRandom(allowPartial) {
     }
     var pick = shuffled(pool).slice(0, n);
     if (m.btn) m.btn.textContent = "Booking " + pick.length + " random leg" + (pick.length === 1 ? "" : "s") + "…";
-    var bang = bangCode(pick, "Bangbet code (backup of a random code)", null).then(bangHtml);
-    var asked = pick.length, booked = await bookSafe(pick, skipped, m.out).catch(async function (e) { m.bang = await bang; throw e; }), code = booked.code; pick = booked.legs;
+    var asked = pick.length, booked = await bangCode(pick, "Bangbet random code", null);
+    if (!booked.code) throw new Error(booked.text.replace(/^No Bangbet code: /, ""));
+    var code = booked.code; pick = booked.legs;
     if (!codesLost.rnd) rndLoad(); /* another tab may have booked since: its codes stay */
     pick.forEach(function (v) { RND.used[bookIdOf(v.game)] = Date.now(); if (v.game && v.game.key) RND.used[v.game.key] = Date.now(); });
     RND.codes.push({ code: code, ts: Date.now(), legs: pick.map(function (v) { return legLine(v.game); }), out: skipped.slice(0, 50), moved: booked.moved }); if (RND.codes.length > BK_MAX) RND.codes = RND.codes.slice(-BK_MAX);
     rndSave(); renderRand();
-    var left = pool.length - asked; /* a game that SportyBet refused is not left over */
-    m.out.innerHTML = '<div class="apMuted" style="padding:4px 0">Random code booked · ' + pick.length + ' game' + (pick.length === 1 ? "" : "s") + ' · ' + left + ' unused valid game' + (left === 1 ? "" : "s") + ' left' + (skipped.length ? " · " + skipped.length + " skipped" : "") + "</div>" + goneOn(m) + await bang + movedHtmlOf(booked.moved) + skipHtmlOf(skipped);
+    var left = pool.length - asked;
+    m.out.innerHTML = '<div class="apMuted" style="padding:4px 0">Random code booked · ' + pick.length + ' game' + (pick.length === 1 ? "" : "s") + ' · ' + left + ' unused valid game' + (left === 1 ? "" : "s") + ' left' + (skipped.length ? " · " + skipped.length + " skipped" : "") + "</div>" + goneOn(m) + bangHtml(booked) + movedHtmlOf(booked.moved) + skipHtmlOf(skipped);
     updateMultiHint();
   } catch (e) {
-    m.out.innerHTML = '<div class="apNote" style="color:#d92d2a">Could not book random picks: ' + esc(e && e.message ? e.message : e) + "</div>" + (m.bang || "") + skipHtmlOf(skipped);
+    m.out.innerHTML = '<div class="apNote" style="color:#d92d2a">Could not book random picks: ' + esc(e && e.message ? e.message : e) + "</div>" + skipHtmlOf(skipped);
   } finally { multiEnd(m); }
 }
 function bindMulti() {
@@ -36,7 +37,7 @@ function bindMulti() {
   if (bw) bw.addEventListener("click", function (e) {
     var b = e.target && e.target.closest ? e.target.closest('[data-act="bk-clear"]') : null; if (!b) return;
     if (ctx.bookBusy || ctx.multiBusy) { root.alert("A booking is running. Clear the list when it is done."); return; }
-    if (root.confirm("Clear all booked codes from this list? The codes stay valid on SportyBet; this only removes them from here.")) bkReset();
+    if (root.confirm("Clear all booked codes from this list? The codes stay valid on Bangbet; this only removes them from here.")) bkReset();
   });
   var sp = $("apSplitBtn"), sh = $("apShuffleBtn"), go = $("apMultiGo"), x = $("apMultiX"), mi = $("apMultiMinus"), pl = $("apMultiPlus"), inp = $("apMultiN"), rw = $("apRandWrap"), out = $("apSplitOut");
   if (sp) sp.addEventListener("click", function () { setMultiMode("split"); });

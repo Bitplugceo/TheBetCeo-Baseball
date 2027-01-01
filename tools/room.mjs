@@ -1,7 +1,6 @@
 /* Design: How much of Cloudflare's free room is used: requests of each day of the last week (100,000 a day are free, every engine shall stay under 60,000), and
    what lies in the storage, by folder (10 GB are free). Only reads; prints folders, counts and sizes, never a name of a file. The same file stands in the other engines.   CF_TOKEN=... [CF_ACC=...] R2_BUCKET=... node tools/room.mjs */
-import { fileURLToPath } from "url"; import path from "path"; import { openStore } from "./r2-store.mjs"; import { bookTell } from "../worker/book-log.js";
-const DAY = 864e5, MB = (b) => (b / 1e6).toFixed(1) + " MB";
+import { fileURLToPath } from "url"; import path from "path"; import { openStore } from "./r2-store.mjs"; const DAY = 864e5, MB = (b) => (b / 1e6).toFixed(1) + " MB";
 /* the first two parts of a name that are no number, date or user: "bz/v1/picks/", so the public log shows no person and no game */
 export function folderOf(key) { const p = String(key).split("/").slice(0, -1), out = []; for (const x of p) { if (out.length >= 4 || !/^[a-z][a-z0-9_-]{0,24}$/i.test(x) || /\d{3,}/.test(x) || (out.some((y) => /^(picks|users?|learn|evidence|kv|hist|ledger|sync|tracker|push|settings|brain|players|fails|fast|serve|finals|days|names)$/i.test(y)) && !/^v\d$/.test(x))) break; out.push(x); } return (out.join("/") || "(top)") + "/"; }
 export function folders(list, now) {

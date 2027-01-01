@@ -69,7 +69,7 @@ function bzVerifiedEventFromRawListMarkets(f) {
 function bzVerifiedEventFromFixtureSnapshot(f) { return bzVerifiedEventFromRawListMarkets(f); }
 /* END LOCKED INPUT */
 function bzLineBookable(x) {
-  const validBook = (b) => !!(b && b.eventId && b.marketId && b.outcomeId && (String(b.marketId) === "251" || String(b.specifier == null ? "" : b.specifier).trim()));
+  const validBook = (b) => !!(b && b.eventId && ["258","276","260","261","256"].includes(String(b.marketId)) && b.outcomeId && String(b.specifier == null ? "" : b.specifier).trim()); /* winner never */
   const ob = x && x.overBook, ub = x && x.underBook;
   return !!(x && Number.isFinite(Number(x.line)) && !bzIsQuarterLine(Number(x.line)) &&
     validBook(ob) && validBook(ub) && String(ob.eventId) === String(ub.eventId) && String(ob.marketId) === String(ub.marketId) &&

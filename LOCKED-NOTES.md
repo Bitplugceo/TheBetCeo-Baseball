@@ -4,11 +4,11 @@ This engine starts as new: everything in it may be checked, and a fault may be r
 
 **Only the points below are no faults. The owner chose or decided each of them, and only the owner can change one.** Do not report them and do not change them. The code round them is no exception: it may hold faults like any other. A test holds each of them (tests/locked-notes.test.mjs).
 
-**#1 Three bookmakers alone: the line read last counts, the others confirm it**  
-Before: Cloudbet's line stood first. Its closed lines had no price, and SportyBet's stored line could be 30 minutes old while another bookmaker had one of now.  
-Now: Owner's orders of 30 December 2026: "Then Let's use those 3 alone" (Bangbet, SportyBet and Superbet; "delete the rest permanently") and "We should confirm all the lines together. Maybe sportybet own is 30 minutes old and the other two can use latest. That's what we will use". For each box (a market, or the first five innings of it) the whole box comes from the bookmaker that was read last; read within the same three minutes Bangbet goes before SportyBet and SportyBet before Superbet. A line never gets the price of another line, moment or bookmaker. The others confirm it: how many show the same main line is counted. Nothing older than 90 minutes counts, a box nobody shows stays NaN. A game that is opened is asked for at that moment at Bangbet, and at Superbet where Bangbet shows little of it; SportyBet is never asked more often for it, its page comes by the timer as before. SportyBet is asked for one page every 30 minutes, not every 10, because it refused about every second read; since 29 December 2026 every page is read again after 30 minutes, one page every ten minutes. Booking has its own lane and does not wait for it.  
+**#1 Bangbet lines only (owner, 1 Jan 2027; supersedes three bookmakers)**  
+Before: Three bookmakers joined, newest box counted.  
+Now: Bangbet lines only; SportyBet is a cached market-level catalogue check; Superbet deleted.  
 Where: `worker/book-lines.js`  
-Behaviour test: `tests/three-books.test.mjs`
+Behaviour test: `tests/jan1-decisions.test.mjs`
 
 **#2 Two quick taps on the refresh button lock the app**  
 Before: The word PREDICTIONS in the header was the lock button.  
@@ -18,7 +18,7 @@ Behaviour test: `tests/look-page.test.mjs`
 
 **#3 No winner market**  
 Before: The owner said on 25 December 2026: no winner market in any of the five engines. Baseball still predicted the winner of the game; ice hockey only named it in its list of allowed markets; the other three had none.  
-Now: No engine predicts, plays or books a market that is only on the winner. The handicap and Winner & Total stay. Winner picks of before that day keep their name and their result. Baseball still reads the bookmaker's chance on the winner, because its formula takes the expected margin from it.  
+Now: Winner never played and never read; active markets are ft, h1, tth, tta, hcp (owner, 1 Jan 2027).  
 Where: `index.html`  
 Behaviour test: `tests/verified-fixes.test.mjs`
 
@@ -111,23 +111,23 @@ Now: Owner's order of 29 December 2026: "Anything older than last season should 
 Where: `index.html`  
 Behaviour test: `tests/order2.test.mjs`
 
-**#19 The price is kept with every line the recorder sees**  
-Before: The recorder kept prices only for the first and the last look at a game. A pick made in between had no price: 189 of 1,841 played picks in basketball had one.  
-Now: Owner's order of 29 December 2026: "if price is available then record it". Every move of the main line keeps both prices, and a price that changes by 0.05 or more is written down too. The price of a pick is the one that stood at its line when it was made, SportyBet's first, else Bangbet's, else Superbet's; else the first or last look as before. Without any price the pick stays as it is.  
-Where: `tools/money-core.mjs`  
-Behaviour test: `tests/order2.test.mjs`
+**#19 No price kept (owner, 1 Jan 2027; supersedes price recorder)**  
+Before: The recorder kept a price with every line.  
+Now: Line recorder, CLV/closing and money tools deleted; odds transient only for main-line identification and the Bangbet booking payload.  
+Where: `worker/lines.js`  
+Behaviour test: `tests/jan1-decisions.test.mjs`
 
-**#20 The price is known to the engine only and is never shown, and a pick without a price is no pick (owner, 29 and 31 Dec 2026)**  
-Before: First, by the owner's order of 29 December 2026, a pick without a price was made as always. That is over.  
-Now: Owner's order of 29 December 2026: "let it be known to the engine alone it should never show". No page shows a price beside a pick. Owner's order of 31 December 2026: "every line must have a price; any pick without price is NO PLAY". A suspended line, a line typed by hand or one that no bookmaker prices now is NO PLAY with the reason in words; the engine's own opinion is kept with it and goes on being judged. No price is invented or taken from another line.  
-Where: `shared/price-rule.js`  
-Behaviour test: `tests/order2.test.mjs`
+**#20 No odds/price in decisions (owner, 1 Jan 2027; supersedes price rule)**  
+Before: A pick without a price was NO PLAY.  
+Now: Value door deleted: no odds/price in decisions, display or settings; projection is ratings alone, edge is fair line less Bangbet line in runs.  
+Where: `shared/bz-formula.js`  
+Behaviour test: `tests/jan1-decisions.test.mjs`
 
-**#21 A pick that its own price can not pay is no pick**  
-Before: Nothing asked whether the price pays for the win chance: a pick of 62% was played at 1.45 too, where it loses money by its own number.  
-Now: Owner's order of 29 December 2026: "if price is available use it, if not then let it work like that". After all other rules, a pick with a known price stays only when the win chance it is played on, times that price, is more than 1; else it is NO PLAY with the reason in words, without the number. No price: no pick (owner, 31 December 2026). The stricter form, with the learned honest chance or a margin on top, is NOT used: it is measured every day by the money job (chance times price, kept against dropped, 300 games needed) and tells when it is proven. The learner goes on judging the line alone.  
-Where: `shared/price-rule.js`  
-Behaviour test: `tests/order2.test.mjs`
+**#21 No price-pay gate (owner, 1 Jan 2027; supersedes)**  
+Before: A pick its price could not pay was no pick.  
+Now: No EV/price gate anywhere; percentage edge thresholds decide: total 3.3% of line, first-five/team 4.7% of line, run line 3.4% of expected-total base, shown in runs.  
+Where: `shared/bz-formula.js`  
+Behaviour test: `tests/jan1-decisions.test.mjs`
 
 **#22 Wide line ranges: no block any more**  
 Before: A line typed as a range, such as 5.5-11.5, was thrown away without a word. There was never a wide-range block here.  
@@ -249,23 +249,23 @@ Now: Owner's order of 30 December 2026: "Every already predicted games should fe
 Where: `.github/workflows/shadow-run.yml`  
 Behaviour test: `tests/every-ten.test.mjs`
 
-**#42 Two more bookmakers are read for prices (owner, 30 Dec 2026)**  
-Before: A price could only come from SportyBet or Cloudbet. A closed line, or a game whose copy of SportyBet was old, had no price anywhere else.  
-Now: Owner's order of 30 December 2026, after the same was approved for basketball: "Yes. And that's how we will do it for the rest of the engines too". Bangbet, then Superbet, are read by the timer after all its other work: soonest games first, a few in each run, with a daily cap and long pauses after a refusal. The prices are kept with the bookmaker's name and their age and are never handed out after 90 minutes. Since the same day their lines are the lines of the engine (#1). When a prediction is saved without a price of its own, the kept price at exactly the same market, line and side is noted beside it (shadowPrice), or the reason why there is none.  
-Where: `worker/books.js`  
-Behaviour test: `tests/books.test.mjs`
+**#42 Bangbet read alone (owner, 1 Jan 2027; supersedes shadow prices)**  
+Before: Other bookmakers were read for shadow prices.  
+Now: Only Bangbet is read for lines; odds transient for main-line identification, not stored (line keys + main + shut only) and never sent to the page.  
+Where: `worker/books-02.js`  
+Behaviour test: `tests/jan1-decisions.test.mjs`
 
-**#43 The slip of Auto Parlay is mixed over leagues and markets, and holds only what is worth its price (owner, 30 and 31 Dec 2026)**  
-Before: The slip took the games with the highest chance, whatever league or market they came from. EV was a setting with five choices that began at Off.  
-Now: Owner's order of 30 December 2026: "I wand it to show the Ev settings too" and "If the engine has looked at everything together, it should now give me games that best match and can be in the same 8 game booking game ... So it might take one game from Germany and put another from Spain". The slip takes the strongest picks of all chosen leagues together; each time a league or a market stands on it already, another pick of it counts one point of chance less, and of one game the market that fits the others is taken. Owner's order of 31 December 2026: "For the Ev just make one settings permanent" and "Auto Parlay up to 8 legs only as many as pass EV gate never fill count". The choice is gone; one rule is always on: a pick goes on the slip only when a price is known and its EV (chance times price, less 1) is above 0, best value first. Owner's later order of the same day: "Dont let it cap at 8, let it be unlimited": the slip holds every pick that is worth its price, unless she sets a number herself; it is never filled up with others. One code of SportyBet holds at most 50 games; Split makes several codes. The higher levels of 3, 5 and 10 percent are only measured, not used. No price is guessed and none is shown. Kickoff keeps the order of the starts. The same text in all six engines (shared/slip-mix.js).  
+**#43 Auto Parlay slip mixed over leagues and markets, no price (owner, 1 Jan 2027; supersedes EV slip)**  
+Before: The slip held only picks that passed an EV/value check at a known price.  
+Now: Owner, 1 Jan 2027: no odds or price in decisions, display or settings. The slip takes the strongest picks of all chosen leagues together, ranked by win chance; each time a league or a market stands on it already, another pick of it counts one point of chance less, and of one game the market that fits the others is taken. Never filled up; the owner can set the number of legs. Booking is a Bangbet code of at most 50 games, which Diana converts to SportyBet herself.  
 Where: `index.html`  
 Behaviour test: `tests/slip-mix.test.mjs`
 
-**#44 Every pick keeps a price receipt (owner, 30 and 31 Dec 2026)**  
-Before: Only the price of the picked side was kept, without the bookmaker, the other side's price, the time or the reason when there was none.  
-Now: Owner's order of 31 December 2026, as basketball has it since 30 December: every pick keeps a receipt of what it was made against: the bookmaker, the market, the line, the side, both prices, whether it was the main line and when the price was read, or PRICE_MISSING with the reason. It is written once and never changed. It is for the engine only: no page shows a price; the tracker says how many picks have one. It asks no bookmaker anything more.  
-Where: `shared/price-receipt.js`  
-Behaviour test: `tests/price-receipt.test.mjs`
+**#44 No price receipt (owner, 1 Jan 2027; supersedes)**  
+Before: Every pick kept a price receipt.  
+Now: Price receipt deleted from page, worker and storage; evidence rows carry market, line, pick, edge runs and percentages only.  
+Where: `parts/08-engine/06-bz-batch2.js`  
+Behaviour test: `tests/jan1-decisions.test.mjs`
 
 **#45 What the learners really did stands on top of the Learning page (owner, 31 Dec 2026)**  
 Before: The page counted the live changes in one of its boxes; what the last change was had to be looked up in the logs further down.  
@@ -281,15 +281,15 @@ Behaviour test: `tests/shared-same.test.mjs`
 
 **#47 Staking is deleted for good (owner, 31 Dec 2026)**  
 Before: The measuring tool of the value levels held empty places for a bankroll, a unit and loss limits, and a few texts spoke of staking.  
-Now: Owner's ruling of 31 December 2026: "Staking: delete it permanently. I will not give staking amounts. Remove it entirely, not just switched off." No engine has a place for an amount, works one out or advises one. The least price a pick may have stays: it is a rule about the price, not about money. The word "stake limit" stays only where SportyBet itself refuses a slip for that reason.  
+Now: Owner's ruling of 31 December 2026: "Staking: delete it permanently. I will not give staking amounts. Remove it entirely, not just switched off." No engine has a place for an amount, works one out or advises one. Owner, 1 Jan 2027: no least-price rule either; no odds or price decides, is shown, or is kept. The word "stake limit" stays only where a bookmaker itself refuses a slip for that reason.  
 Where: `tests/no-staking.test.mjs`  
 Behaviour test: `tests/no-staking.test.mjs`
 
-**#48 SportyBet-first: only games and markets SportyBet listed are predicted (owner, 31 Dec 2026)**  
-Before: The three bookmakers' lines were joined and a pick could stand on a market or line only Bangbet or Superbet offered, which the owner cannot play.  
-Now: Owner's order of 31 December 2026: she only plays games on SportyBet, so the engine sees the SportyBet catalogue first (cached, minimal calls, budget and refusal backoff), predicts only inside SportyBet-listed markets and lines, and Bangbet/Superbet only complete a line or confirm a price inside that universe. Not listed is NO PLAY; a stale list under a rate limit is NO PLAY, never a guessed list. Winner stays never played (locked #3).  
+**#48 SportyBet market-level check (owner, 1 Jan 2027; supersedes SportyBet-first exact line)**  
+Before: Only exact SportyBet-listed lines were predicted.  
+Now: Cached SportyBet catalogue checked at market level before predicting; unlisted market is NO PLAY for that market only, exact SportyBet line never required, minimal SportyBet calls.  
 Where: `parts/08-engine/04-sportybet-first.js`  
-Behaviour test: `tests/sportybet-first.test.mjs`
+Behaviour test: `tests/jan1-decisions.test.mjs`
 
 **#49 MLB only, ratings prior labelled (owner, 31 Dec 2026)**  
 Before: Approved full-close decision.  
@@ -297,32 +297,44 @@ Now: Owner approved 31 Dec 2026: MLB only until sealed; ratings/GLM labelled his
 Where: `parts/08-engine/05-bz-batch1.js`  
 Behaviour test: `tests/batch1-correctness.test.mjs`
 
-**#50 Unknown SportyBet list NO PLAY (owner, 31 Dec 2026)**  
-Before: Approved full-close decision.  
-Now: Unknown/stale/not exact-line SportyBet catalogue is NO PLAY, manual lines included; catalogue first, fill-only.  
+**#50 Stale/absent SportyBet catalogue NO PLAY that market (owner, 1 Jan 2027; supersedes)**  
+Before: Unknown or non-exact catalogue blocked everything.  
+Now: Stale or absent catalogue is NO PLAY for each affected market only, manual lines included; other listed markets still play.  
 Where: `parts/08-engine/04-sportybet-first.js`  
-Behaviour test: `tests/batch1-correctness.test.mjs`
+Behaviour test: `tests/jan1-decisions.test.mjs`
 
-**#51 Intervals calibration EV margin (owner, 31 Dec 2026)**  
-Before: Approved full-close decision.  
-Now: 80% interval grade/LOCK/rank lower end; one calibration + de-vig market prior live bounded auto-demote; EV margin proven losing band only.  
+**#51 Intervals calibration, no EV margin (owner, 1 Jan 2027; supersedes EV part)**  
+Before: EV-margin gate beside calibration.  
+Now: Calibration of our own chance and intervals stay; EV margin, de-vig and market prior deleted.  
 Where: `parts/08-engine/07-bz-batch3.js`  
-Behaviour test: `tests/batch3-intervals.test.mjs`
+Behaviour test: `tests/jan1-decisions.test.mjs`
 
 **#52 Context adapters free (owner, 31 Dec 2026)**  
 Before: Approved full-close decision.  
-Now: Weather/umpire/platoon/bullpen/rest/doubleheader/opener capped live unknown wider; MLB Stats personal-use labelled budgeted, MET free, Odds no-key disabled.  
+Now: Weather/umpire/platoon/bullpen/rest/doubleheader/opener capped live unknown wider; MLB Stats personal-use labelled budgeted, MET free. Owner, 1 Jan 2027: the odds adapter is deleted; no odds source is read.  
 Where: `parts/08-engine/08-bz-batch4.js`  
 Behaviour test: `tests/batch4-context.test.mjs`
 
-**#53 Learner honesty monitor parlay (owner, 31 Dec 2026)**  
-Before: Approved full-close decision.  
-Now: True LIVE count, kill switch stops all, LEARN applies nothing, brain proof-gated, monitor cell-pause no all-MLB halt, parlay joint never shown.  
+**#53 Learner honesty monitor parlay, no price (owner, 1 Jan 2027; supersedes price part)**  
+Before: Parlay joint EV used price.  
+Now: Joint chance stays internal; no price/EV in slip ranking or text; slip ranked by win chance.  
 Where: `parts/08-engine/09-bz-batch5.js`  
-Behaviour test: `tests/batch5-learning.test.mjs`
+Behaviour test: `tests/jan1-decisions.test.mjs`
 
-**#54 Evidence closing settlement (owner, 31 Dec 2026)**  
-Before: Approved full-close decision.  
-Now: Immutable evidence, receipt, closing T-60/15/last missed never backfilled, per-book settlement listed-pitcher void not push.  
+**#54 Evidence settlement, no closing (owner, 1 Jan 2027; supersedes closing part)**  
+Before: Closing slots T-60/15/last with receipt.  
+Now: Immutable evidence without receipt/q/closing; settlement listed-pitcher void not push.  
 Where: `parts/08-engine/06-bz-batch2.js`  
-Behaviour test: `tests/batch2-evidence.test.mjs`
+Behaviour test: `tests/jan1-decisions.test.mjs`
+
+**#55 Diana 1 Jan 2027 decisions, baseball only**  
+Before: Odds/price decided picks (value door, EV, receipt, CLV/closing), three bookmakers, SportyBet booking, exact-line SportyBet-first, 2.5 win-chance-point edge.  
+Now: No odds/price in decisions/display/settings (transient only: main-line identification + Bangbet booking payload); Superbet deleted; Bangbet lines only; Bangbet booking code max 50 legs, Diana converts to SportyBet; cached SportyBet market-level check, unlisted/stale/absent catalogue = NO PLAY that market only; winner never; last-5; percentage edge thresholds adapted from old MLB 2.5 points (total 3.3% of line, first-five/team 4.7% of line, run line 3.4% of expected-total base), edge and need shown in runs.  
+Where: `parts/08-engine/04-sportybet-first.js`  
+Behaviour test: `tests/jan1-decisions.test.mjs`
+
+**#56 Main line only, SportyBet market only (owner, 1 Jan 2027)**  
+Before: Every Bangbet ladder line of a SportyBet-listed market was judged and the best percentage edge could replace the main line; a refused booking leg could move to alternate lines, and predict could skip the SportyBet check when no catalogue was passed.  
+Now: Owner order 1 Jan 2027, baseball only: main line only, no alternate low lines. The pick is judged on the Bangbet main line (an integer main line keeps the locked half point in the pick's favour, never a whole number); if the main line is NO PLAY it stays NO PLAY and no alternate ladder line is judged to rescue it. SportyBet market only: a market SportyBet does not list, or a stale/absent SportyBet catalogue, is NO PLAY for that market only, checked on every prediction. A refused/moved booking leg may go only to the exact pick line or the main line of now. Saved alternate-line picks are corrected back to the main line. No odds/price, Superbet deleted, Bangbet code max 50, percentage edges, winner never and last-5 stand as locked #55.  
+Where: `parts/08-engine/04-sportybet-first.js`  
+Behaviour test: `tests/jan1-decisions.test.mjs`

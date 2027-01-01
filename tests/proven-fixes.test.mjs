@@ -48,8 +48,7 @@ const put = (k, v) => m.set(k, { b: JSON.stringify(v), etag: "e" + ++no }), at =
 /* 7. the daily tools */
 { const F = await import("../tools/season-fill.mjs"), quiet = async (f) => { const l = console.log; console.log = () => {}; try { await f(); return "green"; } catch (e) { return "red: " + e.message; } finally { console.log = l; } }, now = Date.UTC(2026, 6, 22, 12);
   const good = async () => ({ games: 5, added: 1, left: 0 }), bad = async (_s, y) => { if (y === 2026) throw new Error("no answer"); return { games: 5, over: true }; }; const one = await quiet(() => F.runFill({}, now, true, good)), two = await quiet(() => F.runFill({}, now, true, bad)); ok("a running season without an answer ends the run red", one === "green" && /^red: 1 seasons/.test(two), [one, two]);
-  const { betsOf } = await import("../tools/own-job.mjs"), { moneyOf } = await import("../tools/money-core.mjs"), { MARKET_IDS } = await import("../worker/settle.js"), t = Date.now() - DAY, games = { 5: { sb: { m: { 258: { o: [t - 2e6, [[7.5, 5400, 0, 172, 215], [8, 5000, 1, 191, 191], [8.5, 4600, 0, 215, 172]]], c: null } } } } };
-  for (const [side, actual] of [["OVER", 8], ["UNDER", 8], ["OVER", 9]]) { const pl = L.playedLine(side, 8), b = betsOf([{ id: "sr:match:5", mk: "ft", lk: "mlb", t, at: t - 1e6, line: 8, side, play: true, status: "win", actual, mv: "bz-1.6x", fin: { line: pl, side, p: 0.55, push: 0 } }]), got = moneyOf(b, games, (x) => MARKET_IDS[x.k]); ok(side + " 8, result " + actual + ": paid at the price of the line that was played", got.back === 172, got); }
+  const { betsOf } = await import("../tools/own-job.mjs"); ok("own bets carry no price/money", betsOf([{ id: "sr:match:5", mk: "ft", lk: "mlb", t: Date.now() - DAY, at: Date.now() - DAY - 1e6, line: 8, side: "OVER", play: true, status: "win", fin: { side: "OVER", line: 8, p: 0.6 } }]).every((b) => !("paid" in b)));
 }
 
 /* 8. the clock of the two lists that the page reads now and then */

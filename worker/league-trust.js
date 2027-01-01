@@ -12,8 +12,8 @@ export function wilson(w, n, z) {
   return [Math.max(0, (c - s) / d), Math.min(1, (c + s) / d)];
 }
 function tally(rows) {
-  const n = rows.length, w = rows.filter((x) => x.win).length, need = (x) => Math.min(0.95, (x.q > 0 && x.q < 1 ? x.q : 0.5) * R.MIN_WIN_RATE / 0.5);
-  /* be: the win rate these picks need, from the bookmaker's own fair chance of each: 55% for an even bet, less for underdogs, more for favourites */
+  const n = rows.length, w = rows.filter((x) => x.win).length, need = () => R.MIN_WIN_RATE;
+  /* be: the plain win rate these picks need (55%); no price or bookmaker chance (owner, 1 Jan 2027) */
   return { n, w, hit: n ? w / n : 0, score: Math.round(rows.reduce((s, x) => s + (x.win ? (1 - need(x)) / need(x) : -1), 0) * 1e9) / 1e9 /* 11 of 20 is exactly 55%, not a hair under it */, be: n ? rows.reduce((s, x) => s + need(x), 0) / n : R.MIN_WIN_RATE };
 }
 export function leagueStats(plays) {
@@ -35,7 +35,7 @@ export function evaluateLeagues(rows, prev, now) {
   const from = now - R.WINDOW_DAYS * DAY, by = new Map();
   (rows || []).forEach((x) => {
     if (!x || !x.play || (x.win !== true && x.win !== false) || !x.lg || !(Number(x.t) >= from) || !(Number(x.t) <= now)) return;
-    if (!by.has(x.lg)) by.set(x.lg, []); by.get(x.lg).push({ t: Number(x.t), win: x.win, q: Number(x.q) });
+    if (!by.has(x.lg)) by.set(x.lg, []); by.get(x.lg).push({ t: Number(x.t), win: x.win });
   });
   const old = (prev && prev.leagues) || {}, leagues = Object.create(null), log = ((prev && prev.log) || []).slice();
   const names = new Set([...by.keys(), ...Object.keys(old).filter((k) => old[k] && (old[k].state === "paused" || old[k].state === "probation"))]);

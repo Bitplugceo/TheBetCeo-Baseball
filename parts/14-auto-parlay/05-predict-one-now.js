@@ -23,7 +23,7 @@ async function predictOneNow(g, ready) {
   if (ready ? ctx.running : !ctx.want) return;
   if (ready && !(marketState && marketState.eligible)) return;
   if (!marketState || !marketState.eligible) {
-    var message = String(marketState && marketState.error || "SportyBet no longer has an open, parseable line in any of the five markets.");
+    var message = String(marketState && marketState.error || "No open Bangbet line in a SportyBet-listed market among the five markets.");
     var retryable = !!(marketState && marketState.transient);
     g.availableMarkets = marketState && marketState.availableMarkets || bzAvail(null);
     g.marketLines = marketState && marketState.marketLines || null;

@@ -15,9 +15,11 @@ function bzMainLineOnly() {
 }
 /* a stored copy that can not be opened by the phone is never written over: the next save reads it again first and joins it. One that opens but holds no list is kept once under its own name */
 let g_trackerUnread = false;
+/* No price receipt (owner, 1 Jan 2027): an old stored pick loses it on read and it is never written again; settlement fields stay. */
+function bzStripReceipt(p) { if (p && typeof p === "object") { delete p.priceReceipt; delete p.receipt; delete p.receiptHash; } return p; }
 function trackerParse(raw) {
   if (!raw) return null; let j = null; try { j = JSON.parse(raw); } catch (_e) {}
-  if (j && Array.isArray(j.picks)) { j.picks = j.picks.filter((p) => p && typeof p === "object"); return j; }
+  if (j && Array.isArray(j.picks)) { j.picks = j.picks.filter((p) => p && typeof p === "object").map(bzStripReceipt); return j; }
   if (raw !== "null") { try { localStorage.setItem(TRACKER_KEY + "_UNREADABLE", raw); } catch (_s) {} addIssue("The stored picks were unreadable. A raw copy is kept on this phone; the picks come back from the server."); }
   return null;
 }
@@ -40,7 +42,7 @@ function archiveOldTrackedPicks(nowMs) {
   });
   return changed;
 }
-function trackerSave() { trackerDebug("tracker save", { picks: g_tracker.picks.length, testMode: !!BZ_TEST_MODE }); if (BZ_TEST_MODE) return; try { if (g_trackerUnread) trackerJoinUnread(); localStorage.setItem(TRACKER_KEY, JSON.stringify(g_tracker)); if (window.__bzSaveFailures > 0) { window.__bzSaveFailures = 0; setEngineAlert(false); } window.__bzSaveFailures = 0; } catch (e) { window.__bzSaveFailures = (window.__bzSaveFailures || 0) + 1; addIssue("Tracker save failed: " + e.message); } }
+function trackerSave() { trackerDebug("tracker save", { picks: g_tracker.picks.length, testMode: !!BZ_TEST_MODE }); if (BZ_TEST_MODE) return; try { if (g_trackerUnread) trackerJoinUnread(); (g_tracker.picks || []).forEach(bzStripReceipt); localStorage.setItem(TRACKER_KEY, JSON.stringify(g_tracker)); if (window.__bzSaveFailures > 0) { window.__bzSaveFailures = 0; setEngineAlert(false); } window.__bzSaveFailures = 0; } catch (e) { window.__bzSaveFailures = (window.__bzSaveFailures || 0) + 1; addIssue("Tracker save failed: " + e.message); } }
 function watDayKey(ms) { return Math.floor((ms + 3600000) / 86400000); }
 function trackerCorrelationBlock(lg, A, B) {
   const f = AppState.fixture; const day = watDayKey(f && f.start ? f.start : Date.now());

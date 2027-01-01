@@ -41,15 +41,11 @@
     return g ? { g: g, side: same(g) } : null;
   }
   /* what the formula needs: our total and margin, seen from the match's home side; null = no rating of both teams */
-  function find(f) { var x = row(f); if (!x || !(x.g[8] >= MIN_GAMES) || !Number.isFinite(x.g[5]) || !Number.isFinite(x.g[6])) return null; return { t: x.g[5], d: x.side * x.g[6], n: x.g[8], lk: x.g[4], trust: trust(), open: st.file.open || null }; }
+  function find(f) { var x = row(f); if (!x || !(x.g[8] >= MIN_GAMES) || !Number.isFinite(x.g[5]) || !Number.isFinite(x.g[6])) return null; return { t: x.g[5], d: x.side * x.g[6], n: x.g[8], lk: x.g[4] }; }
   /* does the game wait for the name of a starting pitcher? */
   function waits(f) { if (!fresh() || !f) return false; var id = String(f.espnId || ""); return (st.file.wait || []).some(function (x) { return id && String(x[0]) === id; }); }
   /* the starting pitchers the numbers were made with, home side first, and whether the real line-ups were known */
   function starters(f) { var x = row(f), s = x && x.g[12]; return Array.isArray(s) ? { home: s[x.side > 0 ? 0 : 1], away: s[x.side > 0 ? 1 : 0], lineups: x.g[13] === 1 } : null; }
-  /* the shares measured with this very formula; those of another version do not count */
-  function trust() { return String(st.file.id).split("/")[0] === BZFormula.ID ? soundTrust(st.file.trust) : null; }
-  /* a share that is no number is not taken: the built-in shares count for that league */
-  function soundTrust(T) { if (!T || typeof T !== "object") return null; var ok = function (v) { return typeof v === "number" && isFinite(v); }, out = {}; Object.keys(T).forEach(function (k) { var x = T[k]; if (k === "part" ? ok(x) : x && [x.t, x.d].every(function (p) { return Array.isArray(p) && ok(p[0]) && ok(p[1]); })) out[k] = x; }); return out; }
   /* the last five games of both teams and their meetings as the app works with them; null when one team has fewer than five stored. An older file that holds more is read as its newest five only. */
   function games(f) {
     var x = row(f); if (!x) return null; var H = x.side > 0 ? x.g[9] : x.g[10], A = x.side > 0 ? x.g[10] : x.g[9]; if (!Array.isArray(H) || !Array.isArray(A) || H.length < 5 || A.length < 5) return null;

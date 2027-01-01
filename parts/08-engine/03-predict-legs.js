@@ -19,26 +19,28 @@ function evaluate(market, L, model, line, ctx) {
   ctx = ctx || {};
   if (!BZ_MARKETS[market]) return noPlay("ft", NaNv, NaNv, "Unknown market " + market + ".");
   const label = BZ_MARKETS[market].label;
+  if (bzIsWin(market)) return noPlay(market, line, NaNv, "Winner is never played. NO PLAY.");
   if (!isFiniteVal(line)) return noPlay(market, NaNv, NaNv, "No " + label + " line listed. NO PLAY.");
   if (bzIsQuarterLine(line)) return noPlay(market, line, NaNv, "Quarter line: split settlement is not predicted by this engine; NO PLAY.");
   const rg = BZ_CONFIG.lineRange[market];
   if (line < rg[0] || line > rg[1]) return noPlay(market, line, NaNv, "Line " + line + " is outside the sane range for this market (" + rg.join(" to ") + ").");
   if (!model || !model.honest) return noPlay(market, line, NaNv, "No numbers for this game; NO PLAY.");
-  /* fair: the line that would be an even bet; edge: our win chance less the bookmaker's own fair one, in points */
-  const V = BZFormula.view(model.honest, market, line, model.from), cap = BZFormula.PLAY.cap, side = V.side > 0 ? "OVER" : "UNDER", pSide = V.p, pPush = V.push;
-  const needEdge = Math.round(1000 * V.need * effectiveEdge(L, market) / bzEdgeBase(L, market)) / 1000, proj = V.fair, edge = V.edge;
-  const base = { marketKey: market, name: label, line, proj, edge, prob: side === "OVER" ? pSide : 1 - pSide, needEdge, side, pSide, qSide: V.q, pPush };
+  /* Owner 1 Jan 2027: edge is our fair line less the Bangbet line, in runs; the threshold is a percentage
+     of the line (totals) or of the expected-total base (run line). No odds or price anywhere in the decision. */
+  const V = BZFormula.view(model.honest, market, line), side = V.side > 0 ? "OVER" : "UNDER", pSide = V.p, pPush = V.push;
+  const needPct = effectiveEdge(L, market), baseRuns = bzIsHcp(market) ? Number(model.t) : Math.abs(Number(line));
+  const needEdge = Math.round(1000 * BZFormula.needRuns(market, line, model.t, needPct)) / 1000, proj = V.fair, edge = V.edge;
+  const edgePct = baseRuns > 0 ? Math.round(1000 * edge / baseRuns) / 10 : NaNv;
+  const base = { marketKey: market, name: label, line, proj, edge, edgePct, needPct, baseRuns, prob: side === "OVER" ? pSide : 1 - pSide, needEdge, side, pSide, pPush };
   if (![V.p, V.edge, V.fair].every(Number.isFinite)) return noPlay(market, line, NaNv, "The numbers of this game are broken; NO PLAY.");
-  if (!BZFormula.opened(model.open, model.lk, market)) base.shut = true;
-  if (pSide > BZ_CONFIG.maxProbSide) base.broken = true; /* wrong line, wrong game or broken data: nothing is learnt from it, whatever else stops it */
-  if (V.far > cap) return Object.assign(base, { pick: "NO PLAY", grade: "NaN", far: true, reason: "Our number stands " + fmt1(V.far) + " runs from the bookmaker's: he may know something that we do not. More than " + cap + " is never played." });
-  if (Math.abs(edge) < needEdge - 1e-3) return Object.assign(base, { pick: "NO PLAY", grade: "NaN", reason: `Below ${L.league} threshold: win chance ${fmtPct(pSide)} against the bookmaker's ${fmtPct(V.q)}: edge ${bzEdgeText(Math.abs(edge), needEdge)}, ${bzEdgeText(needEdge, edge)} needed.` });
-  if (base.shut) return Object.assign(base, { pick: "NO PLAY", grade: "NaN", reason: bzShutWhy(model.open, model.lk, market) });
+  if (pSide > BZ_CONFIG.maxProbSide) base.broken = true;
+  if (Math.abs(edge) > 3) return Object.assign(base, { pick: "NO PLAY", grade: "NaN", far: true, reason: "Our number stands " + fmt1(Math.abs(edge)) + " runs from the line: wrong line, wrong game or broken data. More than 3 runs is never played." });
+  if (Math.abs(edge) < needEdge - 1e-3) return Object.assign(base, { pick: "NO PLAY", grade: "NaN", reason: `Below ${L.league} threshold: edge ${bzEdgeText(Math.abs(edge), needEdge)} runs (${bzEdgeText(Math.abs(edgePct), needPct)}% of ${bzIsHcp(market) ? "the expected-total base" : "the line"}), ${bzEdgeText(needEdge, edge)} runs (${needPct}%) needed; win chance ${fmtPct(pSide)}.` });
   if (ctx.blockReason) return Object.assign(base, { pick: "NO PLAY", grade: "NaN", reason: ctx.blockReason });
   if (pSide > BZ_CONFIG.maxProbSide) return Object.assign(base, { pick: "NO PLAY", grade: "NaN", reason: `Win chance ${fmtPct(pSide)} is above ${fmtPct(BZ_CONFIG.maxProbSide)}: nothing that sure is played — wrong line, wrong game or broken data.` });
   const grade = bzGradeOf(pSide);
   return Object.assign(base, { pick: bzPickText(market, side, line), grade,
-    reason: `${bzPickText(market, side, line)}: ${bzIsWin(market) ? "we expect " + bzProjText(market, proj) : "fair line " + bzProjText(market, proj) + " vs line " + line}; win chance ${fmtPct(pSide)} against the bookmaker's ${fmtPct(V.q)} (edge ${bzEdgeText(Math.abs(edge), needEdge)}, ${bzEdgeText(needEdge, edge)} needed)${pPush > 0.001 ? " (push " + fmtPct(pPush) + ")" : ""}.` });
+    reason: `${bzPickText(market, side, line)}: fair line ${bzProjText(market, proj)} vs line ${line}; edge ${bzEdgeText(Math.abs(edge), needEdge)} runs (${bzEdgeText(Math.abs(edgePct), needPct)}%, ${bzEdgeText(needEdge, edge)} runs / ${needPct}% needed); win chance ${fmtPct(pSide)}${pPush > 0.001 ? " (push " + fmtPct(pPush) + ")" : ""}.` });
 }
 function bzExpectedOpenTotalMarketIssues(markets, parsed) {
   const out = [];
@@ -59,7 +61,7 @@ function bzRunBlockReason(fixture) {
 /* LOCKED INPUT bzRefreshLinesBeside: owner order, do not change. */
 function bzRefreshLinesBeside(odds) {
   const f = AppState.fixture; if (!f || odds.manual || Date.now() - Number(odds.fetchedAt || 0) < BZ_LINES_REFRESH_MS) return;
-  const sig = (o) => BZ_KNOWN_MARKETS.map((mk) => (o && o[mk] ? o[mk].line + "/" + bzFairSig(o[mk]) : "")).join("|"), was = sig(odds);
+  const sig = (o) => BZ_ACTIVE_MARKETS.map((mk) => (o && o[mk] ? o[mk].line : "")).join("|"), was = sig(odds);
   withErrorBoundary(fetchLines, "fetchLines_runRefresh")(true).then(() => { if (AppState.fixture === f && AppState.odds && sig(AppState.odds) !== was) runEngine(); });
 }
 /* END LOCKED INPUT */
@@ -78,11 +80,5 @@ function bzManualOdds() {
     const same = !!(fetched && fetched[mk] && Number(fetched[mk].line) === line);
     out[mk] = same ? Object.assign({}, fetched[mk], { manual: true }) : { line, manual: true }; any = true;
   });
-  if (any && fetched && fetched.ml) out.ml = Object.assign({}, fetched.ml, { manual: true }); /* only read by the formula */
   return any ? out : null;
-}
-/* what a pick was made against, for the engine only (shared/price-receipt.js). leg: the line it stands on, main: is that the bookmaker's own main line */
-function bzReceipt(mk, side, leg, paid, main) {
-  const over = side === "OVER", b = (over ? leg.overBook : leg.underBook) || {}, from = leg.from || {};
-  return PriceReceipt.make({ marketKey: mk, side: bzIsHcp(mk) ? (over ? "home" : "away") : side, line: leg.line, price: paid, oppositePrice: over ? leg.underPaid : leg.overPaid, book: from.book, quoteAt: from.at, marketId: b.marketId, specifier: b.specifier, outcomeId: b.outcomeId, eventId: b.eventId, mainLine: main, sourceRoute: "lines" });
 }

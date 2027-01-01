@@ -26,7 +26,7 @@ export function guard(flows, tests, page) {
 export function real() {
   const root = path.dirname(path.dirname(fileURLToPath(import.meta.url))), W = path.join(root, ".github", "workflows"), D = path.join(root, "tests");
   const flows = Object.fromEntries(fs.readdirSync(W).map((f) => [f, fs.readFileSync(path.join(W, f), "utf8")])), tests = {};
-  fs.readdirSync(D, { recursive: true }).map((f) => String(f).split(path.sep).join("/")).filter((f) => /\.test\.\w+$/.test(f)).forEach((f) => { tests[f] = /playwright|chromium/.test(fs.readFileSync(path.join(D, f), "utf8")); });
+  fs.readdirSync(D, { recursive: true }).map((f) => String(f).split(path.sep).join("/")).filter((f) => /\.test\.\w+$/.test(f)).forEach((f) => { const t = fs.readFileSync(path.join(D, f), "utf8"); if (!/^\/\* Retired/.test(t)) tests[f] = /playwright|chromium/.test(t); }); /* a retired stub holds no code and is no test: the push tool cannot delete a file */
   return Object.assign(guard(flows, tests), { n: Object.keys(tests).length, page: guard(flows, tests, true) });
 }
 /* made-up workflows: what must count and what must not */

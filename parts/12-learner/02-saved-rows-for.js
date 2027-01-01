@@ -1,7 +1,7 @@
 /* PART of index.html. */
 function bzEdgeBase(L, market) {
   const b = BZ_BASE_EDGE[L && L.key] || BZ_BASE_EDGE[leagueKeyOf(L && L.league)] || BZ_BASE_EDGE.mlb;
-  return Number(b[market]) || 2.5;
+  return Number(b[market]) || BZFormula.EDGE_PCT[market] || 3.3;
 }
 function bzLearnLoad() { try { const q = JSON.parse(localStorage.getItem(BZ_LEARN_Q) || "{}"); return q && typeof q === "object" && !Array.isArray(q) ? q : {}; } catch (_e) { return {}; } }
 function bzLearnRecord(f, L, bo, mk, p, info) {
@@ -14,7 +14,7 @@ function bzLearnRecord(f, L, bo, mk, p, info) {
     const play = p.pick !== "NO PLAY" && info && info.play === true;
     const capped = p.far === true || p.broken === true;
     const sbId = [f.bookEventId, f.eventId, f.sourceEventId].map((x) => String(x || "")).find((x) => /^sr:match:/i.test(x)) || String(f.eventId);
-    const row = { id: sbId.toLowerCase(), mk, t: Number(f.start), line: Number(p.line), edge: Number(p.edge), q: isFiniteVal(p.qSide) ? Math.round(p.qSide * 1e4) / 1e4 : null, need, thr, base, proj: Number(p.proj), play, shut: p.shut === true,
+    const row = { id: sbId.toLowerCase(), mk, t: Number(f.start), line: Number(p.line), edge: Number(p.edge), need, thr, base, proj: Number(p.proj), play, shut: false,
       use: !capped && !(info && info.blocked), lg: L.league, lk: String(f.lk), espnId: String(f.espnId), hid: String(f.homeEspn),
       mode: engineRule.tag(), mv: BZ_MODEL_VERSION, src: window.BZ_SHADOW || window.__bzShadowRun ? "shadow" : (info && info.src) || "app", at: Date.now(), fin: info && info.fin || null };
     bzSavedPut([row]);
@@ -67,23 +67,18 @@ function bzSavedRowsFor(f, lines, lg) {
   if (!f || !lines || !lg || lines.manual || !(Number(f.start) > Date.now())) return null;
   const m = bzSavedMap(), now = Date.now(), L = { league: lg.name, key: lg.key }, mode = engineRule.tag(), paused = !!bzLeaguePausedWhy(lg.name), out = [];
   const ids = bzIdsOf(f);
-  /* the bookmaker's chance on the winner is read by the formula: another one than when the prediction was saved means predicting again (rows of before 25 December 2026 do not tell it) */
-  const wNow = lines.ml && isFiniteVal(lines.ml.fair) ? Number(lines.ml.fair) : null, sameWin = (z) => z.w === undefined || (z.w === null ? wNow === null : wNow !== null && Math.abs(Number(z.w) - wNow) <= 0.0155);
   for (const mk of BZ_ACTIVE_MARKETS) {
     const q = lines[mk]; if (!q) continue;
     const x = bzNewestSaved(ids, mk), z = x && x.fin;
     if (x && x.hid && f.homeEspn && String(x.hid) !== String(f.homeEspn)) return null; /* another home team: predicted again */
-    if (!z || !sameWin(z) || x.mv !== BZ_MODEL_VERSION || x.mode !== mode || Number(x.line) !== Number(q.line) || isFiniteVal(q.fair) && !(Math.abs((z.side === "OVER" ? Number(x.q) : 1 - Number(x.q)) - Number(q.fair)) <= 0.0155) || !(now - Number(x.at) <= BZ_SAVED_MAX_AGE_MS) || bzPlayedSince(f, x.at)) return null;
+    if (!z || x.mv !== BZ_MODEL_VERSION || x.mode !== mode || Number(x.line) !== Number(q.line) || !(now - Number(x.at) <= BZ_SAVED_MAX_AGE_MS) || bzPlayedSince(f, x.at)) return null;
     if (Math.abs(Number(x.thr) - Number(effectiveEdge(L, mk))) > 1e-3 || (paused ? z.pick : /^LEAGUE (PAUSED|TRUST NOT LOADED)/.test(String(z.why || "")))) return null;
-    const p = { marketKey: mk, mk, name: BZ_MARKETS[mk].label, line: Number(z.line), proj: Number(x.proj), edge: Number(z.edge), needEdge: Number(x.need), side: z.side, pSide: Number(z.p), qSide: Number(x.q), pPush: Number(z.push) || 0, reason: String(z.why || ""), h2hEvidence: z.h2h || null, formEvidence: z.form || null, reach: z.reach || null, dq: z.dq || null, saved: true };
+    const p = { marketKey: mk, mk, name: BZ_MARKETS[mk].label, line: Number(z.line), proj: Number(x.proj), edge: Number(z.edge), needEdge: Number(x.need), needPct: Number(x.thr), edgePct: Number(x.base) > 0 && Number(x.need) > 0 ? Math.round(1000 * Number(z.edge) / (Number(x.need) / Number(x.thr) * 100)) / 10 : NaNv, side: z.side, pSide: Number(z.p), pPush: Number(z.push) || 0, reason: String(z.why || ""), h2hEvidence: z.h2h || null, formEvidence: z.form || null, reach: z.reach || null, dq: z.dq || null, saved: true };
     if (!z.pick) { out.push(Object.assign(p, { pick: "NO PLAY", grade: "NaN" })); continue; }
-    if (!PriceRule.price(z.paid)) return null; /* a pick saved without its price (before the owner's order of 31 December 2026): predicted again */
     const leg = Number(z.line) === Number(q.line) ? q : Number.isInteger(Number(q.line)) && Math.abs(Number(z.line) - Number(q.line)) === 0.5 ? bzHalfLeg(q, Number(z.line), q.ladder) : null;
     /* a saved pick beside a .5 main line was made before the order "no buffer": it is predicted again */
     if (!leg || leg !== q && !(Number.isInteger(Number(q.line)) && Math.abs(Number(leg.line) - Number(q.line)) === 0.5)) return null;
-    /* the price of this moment counts; when none is shown, the one it was made at */
-    const shows = PriceRule.price(z.side === "OVER" ? leg.overPaid : leg.underPaid), paid = shows || PriceRule.price(z.paid); if (PriceRule.stops(Number(z.p), paid)) return null; /* it does not pay any more: predicted again */
-    out.push(Object.assign(p, { pick: bzPickText(mk, z.side, Number(z.line)), grade: z.grade, book: z.side === "OVER" ? leg.overBook : leg.underBook, pAdj: Number(z.p), paid, priceReceipt: bzReceipt(mk, z.side, shows ? leg : Object.assign({}, leg, { from: null }), paid, leg === q) },
+    out.push(Object.assign(p, { pick: bzPickText(mk, z.side, Number(z.line)), grade: z.grade, book: z.side === "OVER" ? leg.overBook : leg.underBook, pAdj: Number(z.p) },
       leg === q ? {} : { midLine: Number(q.line), midPick: bzPickText(mk, z.side, Number(q.line)), midEdge: Number(x.edge), bufferSteps: 0, bufferVersion: "BZ-BUFFER-LINE-V1" }));
   }
   return out.length ? out : null;

@@ -1,5 +1,5 @@
 /* Design: Past MLB games from ESPN's free feed, one small row for each: score by inning, every pitcher's line, the line-up, the ground, the umpire and the
-   bookmakers' first and last lines. node tools/mlb-games.mjs <folder> <season> [season ...] ; a game that is already in the file is not asked again. */
+   bookmakers' first and last total/run lines only (no odds or prices are stored; owner, 1 Jan 2027). node tools/mlb-games.mjs <folder> <season> [season ...] ; a game that is already in the file is not asked again. */
 import fs from "fs"; import path from "path"; import { fileURLToPath } from "url";
 const BASE = "https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/", num = (v) => { const n = Number(String(v ?? "").replace(/^[ou+]/i, "")); return v === null || v === undefined || v === "" || !Number.isFinite(n) ? null : n; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -11,12 +11,14 @@ export async function ask(url, tries = 5) {
 }
 /* "5.2" innings are 17 outs */
 export const outsOf = (ip) => { const m = /^(\d+)(?:\.([012]))?$/.exec(String(ip ?? "").trim()); return m ? 3 * Number(m[1]) + Number(m[2] || 0) : null; };
-/* one bookmaker's lines as [home price, away price, total, over, under, home run line, its price, away's price], American prices */
+/* one bookmaker's lines as [null, null, total, null, null, home run line, null, null]:
+   the old row shape is kept so stored seasons still read, but every price slot is null.
+   No odds are read into storage or any decision (owner, 1 Jan 2027); the winner is never kept. */
 function book(p) {
-  const H = p.homeTeamOdds || {}, A = p.awayTeamOdds || {}, side = (k, w, at, what) => num(p[k] && p[k][w] && p[k][w][at] && p[k][w][at][what]);
-  const set = (at) => [side("moneyline", "home", at, "odds"), side("moneyline", "away", at, "odds"), side("total", "over", at, "line"), side("total", "over", at, "odds"), side("total", "under", at, "odds"), side("pointSpread", "home", at, "line"), side("pointSpread", "home", at, "odds"), side("pointSpread", "away", at, "odds")];
+  const H = p.homeTeamOdds || {}, A = p.awayTeamOdds || {}, side = (k, w, at) => num(p[k] && p[k][w] && p[k][w][at] && p[k][w][at].line);
+  const set = (at) => [null, null, side("total", "over", at) ?? side("total", "home", at), null, null, side("pointSpread", "home", at), null, null];
   const close = set("close"), open = set("open"), spread = num(p.spread), fav = H.favorite === true ? -1 : A.favorite === true ? 1 : 0;
-  const rest = [num(H.moneyLine), num(A.moneyLine), num(p.overUnder), num(p.overOdds), num(p.underOdds), spread === null ? null : fav ? fav * Math.abs(spread) : spread, num(H.spreadOdds), num(A.spreadOdds)];
+  const rest = [null, null, num(p.overUnder), null, null, spread === null ? null : fav ? fav * Math.abs(spread) : spread, null, null];
   return { b: (p.provider && p.provider.name) || "", c: close.map((v, i) => (v === null ? rest[i] : v)), o: open.some((v) => v !== null) ? open : null };
 }
 export function rowOf(id, d) {

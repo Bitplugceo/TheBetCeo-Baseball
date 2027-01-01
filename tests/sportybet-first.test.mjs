@@ -1,6 +1,5 @@
-/* LOCKED #48 SportyBet-first bookable only. */
-/* SportyBet-first (owner order 31 Dec 2026): she only plays on SportyBet.
-   Catalogue first; Bangbet/Superbet fill inside the SportyBet universe only. */
+/* LOCKED #48 SportyBet market-level check (owner, 1 Jan 2027): Bangbet lines only;
+   cached SportyBet catalogue at market level; unlisted/stale/absent = NO PLAY that market only. */
 import fs from "node:fs";
 let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) pass++; else { fail++; console.log("  FAIL " + n + (x === undefined ? "" : " | " + JSON.stringify(x).slice(0, 300))); } };
 let src = ""; try { src = fs.readFileSync(new URL("../parts/08-engine/04-sportybet-first.js", import.meta.url), "utf8"); } catch (_e) {}
@@ -11,25 +10,25 @@ const markets = [
   { id: 258, specifier: "total=8.5", sporty: true, book: "sportybet" },
   { id: 258, specifier: "total=9.5", book: "bangbet" },
   { id: 256, specifier: "hcp=1.5", book: "bangbet" },
-  { id: 260, specifier: "total=4.5", book: "superbet" },
+  { id: 260, specifier: "total=4.5", book: "bangbet" },
   { id: 251, specifier: "", sporty: true, book: "sportybet" }];
 const cat = S && S.catalogue(markets, 1000000);
-ok("catalogue records SportyBet-offered market+line only", cat && cat.known && cat.offered("ft", 8.5) && !cat.offered("ft", 9.5) && !cat.offered("hcp", -1.5), cat && [...cat.keys]);
-ok("winner offered recorded but never playable (locked #3)", cat && cat.offered("ml", 0.5) && !S.playableKey("ml") && S.playableKey("ft"));
+ok("catalogue records SportyBet-listed markets only, any Bangbet line", cat && cat.known && cat.offered("ft", 9.5) && !cat.offered("hcp", -1.5) && cat.exact === false, cat && [...cat.markets]);
+ok("winner never playable (locked #3)", cat && !S.playableKey("ml") && S.playableKey("ft"));
 const rows = [
   { marketKey: "hcp", side: "OVER", line: -1.5, pick: "HOME -1.5", grade: "A", paid: 1.9, book: {}, reason: "x." },
   { marketKey: "ft", side: "OVER", line: 8.5, pick: "OVER 8.5", grade: "A", reason: "x." },
   { marketKey: "tth", side: "OVER", line: 4.5, pick: "OVER 4.5", grade: "B", reason: "x." }];
 if (S) S.filterRows(rows, cat, { now: 1000000 });
-ok("non-listed pick NO PLAY, price/book cleared, plain reason", rows[0].pick === "NO PLAY" && rows[0].paid === null && rows[0].book === null && /not listed on SportyBet/.test(rows[0].reason) && rows[0].bookable === false, rows[0]);
-ok("listed pick stays bookable", rows[1].pick === "OVER 8.5" && rows[1].bookable === true && /Bookable on SportyBet/.test(rows[1].bookableLabel), rows[1]);
-ok("backup non-listed also NO PLAY", rows[2].pick === "NO PLAY", rows[2]);
-ok("fill-only inside universe, never introduce", S && S.fillAllowed(cat, "ft", 8.5) && !S.fillAllowed(cat, "hcp", -1.5) && !S.fillAllowed(cat, "ft", 9.5));
+ok("non-listed market NO PLAY only, book cleared, plain reason", rows[0].pick === "NO PLAY" && rows[0].book === null && /does not list this market/.test(rows[0].reason) && rows[0].bookable === false, rows[0]);
+ok("listed market stays playable", rows[1].pick === "OVER 8.5" && rows[1].bookable === true && /listed on SportyBet/.test(rows[1].bookableLabel), rows[1]);
+ok("other non-listed market NO PLAY, game not blocked", rows[2].pick === "NO PLAY" && rows[1].pick !== "NO PLAY", rows[2]);
+ok("fill only Bangbet inside listed market", S && S.fillAllowed(cat, "ft") && !S.fillAllowed(cat, "hcp"));
 ok("unknown catalogue invents nothing", S && !S.catalogue([{ id: 258, specifier: "total=8.5" }], 1).known);
 /* stale catalogue + limit: NO PLAY, never guess the list */
 const stale = [{ marketKey: "ft", side: "OVER", line: 8.5, pick: "OVER 8.5", grade: "A", reason: "x." }];
 if (S) S.filterRows(stale, cat, { now: 1000000 + 91 * 60000 });
-ok("stale SportyBet list NO PLAY", stale[0].pick === "NO PLAY" && /too old/.test(stale[0].reason), stale[0]);
+ok("stale SportyBet list NO PLAY that market", stale[0].pick === "NO PLAY" && /not verified|too old|stale/i.test(stale[0].reason), stale[0]);
 /* market-level catalogue from ownIds (auto-parlay getLines) */
 const cat2 = S && S.catalogueFromOwnIds(["258"], 1000000);
 ok("ownIds catalogue: listed market only", cat2 && cat2.known && cat2.offered("ft", 9.5) && !cat2.offered("hcp", -1.5));

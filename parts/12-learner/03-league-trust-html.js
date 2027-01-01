@@ -1,7 +1,7 @@
 /* PART of index.html. */
 function bzFinalOf(p) {
   const n3 = (v) => (isFiniteVal(v) ? Math.round(Number(v) * 1000) / 1000 : null), hh = p.h2hEvidence;
-  return { pick: p.pick !== "NO PLAY", grade: p.pick !== "NO PLAY" ? p.grade : "", side: p.side || "", line: Number(p.line), edge: n3(p.edge), p: n3(p.pSide), push: n3(p.pPush), paid: p.paid || undefined, dq: p.dq || null, reach: p.reach || null, why: String(p.reason || "").slice(0, 240),
+  return { pick: p.pick !== "NO PLAY", grade: p.pick !== "NO PLAY" ? p.grade : "", side: p.side || "", line: Number(p.line), edge: n3(p.edge), p: n3(p.pSide), push: n3(p.pPush), dq: p.dq || null, reach: p.reach || null, why: String(p.reason || "").slice(0, 240),
     h2h: hh ? { status: hh.status, support: hh.support, against: hh.against, n: hh.n == null ? null : hh.n, required: hh.required } : null, form: p.formEvidence ? { status: p.formEvidence.status, text: String(p.formEvidence.text || "").slice(0, 120) } : null };
 }
 /* Design: A paused league is still predicted and still learnt from, so it can earn its way back. */

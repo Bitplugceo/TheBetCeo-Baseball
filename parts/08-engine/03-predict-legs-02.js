@@ -29,44 +29,27 @@ function bzPredictLegs(o) {
       let buf = null; try { buf = bzMainLeg(q, dec.p.side, decAt); } catch (_halfE) { buf = null; }
       if (buf) { mid = { midLine: Number(q.line), midPick: dec.p.pick, midEdge: dec.p.edge, bufferSteps: buf.steps, bufferVersion: "BZ-BUFFER-LINE-V1" }; dec = buf.dec; oo = buf.o; }
     }
-    /* alternate ladder: every exact SportyBet-listed line judged by the same
-       model/form/meetings gates; best own-price EV wins, price never shown.
-       Unknown/market-level catalogue = no alternate, main stays NO PLAY. */
-    if (!dec.gated && o.sportyCat && o.sportyCat.known && o.sportyCat.exact !== false && Array.isArray(q.ladder) && q.ladder.length > 1) {
-      const cands = q.ladder.map((leg) => {
-        const d = bzLeaguePauseGate(L, decAt(leg));
-        if (d.gated || !d.p || d.p.pick === "NO PLAY") return null;
-        const price = PriceRule.price(d.p.side === "OVER" ? leg.overPaid : leg.underPaid);
-        return { market: mk, line: Number(leg.line), side: d.p.side, pick: d.p.pick,
-          pSide: d.p.pSide, pPush: d.p.pPush, price, dec: d, leg };
-      }).filter(Boolean);
-      const best = BZSupply.alternateLadder(cands, o.sportyCat);
-      if (best && best.ev > 0 && Number(best.line) !== Number(oo.line)) {
-        mid = mid || { midLine: Number(q.line), midPick: main.p.pick, midEdge: main.p.edge, bufferSteps: 0, bufferVersion: "BZ-ALTERNATE-LADDER-V1" };
-        dec = best.dec; oo = best.leg;
-      }
-    }
+    /* Main line only (owner, 1 Jan 2027): q is the Bangbet main line; if it
+       is NO PLAY it stays NO PLAY, no alternate/low ladder line is judged.
+       An integer main line keeps the locked half point in the pick's favour. */
     const p = Object.assign({}, dec.p, { model, marketKey: mk, mk, dq: DataQuality.count(Math.min(gH.length, gA.length), !!dec.p.h2hEvidence && !/^(UNAVAILABLE|GAP)$/.test(dec.p.h2hEvidence.status), BZ_CONFIG.lastN) }, mid || {});
     if (dec.gated) { p.pick = "NO PLAY"; p.grade = "NaN"; p.reason = dec.paused || dec.why; }
     if (p.pick !== "NO PLAY") {
       p.book = (p.side === "OVER" ? oo.overBook : oo.underBook) || null;
       p.pAdj = Number(p.pSide);
-      p.paid = PriceRule.price(p.side === "OVER" ? oo.overPaid : oo.underPaid);
-      p.priceReceipt = bzReceipt(mk, p.side, oo, p.paid, oo === q);
-      const stop = PriceRule.stops(p.pAdj, p.paid); if (stop) { p.pick = "NO PLAY"; p.grade = "NaN"; p.reason = stop; p.book = null; }
     }
     BZBatch1.applyRow(p, { league: o.lg, quoteAt: oo && oo.quoteAt, now: o.now });
     BZBatch3.applyRow(p); BZBatch4.applyRow(p, o.context);
     p.settlementBasis = p.settlementBasis || "listed-pitcher";
     p.starterHome = (o.fixture && o.fixture.starterHome) || (o.context && o.context.starterHome) || null;
     p.starterAway = (o.fixture && o.fixture.starterAway) || (o.context && o.context.starterAway) || null;
-    if (o.sportyCat !== undefined) BZ_SPORTY_FIRST.filterRows([p], o.sportyCat);
-    if (o.learn && !o.manual && !q.manual) bzLearnRecord(o.fixture, L, null, mk, main.gated ? Object.assign({}, main.p, { pick: "NO PLAY" }) : main.p, { play: !main.gated && main.p.pick !== "NO PLAY", blocked: !!block, src: o.src || "app", fin: Object.assign(bzFinalOf(p), { w: o.odds && o.odds.ml && isFiniteVal(o.odds.ml.fair) ? Math.round(Number(o.odds.ml.fair) * 1000) / 1000 : null }) });
+    BZ_SPORTY_FIRST.filterRows([p], o.sportyCat || null); /* SportyBet market only: absent catalogue = NO PLAY that market */
+    if (o.learn && !o.manual && !q.manual) bzLearnRecord(o.fixture, L, null, mk, main.gated ? Object.assign({}, main.p, { pick: "NO PLAY" }) : main.p, { play: !main.gated && main.p.pick !== "NO PLAY", blocked: !!block, src: o.src || "app", fin: bzFinalOf(p) });
     rows.push(p);
   });
-  /* evidence + closing persistence in the worker; fire-and-forget, price-free */
+  /* evidence persistence in the worker; fire-and-forget */
   if (!o.manual && o.fixture && o.evidence !== false) {
-    try { BZSupply.postEvidence(rows, o.fixture, o.now); BZSupply.postClosing(rows, o.fixture, o.now); } catch (_evE) {}
+    try { BZSupply.postEvidence(rows, o.fixture, o.now); } catch (_evE) {}
   }
   return { rows, model, L, why: why || vol };
 }

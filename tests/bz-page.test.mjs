@@ -24,7 +24,7 @@ const R = await page.evaluate(() => {
   const odds = Object.assign({ verified: true, fetchedAt: now }, L5);
   const h2h = [0, 1, 2].map((i) => ({ eventId: "m" + i, t: now - (i + 1) * 200 * day, home: 6, away: 2, h1Home: 3, h1Away: 1, ft: 8 + i, h1: 4, tth: 6, tta: 2, hcp: 4, ml: 4 }));
   const res = bzPredictLegs({ lg: BZ_LEAGUES.mlb, gH, gA, ns: false, odds, h2h, rating: { t: 8.9, d: 3.7, n: 9, lk: "mlb", trust: { mlb: { t: [0.3, 0.3], d: [0.6, 0.6] }, part: 0 }, open: { mlb: { ft: 1, h1: 1, tth: 1, tta: 1, hcp: 1, ml: 1 } } }, fixture: null, manual: false, learn: false, src: "test" });
-  const short = res.rows.map((p) => ({ mk: p.marketKey, pick: p.pick, side: p.side, line: p.line, proj: p.proj, edge: p.edge, grade: p.grade, priced: Object.keys(p).filter((k) => k !== "priceReceipt" && /odds|price|^ev$/i.test(k)), mid: p.midLine, book: p.book && [p.book.marketId, p.book.specifier, p.book.outcomeId].join("|"), reason: p.pick === "NO PLAY" ? p.reason : "" }));
+  const short = res.rows.map((p) => ({ mk: p.marketKey, pick: p.pick, side: p.side, line: p.line, proj: p.proj, edge: p.edge, grade: p.grade, priced: Object.keys(p).filter((k) => /odds|price|^ev$/i.test(k)), mid: p.midLine, book: p.book && [p.book.marketId, p.book.specifier, p.book.outcomeId].join("|"), reason: p.pick === "NO PLAY" ? p.reason : "" }));
   const lines = Object.fromEntries(Object.entries(L5).map(([k, v]) => [k, v && v.line]));
   const hh = window.__bzEngineBridge.h2hEvidence(h2h, "hcp", "OVER", 1.5);
   const hhT = window.__bzEngineBridge.h2hEvidence(h2h, "ft", "UNDER", 8.5);
@@ -43,7 +43,7 @@ ok("strong home attack: home team total is OVER", by.tth.pick.startsWith("OVER")
 ok("weak away attack: away team total is UNDER", by.tta.pick.startsWith("UNDER"), JSON.stringify(by.tta));
 ok("home far better: handicap picks HOME", /^HOME [+-]\d/.test(by.hcp.pick) && by.hcp.side === "OVER" && /^256\|hcp=-?\d+(\.\d+)?\|1714$/.test(by.hcp.book || ""), JSON.stringify(by.hcp));
 ok("the winner is read as a line, never predicted; without it the expected margin is another one", !by.ml && Math.abs(R.withWin - R.noWin) > 0.05, [R.withWin, R.noWin]);
-ok("played picks carry an exact SportyBet selection, and no row holds a price but in the receipt the engine keeps for itself", R.short.filter((x) => x.pick !== "NO PLAY").every((x) => x.book) && R.short.every((x) => !x.priced.length));
+ok("played picks carry an exact SportyBet selection, and no row holds a price or a price receipt", R.short.filter((x) => x.pick !== "NO PLAY").every((x) => x.book) && R.short.every((x) => !x.priced.length));
 ok("same-market H2H on the home margin", R.hh === "PASS 3/3" && R.hhT === "FAIL 1/3", R.hh + " / " + R.hhT);
 ok("results table shows the five markets and no winner", R.tableRows >= 5 && /Home Team Runs/.test(R.tableText) && /Run Line/.test(R.tableText) && !/Winner/.test(R.tableText), R.tableText);
 ok("no page errors", errors.length === 0, errors.slice(0, 3).join(" | "));

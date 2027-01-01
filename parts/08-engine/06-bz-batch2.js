@@ -1,28 +1,16 @@
 /* PART of index.html. */
-/* Batch 2 evidence/closing/settlement: immutable content-addressed rows,
-   receipt validation, closing T-60/15/last, coverage MLB denominator,
-   retention, drift/rollback, per-book settlement incl listed pitcher. */
+/* Batch 2 evidence/settlement: immutable content-addressed rows, coverage MLB
+   denominator, retention, drift/rollback, settlement incl listed pitcher.
+   No price receipt and no closing/CLV capture (owner, 1 Jan 2027). */
 const BZBatch2 = (() => {
-  const RETENTION = { predictions: 730, closing: 730, coverage: 400 };
+  const RETENTION = { predictions: 730, coverage: 400 };
   function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16).padStart(8, "0"); }
   function evidenceRow(p, at) {
-    const core = { market: p.marketKey, line: p.line, pick: p.pick, q: p.q, qLo: p.qLo, qHi: p.qHi,
+    const core = { market: p.marketKey, line: p.line, pick: p.pick, edge: p.edge, edgePct: p.edgePct, needPct: p.needPct,
       bookable: p.bookable, starterHome: p.starterHome || null, starterAway: p.starterAway || null,
       settlementBasis: p.settlementBasis || "listed-pitcher", at: Number(at) || Date.now() };
-    /* price value never stored in evidence row; receipt hash only */
-    core.receiptHash = p.priceReceipt ? hash(JSON.stringify(p.priceReceipt)) : null;
     core.id = "bz-" + hash(JSON.stringify(core));
     return Object.freeze(core);
-  }
-  const validateReceipt = (r) => !!(r && r.market && r.side && Number(r.quoteAt) > 0 && r.book);
-  function closingSlots(start, now, seen) {
-    return [60, 15, 0].map((m) => {
-      const target = Number(start) - m * 60000;
-      const hit = (seen || []).filter((s) => Math.abs(Number(s.at) - target) <= 10 * 60000)
-        .sort((a, b) => Math.abs(a.at - target) - Math.abs(b.at - target))[0];
-      return { slot: m === 0 ? "last" : "T-" + m, target, status: hit ? "captured" : now > target ? "missed_never_backfilled" : "pending",
-        measuredMinutesBefore: hit ? Math.round((Number(start) - hit.at) / 60000) : null, exactT2Claimed: false };
-    });
   }
   const coverage = (listed, predicted) => ({ denominator: "MLB SportyBet-listed", listed, predicted,
     rate: listed ? predicted / listed : null });
@@ -48,6 +36,6 @@ const BZBatch2 = (() => {
   }
   const storageBudget = (bytes) => ({ bytes, capBytes: 10 * 1024 * 1024 * 1024, alarm: bytes > 0.7 * 10 * 1024 * 1024 * 1024,
     label: "R2 free cap estimate, overage unverified" });
-  return { RETENTION, evidenceRow, validateReceipt, closingSlots, coverage, drift, settle, storageBudget, hash };
+  return { RETENTION, evidenceRow, coverage, drift, settle, storageBudget, hash };
 })();
 if (typeof window !== "undefined") window.BZBatch2 = BZBatch2;

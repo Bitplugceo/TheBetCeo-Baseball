@@ -2,8 +2,8 @@
 import { getJson, putJson, update, list, del } from "./store.js";
 import { verdict, finalsLookup, BZ_MARKETS, MARKET_IDS } from "./settle.js";
 import { DAY, LEARN_RULES, dayOf, key, qualifies } from "./learn-01.js";
-/* q: the fair chance of the side that was picked */
-export function winScore(q, m = LEARN_RULES.minWinRate) { const x = Math.min(0.95, (q > 0 && q < 1 ? q : 0.5) * m / 0.5); return (1 - x) / x; }
+/* no price/bookmaker chance (owner, 1 Jan 2027): a win earns (1-m)/m, a loss costs 1; m=55% breaks even */
+export function winScore(q, m = LEARN_RULES.minWinRate) { return (1 - m) / m; }
 export function scoreAt(rows, c) {
   let k = 0, w = 0, u = 0;
   rows.forEach((r) => { if (!qualifies(r, c)) return; k++; if (r.status === "win") { w++; u += winScore(r.q); } else u -= 1; });

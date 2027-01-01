@@ -3,7 +3,7 @@
    all, LEARN applies nothing, auto-demote harm, brain proof-gated/off,
    league/market monitor no 20-play all-MLB halt, parlay joint not shown. */
 const BZBatch5 = (() => {
-  const LEARNERS = ["threshold", "trust", "marketOpen", "leaguePause", "calibration", "evMargin", "brain"];
+  const LEARNERS = ["threshold", "trust", "leaguePause", "calibration", "brain"];
   function registry(state) {
     const s = state || {};
     return LEARNERS.map((name) => ({ name, mode: s.kill ? "OFF" : (s[name] || "OFF"),
@@ -40,15 +40,14 @@ const BZBatch5 = (() => {
   function parlayJoint(legs) {
     /* one-factor Gaussian copula placeholder rhos; internal ranking only */
     const ps = (legs || []).map((l) => Math.min(0.999, Math.max(0.001, l.qLo || l.q || l.pSide || 0.5)));
-    if (!ps.length) return { joint: null, rankEv: null, showJoint: false };
+    if (!ps.length) return { joint: null, showJoint: false };
     const rho = 0.05; /* placeholder same-slate correlation */
     const indep = ps.reduce((a, p) => a * p, 1);
     const joint = Math.min(0.999, indep * (1 + rho * (ps.length - 1) * 0.1));
-    const price = (legs || []).reduce((a, l) => a * (l.price || 1), 1);
-    return { joint, rankEv: joint * price - 1, showJoint: false, showPrice: false, placeholder: true };
+    return { joint, showJoint: false, placeholder: true };
   }
   const slipText = (legs) => (legs || []).map((l) => l.pick + " " + l.marketKey + " " + l.line).join("\n");
-  /* joint chance/price/return never in slip text */
+  /* joint chance/return never in slip text */
   return { LEARNERS, registry, liveCount, applyLearner, demoteJudge, brainProof, monitor, parlayJoint, slipText };
 })();
 if (typeof window !== "undefined") window.BZBatch5 = BZBatch5;

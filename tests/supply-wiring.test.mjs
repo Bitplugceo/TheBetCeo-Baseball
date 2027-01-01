@@ -1,5 +1,5 @@
 /* Supply wiring: context live inputs, MLB Stats/MET budgeted fetch,
-   evidence/closing worker persistence, calibration producer, alternate ladder.
+   evidence worker persistence, calibration producer. Main line only.
    SportyBet-listed only, price never shown, unknown wider, placeholders labelled. */
 import fs from "node:fs";
 let pass = 0, fail = 0;
@@ -26,25 +26,14 @@ ok("unknown wider, never invented", unk.weatherRuns === null && unk.umpireRuns =
   && M.B4.context(unk).sigmaWiden > M.B4.context(ctx).sigmaWiden);
 ok("roof closed weather known zero", M.S.deriveContext({ weather: { tempC: 35, windMs: 12, roof: "closed" } }).weatherRuns === 0);
 
-/* alternate ladder: exact SportyBet-listed only, own price, no quarter/whole, best EV */
-const cat = { known: true, exact: true, offered: (k, l) => k === "ft" && [8.5, 9.5].includes(l) };
-const best = M.S.alternateLadder([
-  { market: "ft", line: 8.5, side: "OVER", pick: "OVER 8.5", pSide: 0.55, pPush: 0, price: 2 },
-  { market: "ft", line: 9.5, side: "OVER", pick: "OVER 9.5", pSide: 0.45, pPush: 0, price: 2.6 },
-  { market: "ft", line: 7.5, side: "OVER", pick: "OVER 7.5", pSide: 0.9, pPush: 0, price: 2 },
-  { market: "ft", line: 8.25, side: "OVER", pick: "x", pSide: 0.99, pPush: 0, price: 2 },
-  { market: "ft", line: 9, side: "OVER", pick: "x", pSide: 0.99, pPush: 0.1, price: 2 },
-  { market: "ml", line: 0.5, side: "OVER", pick: "x", pSide: 0.99, pPush: 0, price: 2 },
-], cat);
-ok("alternate best exact listed", best && best.line === 9.5);
-ok("alternate unknown catalogue none", M.S.alternateLadder([{ market: "ft", line: 8.5, pick: "x", pSide: .9, price: 2 }], { known: false, exact: false, offered: () => true }) === null);
-ok("alternate no price none", M.S.alternateLadder([{ market: "ft", line: 8.5, pick: "x", pSide: .9, price: null }], cat) === null);
+/* main line only: no alternate ladder chooser */
+ok("alternate ladder deleted", M.S.alternateLadder === undefined);
 
 /* calibration producer wiring from settled tracked picks, live-immediately */
-const tracked = Array.from({ length: 120 }, (_, i) => ({ resultStatus: i % 2 ? "win" : "loss", prob: 0.6, paid: 2, marketKey: "ft" }))
-  .concat([{ resultStatus: "push", prob: .6, paid: 2 }, { resultStatus: "pending", prob: .6, paid: 2 }]);
+const tracked = Array.from({ length: 120 }, (_, i) => ({ resultStatus: i % 2 ? "win" : "loss", prob: 0.6, marketKey: "ft" }))
+  .concat([{ resultStatus: "push", prob: .6 }, { resultStatus: "pending", prob: .6 }]);
 const cal = M.S.refreshCalibration(tracked, win);
-ok("calibration producer wired", cal.rows.length === 120 && win.__bzCalibration && win.__bzCalibration.n === 120 && Array.isArray(win.__bzEvMarginRows) && win.__bzEvMarginRows.length === 120);
+ok("calibration producer wired, no EV rows", cal.rows.length === 120 && win.__bzCalibration && win.__bzCalibration.n === 120 && !("__bzEvMarginRows" in win));
 ok("calibration thin identity", M.S.refreshCalibration(tracked.slice(0, 5), {}).coeff.identity === true);
 
 /* evidence payload: no price value anywhere */
@@ -54,7 +43,7 @@ ok("evidence no price", ev.length === 1 && ev[0].id && !JSON.stringify(ev).inclu
 
 /* wiring in the live paths */
 ok("ORDER supply part", read("parts/ORDER-index.html").includes("parts/08-engine/11-bz-supply.js"));
-ok("predict legs alternate+context+calibration+evidence", /alternateLadder/.test(read("parts/08-engine/03-predict-legs-02.js"))
+ok("predict legs main-line-only+context+calibration+evidence", /Main line only/.test(read("parts/08-engine/03-predict-legs-02.js")) && !/alternateLadder/.test(read("parts/08-engine/03-predict-legs-02.js"))
   && /refreshCalibration/.test(read("parts/08-engine/03-predict-legs-02.js"))
   && /postEvidence/.test(read("parts/08-engine/03-predict-legs-02.js")));
 ok("run engine supply context", /BZSupply\.(cachedContext|contextFor)/.test(read("parts/09-predict/04-run-engine.js")));
@@ -107,23 +96,14 @@ ok("refusal unknown wider", j.ok && j.live.weather === null && /backoff|refused/
 j = await (await W.supplyRoute(req(), env2, { fetchFn: refuse, now: now + 60000 })).json();
 ok("backoff stops calls", n2 === 1 && /backoff/.test(j.why));
 
-/* evidence + closing persistence: immutable dedupe, no price, missed never backfilled */
+/* evidence persistence: immutable dedupe, no price; closing route deleted */
 const post = (path, body) => new Request("https://x.test" + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 j = await (await W.supplyRoute(post("/bz/evidence", { rows: ev }), env, { fetchFn, now })).json();
 ok("evidence stored", j.ok && j.added === 1);
 j = await (await W.supplyRoute(post("/bz/evidence", { rows: [Object.assign({}, ev[0], { pick: "CHANGED", paid: 9.99 })] }), env, { fetchFn, now })).json();
 const evGet = await (await W.supplyRoute(new Request("https://x.test/bz/evidence?date=" + new Date(ev[0].start).toISOString().slice(0, 10)), env, { fetchFn, now })).json();
 ok("evidence immutable dedupe no price", j.added === 0 && evGet.rows.length === 1 && evGet.rows[0].pick === "OVER 8.5" && !JSON.stringify(evGet).includes("9.99"));
-j = await (await W.supplyRoute(post("/bz/closing", { rows: [
-  { eventId: "sr:match:1", market: "ft", line: 8.5, at: start - 14 * 60000, start },
-  { eventId: "sr:match:1", market: "ft", line: 9.5, at: start + 60000, start },
-] }), env, { fetchFn, now })).json();
-ok("closing after start refused", j.ok && j.added === 1 && j.refused === 1);
-const cl = await (await W.supplyRoute(new Request("https://x.test/bz/closing?eventId=sr:match:1&start=" + (start) + "&now=" + (start + 60000)), env, { fetchFn, now: start + 60000 })).json();
-ok("closing slots missed never backfilled", cl.observations.length === 1
-  && cl.slots.find((s) => s.slot === "T-15").status === "captured"
-  && cl.slots.find((s) => s.slot === "T-60").status === "missed_never_backfilled"
-  && cl.slots.every((s) => !s.exactT2Claimed));
-
+j = await (await W.supplyRoute(post("/bz/closing", { rows: [] }), env, { fetchFn, now })).json();
+ok("closing route deleted", j.ok === false);
 console.log(`supply-wiring: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

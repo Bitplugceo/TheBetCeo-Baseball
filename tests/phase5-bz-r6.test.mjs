@@ -2,6 +2,7 @@ import "./no-pin-open.mjs";
 import { readSplit } from "../tools/split-text.mjs";
 /* Phase 5 cross-engine fixes (baseball), issues 186-222: the ones present here. Made-up data only. */
 import fs from "node:fs";
+const retired = (f) => { try { return /^\/\* Retired/.test(fs.readFileSync(new URL("../" + f, import.meta.url), "utf8")); } catch (_e) { return true; } }; /* a retired stub holds no code: the push tool cannot delete a file */
 import vm from "node:vm";
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) pass++; else { fail++; console.log("  FAIL " + n + (x === undefined ? "" : " " + JSON.stringify(x))); } };
@@ -15,16 +16,8 @@ const read = (f) => readSplit(f);
   ok("no early exit before them", !/if \(!pw\)[^\n]*process\.exit\(0\)/.test(t.slice(0, t.indexOf("DQ.level"))));
 }
 
-/* one malformed tournament/event does not lose the whole SportyBet list */
-{
-  const { packSporty } = await import("../tools/lines-core.mjs");
-  const at = Date.now(), good = { eventId: "sr:match:1", estimateStartTime: at + 36e5, status: 0, homeTeamName: "Home", awayTeamName: "Away", homeTeamId: "1", awayTeamId: "2",
-    markets: [{ id: "258", specifier: "total=8.5", status: 0, favourite: 1, outcomes: [{ id: "12", odds: "1.9", isActive: 1 }, { id: "13", odds: "1.9", isActive: 1 }] }] };
-  let out = null, err = "";
-  try { out = packSporty({ data: { tournaments: [null, { name: "x", events: [null, good] }, { name: "y", events: {} }, "junk"] } }, 1, at); } catch (e) { err = e.message; }
-  ok("malformed entries skipped, good game kept", !err && out && out.g.length === 1 && out.g[0].h === "Home", err || out);
-  ok("tournaments not a list", packSporty({ data: { tournaments: {} } }, 1, at).g.length === 0);
-}
+/* line recorder deleted (owner, 1 Jan 2027): no packSporty, raw pages not stored */
+ok(retired("tools/lines-core.mjs"), "lines-core deleted");
 
 /* the locked-notes guard can fail on a guard text that guards nothing */
 {

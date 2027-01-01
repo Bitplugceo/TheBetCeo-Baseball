@@ -1,7 +1,6 @@
 /* Split part 1 of 2 of worker/picks.js (maximum-split pilot; behaviour unchanged). */
 import { getJson, update, list } from "./store.js";
 import { verdict, finalsLookup, BZ_MARKETS, MARKET_IDS, SIDES } from "./settle.js";
-import PriceReceipt from "../shared/price-receipt.js";
 import { cleanDq } from "./learn.js";
 
 export const DAY = 864e5, dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
@@ -33,7 +32,7 @@ export function cleanPick(p) {
     src: p.src === "shadow" ? "shadow" : "", pick: String(p.pick || "").slice(0, 60), grade: String(p.grade || "").slice(0, 8),
     proj: Number.isFinite(Number(p.proj)) && p.proj !== null ? Number(p.proj) : null, edge: Number.isFinite(Number(p.edge)) && p.edge !== null ? Number(p.edge) : null,
     prob: Number(p.prob) > 0 && Number(p.prob) < 1 ? Number(p.prob) : null, mid: p.midLine != null && Number.isFinite(Number(p.midLine)) ? Number(p.midLine) : null,
-    ...(Number(p.paid) > 1 && Number(p.paid) < 1000 ? { paid: Number(p.paid) } : {}), ...(PriceReceipt.clean(p.priceReceipt) ? { receipt: PriceReceipt.clean(p.priceReceipt) } : {}), mv: String(p.mv || "").slice(0, 40), created: Number(p.createdAt) > 0 ? Math.min(Number(p.createdAt), Date.now()) /* a phone whose clock is ahead */ : Date.now(), ...(cleanDq(p.dq) ? { dq: cleanDq(p.dq) } : {}), ...movedOf(p, line) } };
+    mv: String(p.mv || "").slice(0, 40), created: Number(p.createdAt) > 0 ? Math.min(Number(p.createdAt), Date.now()) /* a phone whose clock is ahead */ : Date.now(), ...(cleanDq(p.dq) ? { dq: cleanDq(p.dq) } : {}), ...movedOf(p, line) } };
 }
 /* Design: a pick moves with the bookmaker's line until the game starts, or is NO PLAY. open: the first line, off: NO PLAY now, offLine: the line it was taken off at */
 export function movedOf(p, line) {
@@ -78,7 +77,7 @@ export async function picksPost(request, env) {
     await update(env, key(user, d), { rows: {} }, (doc) => {
       doc.rows = doc.rows || {}; [added, updated, kept] = was;
       rows.forEach((c) => {
-        const ex = doc.rows[c.sig];
+        const ex = doc.rows[c.sig]; if (ex && ex.p) { delete ex.p.priceReceipt; delete ex.p.receipt; delete ex.p.receiptHash; } /* no price receipt stored (owner, 1 Jan 2027) */
         if (ex && ex.status === "deleted") { if (!(c.back > Number(ex.del)) && (c.p.src === "shadow" || !(Number(c.p.created) > Number(ex.del)))) { kept++; return; } doc.rows[c.sig] = { sig: c.sig, status: "pending", actual: null, settled: 0, at: Date.now(), p: c.p, ...(c.back ? { back: c.back } : {}) }; byHand(doc.rows[c.sig], c); added++; return; }
         if (byHand(ex, c)) { updated++; return; }
         if (!ex) { doc.rows[c.sig] = { sig: c.sig, status: "pending", actual: null, settled: 0, at: Date.now(), p: c.p, ...(c.back ? { back: c.back } : {}) }; byHand(doc.rows[c.sig], c); added++; }

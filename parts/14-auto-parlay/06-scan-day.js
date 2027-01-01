@@ -47,7 +47,7 @@ async function autoTotalMarketStatus(f, fresh) {
   var books = {}, ladders = {}, snap = {};
   BZ_ACTIVE_MARKETS.forEach(function (mk) {
     var x = L5[mk];
-    books[mk] = x ? { OVER: x.overBook || null, UNDER: x.underBook || null, paid: [x.overPaid || null, x.underPaid || null], from: x.from } : null;
+    books[mk] = x ? { OVER: x.overBook || null, UNDER: x.underBook || null, from: x.from } : null;
     ladders[mk] = x && Array.isArray(x.ladder) ? x.ladder : null;
     snap[AUTO_MARKET_ID[mk]] = x ? { found: true, active: true, line: x.line, specifier: x.overBook.specifier, overId: x.overBook.outcomeId, underId: x.underBook.outcomeId, selectionsVerified: true } : null;
   });
@@ -56,7 +56,7 @@ async function autoTotalMarketStatus(f, fresh) {
     availableMarkets: bzAvail(L5),
     marketLines: bzMarketLines(L5),
     bookEventId: String(checked.bookEventId || ""),
-    books: books, ladders: ladders, fairs: Object.fromEntries(BZ_KNOWN_MARKETS.map(function (mk) { return [mk, L5[mk] ? L5[mk].fair : null]; })),
+    books: books, ladders: ladders,
     checkedAt: checkedAt,
     verifiedEvent: verifiedEvent,
     marketSnapshot: snap,

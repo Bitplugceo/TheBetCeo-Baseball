@@ -26,8 +26,8 @@ const grab = (re) => { const m = html.match(re); if (!m) throw new Error("not fo
 /* failed IndexedDB save retries; dirty flush */
 ok(/_idbDirty = true/.test(html) && /setTimeout\(idbFlush, Math\.min\(6e4/.test(html) && /_idbT \|\| _idbDirty/.test(html), "115 dirty flag, backoff retry and page-hide flush present");
 
-/* booking with every leg dropped throws in bookSafe; bkAdd refuses empty legs */
-ok(/if \(!r\.legs\.length\) throw new Error\("SportyBet left out every game/.test(html), "117 bookSafe throws on zero accepted legs");
+/* booking is Bangbet only; a slip over 50 legs is refused with Split named */
+ok(/one code holds at most 50 games/.test(html) && !/bookSafe/.test(html), "117 Bangbet-only booking, max 50");
 ok(/function bkAdd\(code, label, legs, batch, out, moved\) \{\s*if \(!Array\.isArray\(legs\) \|\| !legs\.length\) return;/.test(html), "117 bkAdd refuses empty legs");
 
 /* wake-lock race */

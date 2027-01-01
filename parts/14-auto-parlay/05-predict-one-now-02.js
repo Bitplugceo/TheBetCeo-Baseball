@@ -52,7 +52,7 @@ function pruneAutoMarketCache() {
     .slice(0, keys.length - 300).forEach(function (k) { delete AP_MARKET_CACHE[k]; });
 }
 var tick = function () { return new Promise(function (r) { setTimeout(r, 0); }); };
-function bookComplete(k) { return !!(k && k.eventId && k.marketId && k.outcomeId && (String(k.specifier == null ? "" : k.specifier).trim() || String(k.marketId) === "251")); }
+function bookComplete(k) { return !!(k && k.eventId && ["258","276","260","261","256"].includes(String(k.marketId)) && k.outcomeId && String(k.specifier == null ? "" : k.specifier).trim()); } /* winner never bookable */
 /* LOCKED INPUT fetchT: owner order, do not change. */
 function fetchT(url, init, ms) {
   var ctl = new AbortController(), to = setTimeout(function () { ctl.abort(); }, ms || 15000);

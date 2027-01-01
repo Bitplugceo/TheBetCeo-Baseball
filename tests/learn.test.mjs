@@ -67,8 +67,8 @@ const base = { mk: "ft", line: 44.5, need: 4, thr: 4, base: 4, proj: 47, lg: "US
   ok(doc["sr:match:61301|hcp"].status === "win" && doc["sr:match:61301|hcp"].actual === 10, "home -1.5 wins by 10");
 }
 
-/* a win earns by the chance the bookmaker gave it: an underdog more than a favourite, an even bet as in the other engines */
-{ const W = Lm.winScore; ok(Math.abs(W(0.5) - 0.45 / 0.55) < 1e-9 && W(null) === W(0.5) && W(0.35) > 1.5 && W(0.65) < 0.45, "a win earns " + [0.35, 0.5, 0.65].map((q) => W(q).toFixed(2)).join(", ") + " at a fair chance of 35%, 50%, 65%"); }
+/* a win earns the plain 55% bar, whatever any bookmaker chance was (owner, 1 Jan 2027) */
+{ const W = Lm.winScore; ok(Math.abs(W(0.5) - 0.45 / 0.55) < 1e-9 && W(null) === W(0.5) && W(0.35) === W(0.65), "a win earns the plain bar " + W(0.5).toFixed(2)); }
 
 /* 4. tuner (pure) */
 const mk = (i, edge, win, opt) => Object.assign({ id: "sr:match:" + i, mk: "ft", t: now - (200 - i) * 3600e3, line: 74.5, edge, need: 4, thr: 4, base: 4, play: Math.abs(edge) >= 4, use: true, status: win ? "win" : "loss", price: 1.85, lg: "L", lk: "mlb", espnId: "1", hid: "1", mv: "mv-test", at: 0 }, opt || {});

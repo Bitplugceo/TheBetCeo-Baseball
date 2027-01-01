@@ -4,8 +4,8 @@
    c = { engine, name, picks(): all tracked picks, market(p): its name, score(p): final score as text, dq(p): [tier, meetings], trust(): { league: judged }, unit, merge(list, deleted): adds picks and deletions of a backup and gives { added, replaced, deleted, saved }, deleted(): deletions not yet heard of by the server, sync(): asks the server again } */
 (function (root, make) { var e = make(root); if (typeof module === "object" && module.exports) module.exports = e; root.EdgeLab = e; })(typeof window !== "undefined" ? window : globalThis, function (root) {
   "use strict";
-  var C = null, tab = "clv", msg = "";
-  var TABS = [["clv", "CLV"], ["rec", "Records"], ["cal", "Calibration"], ["pause", "Auto-Pause"], ["lines", "Lines"], ["dq", "Quality"], ["tools", "Tools"]];
+  var C = null, tab = "rec", msg = "";
+  var TABS = [["rec", "Records"], ["cal", "Calibration"], ["pause", "Auto-Pause"], ["lines", "Lines"], ["dq", "Quality"], ["tools", "Tools"]];
   var $ = function (id) { return root.document.getElementById(id); }, low = function (v) { return String(v == null ? "" : v).toLowerCase(); };
   var esc = function (v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   function num(v) { if (typeof v === "number") return isFinite(v) ? v : null; if (typeof v === "string" && v.trim() !== "") { var n = Number(v); return isFinite(n) ? n : null; } return null; }
@@ -20,11 +20,7 @@
     list.forEach(function (x) { var s = low(x.resultStatus), c = num(x.prob); if (s === "win") t.w++; else if (s === "loss") t.l++; else t.p++; if (s !== "push" && c > 0 && c < 1) { t.sum += c; t.k++; } });
     t.dec = t.w + t.l; t.wr = t.dec ? t.w / t.dec : null; t.avg = t.k ? t.sum / t.k : null; return t;
   }
-  /* what the pick gained from the first line to the last one before the start; + is good for the pick */
-  function clv(p) {
-    var first = num(p.openLine), last = num(p.line), s = low(p.side); if (last === null || first === null) return null; /* without its first line nobody knows how far it moved */
-    var up = s === "over" || s === "away" || s === "b", down = s === "under" || s === "home" || s === "a"; return up ? last - first : down ? first - last : null;
-  }
+  function moveOf(p) { var first = num(p.openLine), last = num(p.line); return first === null || last === null ? null : last - first; }
   function shown(p, line) { if (line == null || (typeof line === "number" && !isFinite(line))) return "NaN"; var t = C.line ? C.line(p, line) : line; return miss(t) === "NaN" ? "NaN" : esc(t); }
   function groups(list, key) { var m = Object.create(null); list.forEach(function (p) { var k = key(p); (m[k] = m[k] || []).push(p); }); return Object.keys(m).map(function (k) { return { k: k, list: m[k] }; }).sort(function (a, b) { return b.list.length - a.list.length || (a.k < b.k ? -1 : 1); }); }
   /* the biggest groups; what does not fit stands together in the last row */
@@ -47,13 +43,6 @@
   function match(p) { return miss(p.homeTeam) + " vs " + miss(p.awayTeam); }
   function open() { return C.picks().filter(function (p) { return p && !p.lean && low(p.resultStatus || "pending") === "pending" && time(p.eventDate) > Date.now(); }).sort(function (a, b) { return time(a.eventDate) - time(b.eventDate); }); }
   var PAGES = {
-    clv: function () {
-      var h = card("Closing line value", para("The first line is the one the pick was made on, the closing line is the last one before the start. OVER 41.5 that closes at 43.5 has beaten the close by +2.0, even when the game is lost. Beating it again and again is the best sign of a real edge.") + para("Nothing to press: every open pick follows its line until the start, so the closing line is always there."));
-      var list = played(C.picks()).map(function (p) { return { p: p, v: clv(p) }; }).filter(function (x) { return x.v !== null; }); if (!list.length) return h + card("", para("No settled picks with a line yet."));
-      var of = function (a) { var s = a.reduce(function (t, x) { return t + x.v; }, 0), up = a.filter(function (x) { return x.v > 0; }), dn = a.filter(function (x) { return x.v < 0; }); return { n: a.length, avg: s / a.length, up: up, dn: dn }; }, A = of(list), u = tally(A.up.map(function (x) { return x.p; })), d = tally(A.dn.map(function (x) { return x.p; }));
-      h += card("", grid([["Average CLV", sgn(A.avg) + " " + C.unit, sign(A.avg)], ["Beat the close", pct(A.up.length / A.n, 0)], ["Settled picks", A.n], ["Better / same / worse", A.up.length + " / " + (A.n - A.up.length - A.dn.length) + " / " + A.dn.length]]) + para("Win rate when the close was beaten: <b>" + pct(u.wr) + "</b> (" + u.w + "/" + u.dec + "). When the line moved against it: <b>" + pct(d.wr) + "</b> (" + d.w + "/" + d.dec + ")."));
-      return h + card("By market", table(["Market", "N", "Avg CLV", "Beat close"], groups(list, function (x) { return C.market(x.p); }).map(function (g) { var m = of(g.list); return row([esc(g.k), m.n, '<span class="' + sign(m.avg) + '">' + sgn(m.avg) + "</span>", pct(m.up.length / m.n, 0)]); })));
-    },
     rec: function () {
       var list = played(C.picks()), a = tally(list), part = function (title, key) { return card(title, table(["Group", "N", "W-L-P", "Win%"], topOf(groups(list, key), 25).map(function (g) { var t = tally(g.list); return row([esc(g.k), t.n, wlp(t), pct(t.wr)]); }))); };
       var h = card("Records", grid([["Settled picks", a.n], ["W-L-P", wlp(a)], ["Win rate", pct(a.wr)]])); if (!list.length) return h + card("", para("No settled picks yet."));
@@ -72,9 +61,9 @@
         card("League trust", names.length ? table(["League", "State", "Won", "Win% vs needs", "Consistency"], names.map(function (n) { var x = T[n]; return row([esc(n), (Object.prototype.hasOwnProperty.call(STATE, x.state) ? STATE[x.state] : "NEW (learning)"), (x.wins || 0) + "/" + (x.plays || 0), pct(x.hit, 0) + " vs " + pct(x.be, 0), esc(miss(x.consistency))]); })) : para("No league has been judged yet."));
     },
     lines: function () {
-      var list = open(), moved = list.filter(function (p) { return p.nowOff === true || clv(p); });
+      var list = open(), moved = list.filter(function (p) { return p.nowOff === true || moveOf(p); });
       return card("Line moves", para("Every open pick follows the bookmaker's line until the start. <b>NO PLAY</b> means the line has moved so far that the engine would not play it now.") + grid([["Open picks", list.length], ["Moved", moved.length]])) +
-        card("", moved.length ? table(["Pick", "Was", "Now", "Move", "Status"], moved.slice(0, 80).map(function (p) { var off = p.nowOff === true, now = off && num(p.nowLine) !== null ? num(p.nowLine) : num(p.line), v = clv(Object.assign({}, p, { line: now })); return row([esc(C.market(p) + " " + (p.pick || "")) + "<br><small>" + esc(match(p)) + "</small>", shown(p, num(p.openLine) === null ? num(p.line) : num(p.openLine)), shown(p, now), '<span class="' + sign(v) + '">' + sgn(v) + "</span>", off ? '<b class="el-neg">NO PLAY</b>' : "follows"]); })) : para("No open pick has moved yet."));
+        card("", moved.length ? table(["Pick", "Was", "Now", "Move", "Status"], moved.slice(0, 80).map(function (p) { var off = p.nowOff === true, now = off && num(p.nowLine) !== null ? num(p.nowLine) : num(p.line), v = moveOf(Object.assign({}, p, { line: now })); return row([esc(C.market(p) + " " + (p.pick || "")) + "<br><small>" + esc(match(p)) + "</small>", shown(p, num(p.openLine) === null ? num(p.line) : num(p.openLine)), shown(p, now), '<span class="' + sign(v) + '">' + sgn(v) + "</span>", off ? '<b class="el-neg">NO PLAY</b>' : "follows"]); })) : para("No open pick has moved yet."));
     },
     dq: function () {
       var list = played(C.picks()), m = { HIGH: [], MEDIUM: [], LOW: [], "": [] }; list.forEach(function (p) { m[root.DataQuality.level({ dq: C.dq(p) })].push(p); }); var hi = tally(m.HIGH), lo = tally(m.LOW), c = root.DATA_QUALITY_CFG || {};
@@ -96,7 +85,7 @@
   function cell(v) { var s = v == null ? "" : String(v); if (/^\s*[=+\-@\t\r]/.test(s) && !isFinite(Number(s))) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
   function csv(list) {
     var day = function (v) { var t = time(v); return t ? new Date(t).toISOString() : ""; };
-    return ["date,league,home,away,market,pick,line,first_line,clv,grade,win_chance,data_quality,status,final_score,created_at"].concat(list.map(function (p) { return [day(p.eventDate), p.league, p.homeTeam, p.awayTeam, C.market(p), p.nowOff ? "NO PLAY" : p.pick, p.line, p.openLine == null ? p.line : p.openLine, clv(p), p.grade, num(p.prob), root.DataQuality.level({ dq: C.dq(p) }), low(p.resultStatus || "pending"), C.score(p), day(p.createdAt)].map(cell).join(","); })).join("\n");
+    return ["date,league,home,away,market,pick,line,first_line,grade,win_chance,data_quality,status,final_score,created_at"].concat(list.map(function (p) { return [day(p.eventDate), p.league, p.homeTeam, p.awayTeam, C.market(p), p.nowOff ? "NO PLAY" : p.pick, p.line, p.openLine == null ? p.line : p.openLine, p.grade, num(p.prob), root.DataQuality.level({ dq: C.dq(p) }), low(p.resultStatus || "pending"), C.score(p), day(p.createdAt)].map(cell).join(","); })).join("\n");
   }
   function backup() { var f = print(); return JSON.stringify({ kind: "thebetceo-tracker-backup", engine: C.engine, version: 1, exportedAt: new Date().toISOString(), fingerprint: f.code, code: 2, picks: C.picks(), deleted: C.deleted ? C.deleted() : [] }); }
   function readAll(text) {
@@ -145,6 +134,6 @@
   }
   function hide() { var el = $("edgeLab"); if (el) { el.classList.remove("open"); el.setAttribute("aria-hidden", "true"); } }
   function start(c) { C = c; if (start.on) return; start.on = true; root.document.addEventListener("click", function (e) { var b = e.target && e.target.closest && e.target.closest("[data-el]"); if (b) press(b); }); }
-  return { start: start, open: show, close: hide, render: render, pure: { tally: tally, clv: clv, calibration: calibration, played: played, csv: csv, read: read, print: print, restore: restore, backup: backup, cell: cell, use: function (c) { C = c; } } };
+  return { start: start, open: show, close: hide, render: render, pure: { tally: tally, calibration: calibration, played: played, csv: csv, read: read, print: print, restore: restore, backup: backup, cell: cell, use: function (c) { C = c; } } };
 });
 /* === EDGE-LAB END === */

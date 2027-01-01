@@ -22,7 +22,7 @@ function bzTrackedResult(g, ms) {
     var book = bzBookAt(ms, mk, Number(t.line), side);
     legs.push({ mk: mk, marketKey: mk, pick: String(t.pick || ""), side: side, line: Number(t.line), proj: t.proj, edge: t.edge,
       pSide: Number(t.prob), pAdj: isFiniteVal(t.probAdj) ? Number(t.probAdj) : Number(t.prob), pPush: Number(t.pPush) || 0,
-      grade: t.grade, noHistory: t.noHistory === true, book: book || null, paid: t.paid, fromTracked: true, dq: bzDqOf(t),
+      grade: t.grade, noHistory: t.noHistory === true, book: book || null, fromTracked: true, dq: bzDqOf(t),
       eventId: t.eventId, bookEventId: t.bookEventId, sourceEventId: t.sourceEventId, homeTeam: t.homeTeam, awayTeam: t.awayTeam, createdAt: t.createdAt, lk: t.lk, resultStatus: "pending", reach: t.reach, openLine: t.openLine, nowOff: t.nowOff, nowLine: t.nowLine, movedAt: t.movedAt });
   }
   var full = legs.filter(isFullPlay); if (!full.length) return null;
@@ -31,10 +31,10 @@ function bzTrackedResult(g, ms) {
 }
 /* Design: the table fills from saved predictions first, NO PLAY results included; only a match with no valid saved
    prediction is predicted */
-function bzLinesOfState(ms) { var o = {}; BZ_ACTIVE_MARKETS.forEach(function (mk) { if (ms && ms.marketLines && isFiniteVal(ms.marketLines[mk])) o[mk] = { line: ms.marketLines[mk] }; }); if (ms && ms.fairs && isFiniteVal(ms.fairs.ml)) o.ml = { line: 0.5 }; return o; }
+function bzLinesOfState(ms) { var o = {}; BZ_ACTIVE_MARKETS.forEach(function (mk) { if (ms && ms.marketLines && isFiniteVal(ms.marketLines[mk])) o[mk] = { line: ms.marketLines[mk] }; }); return o; }
 function bzSavedResult(g, ms, f, show) {
   var lg = BZ_LEAGUES[g.league]; if (!lg || !ms || !ms.eligible || !ms.ladders) return null;
-  var lines = {}; BZ_ACTIVE_MARKETS.forEach(function (mk) { var b = ms.books[mk]; if (b) lines[mk] = { line: Number(ms.marketLines[mk]), fair: ms.fairs && isFiniteVal(ms.fairs[mk]) ? ms.fairs[mk] : null, overBook: b.OVER, underBook: b.UNDER, overPaid: b.paid && b.paid[0], underPaid: b.paid && b.paid[1], from: b.from, ladder: ms.ladders[mk] || [] }; }); if (ms.fairs && isFiniteVal(ms.fairs.ml)) lines.ml = { line: 0.5, fair: ms.fairs.ml };
+  var lines = {}; BZ_ACTIVE_MARKETS.forEach(function (mk) { var b = ms.books[mk]; if (b) lines[mk] = { line: Number(ms.marketLines[mk]), overBook: b.OVER, underBook: b.UNDER, from: b.from, ladder: ms.ladders[mk] || [] }; });
   var rows = bzSavedRowsFor(f, lines, lg); if (!rows) return null;
   var held = guard(lg, f), legs = rows.map(function (p) {
     if (p.pick !== "NO PLAY" && held[p.mk]) return Object.assign({}, p, { pick: "NO PLAY", no: held[p.mk] });

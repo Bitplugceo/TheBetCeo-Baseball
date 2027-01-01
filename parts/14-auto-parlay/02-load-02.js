@@ -45,12 +45,12 @@ document.addEventListener && document.addEventListener("visibilitychange", funct
 var GRADE_RANK = { "A": 8, "B": 5, "C": 2 };
 function gradeRank(g) { var k = normGrade(g); return GRADE_RANK[k] != null ? GRADE_RANK[k] : 0; }
 function abGrade(g) { var k = normGrade(g); return k === "A" || k === "B" || k === "C"; }
-var AUTO_MARKET_ID = Object.freeze({ ft: "258", h1: "276", tth: "260", tta: "261", hcp: "256", ml: "251" });
+var AUTO_MARKET_ID = Object.freeze({ ft: "258", h1: "276", tth: "260", tta: "261", hcp: "256" }); /* winner never (owner, 1 Jan 2027) */
 function autoBookOk(p) {
   var mk = String(p && (p.mk || p.marketKey) || "").toLowerCase(), k = p && p.book;
   if (!AUTO_MARKET_ID[mk] || !k || String(k.marketId || "") !== AUTO_MARKET_ID[mk]) return false;
   var sp = String(k.specifier || "").toLowerCase().replace(/[;,]/g, "|");
-  var specOk = mk === "ml" ? !sp : mk === "hcp" ? /(^|\|)hcp\s*=/.test(sp) : /(^|\|)total\s*=/.test(sp);
+  var specOk = mk === "hcp" ? /(^|\|)hcp\s*=/.test(sp) : /(^|\|)total\s*=/.test(sp);
   var side = String(p.side || "").toUpperCase();
   return !!(String(k.eventId || "").trim() && String(k.outcomeId || "").trim() && specOk &&
     (side === "OVER" || side === "UNDER") && bzSideOfPick(p.pick) === side);

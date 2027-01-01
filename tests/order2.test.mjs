@@ -1,6 +1,7 @@
 /* Holds the owner's choices: LOCKED #16, LOCKED #17, LOCKED #18, LOCKED #19, LOCKED #20, LOCKED #21, LOCKED #22, LOCKED #23. */
 /* The checks for the owner's order of 29 December 2026. Each one runs the engine's own code on made-up data; nothing is fetched. */
 import fs from "node:fs";
+const retired = (f) => { try { return /^\/\* Retired/.test(fs.readFileSync(new URL("../" + f, import.meta.url), "utf8")); } catch (_e) { return true; } }; /* a retired stub holds no code: the push tool cannot delete a file */
 const file = (f) => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8"), page = file("index.html");
 const worker = file("worker/bz-worker.js"), finite = (v) => typeof v === "number" && Number.isFinite(v);
 /* one function out of a file, by its name */
@@ -21,35 +22,18 @@ await group("LOCKED #18", async () => { const { createRequire } = await import("
   same("LOCKED #18 a team that left out a season has none of the season before last", days(recent(ago(2, 30, 600, 610), now)), [2, 30]);
   same("LOCKED #18 national teams have long breaks: a year always counts, two years never", days(recent(ago(40, 130, 260, 364, 500, 731), now)), [40, 130, 260, 364]);
   same("LOCKED #18 tennis: this year and the last one", days(recent(ago(3, 100, 400, 727, 730), now, null, true)), [3, 100, 400, 727]); });
-await group("LOCKED #19 LOCKED #20 LOCKED #21 the price", async () => {
-  const { createRequire } = await import("node:module"), R = createRequire(import.meta.url)("../shared/price-rule.js"), M = await import("../tools/money-core.mjs"), L = await import("../tools/lines-core.mjs");
-  same("LOCKED #21 a pick stands when chance times price is more than 1", [[0.55, 1.9], [0.55, 1.8], [0.62, 1.45], [0.5, 2], [0.69, 1.45]].map((x) => R.stops(...x) === ""), [true, false, false, false, true]);
-  same("LOCKED #20 without a price, or without a chance, it is no pick, and the reason is said", [[0.3, null], [0.3, undefined], [0.3, 0], [0.3, 1], [0.3, "x"], [null, 1.2], [NaN, 1.2], [0.3, ""]].map((x) => R.stops(...x) === (x[0] === 0.3 ? R.NO_PRICE : R.NO_CHANCE)), Array(8).fill(true)); same("the reasons hold no number", [R.WHY, R.NO_PRICE, R.NO_CHANCE].some((t) => /\d/.test(t)), false);
-  const mk = (o, x) => Object.assign({ id: "18", specifier: "total=5.5", status: 0, outcomes: [{ id: "12", isActive: 1, odds: "1.8" }, { id: "13", isActive: 1, paid: 2.05 }] }, x);
-  same("both sides of an open market", (() => { const l = R.list([mk()]); return [R.of(l, "18", "total=5.5", "12"), R.of(l, 18, "total=5.5", 13), R.of(l, "18", "total=6.5", "12")]; })(), [1.8, 2.05, null]);
-  same("a suspended or closed market has no price", [R.list([mk(0, { suspended: true })]), R.list([mk(0, { status: 2 })]), R.list([null, 5, mk(0, { outcomes: [{ id: "12", isActive: 0, odds: 1.8 }, null] })]), R.list(null)], [{}, {}, {}, {}]);
-  same("the words name no number", /\d/.test(R.WHY), false);
-  /* the recorder keeps both prices with each look */
-  same("LOCKED #19 a look keeps both prices", [L.look(7, [[5.5, 5200, 1, 182, 198]]).slice(4), L.look(7, [[5.5, 5200, 1 | 2, 182, 198]]).slice(4), L.look(7, [[5.5, 5200, 1]]).slice(4)], [[0, 182, 198], [1], [0]]);
-  const g = { sb: { m: { 18: { o: [100, [[5.5, 5000, 1, 190, 190]]], c: [9000, [[5.5, 5000, 1, 170, 210]]], mv: [[100, 5.5, 5000, null, 0, 190, 190], [400, 5.5, 5100, null, 0, 184, 196], [700, 6.5, 5000, null, 0, 188, 192], [900, 5.5, 5000, null, 1, null, null]] } } } };
-  same("LOCKED #19 the price that stood when the pick was made", [M.priceAt(g, "18", 1, 5.5, 500), M.priceAt(g, "18", -1, 5.5, 500), M.priceAt(g, "18", 1, 6.5, 800), M.priceAt(g, "18", 1, 5.5, 950)], [1.84, 1.96, 1.88, 1.9]);
-  same("an old file without prices is read as before", M.priceAt({ sb: { m: { 18: { o: [100, [[5.5, 5000, 1, 190, 190]]], c: null, mv: [[100, 5.5, 5000, null, 0]] } } } }, "18", 1, 5.5, 500), 1.9);
-  const B = (n, x) => Object.assign({ g: n, k: "ft", side: 1, line: 5.5, at: 500, t: n, won: 1, play: true }, x), own = M.moneyOf([B(1, { paid: 1.5 }), B(2, { won: 0 })], { 2: g }, () => "18"); same("the price saved with the pick goes first", [own.n, own.back], [2, 75]);
-  const few = M.priceRule([B(1, { p: 0.6, paid: 1.9 }), B(2, { p: 0.52, paid: 1.5, won: 0 })], {}, () => "18"); same("few games prove nothing", [few.n, few.kept, few.back, few.rest, few.proven], [2, 1, 1.9, 0, false]);
-  const many = []; for (let i = 0; i < 400; i++) many.push(B(i, { p: 0.6, paid: 1.9, won: i % 10 < 6 ? 1 : 0 }), B(1000 + i, { t: i, p: 0.52, paid: 1.5, won: i % 2 })); const big = M.priceRule(many, {}, () => "18"); same("many games that all say the same prove it", [big.kept, big.proven, /PROVEN/.test(M.tellRule(big))], [400, true, true]);
+await group("LOCKED #19 LOCKED #20 LOCKED #21 no price (owner, 1 Jan 2027)", async () => {
+  same("price rule, money and recorder deleted", ["shared/price-rule.js", "shared/price-receipt.js", "tools/money-core.mjs", "tools/lines-core.mjs", "tools/ev-lab.mjs"].map((f) => retired(f)), [true, true, true, true, true]);
+  const W = await import("../worker/legacy.js");
+  const out = W.linesOnly([{ id: 258, status: 0, outcomes: [{ id: "12", isActive: 1, odds: "1.85" }, { id: "13", isActive: 0, odds: "1.95" }] }])[0].outcomes;
+  same("server strips odds/paid/fair from catalogue", out.map((o) => ["odds" in o, "paid" in o, "fair" in o]), [[false, false, false], [false, false, false]]);
+  same("page has no price gate", [/PriceRule/.test(page), /bzPaidAt/.test(page)], [false, false]);
+  const F = await import("../worker/learn.js"); same("saved prediction carries no paid", ["paid" in F.cleanFinal({ line: 44.5, paid: 1.85 }), "w" in F.cleanFinal({ line: 44.5, w: 0.6 })], [false, false]);
 });
-await group("the price on the page, baseball", async () => { const { createRequire } = await import("node:module"), R = createRequire(import.meta.url)("../shared/price-rule.js"), W = await import("../worker/legacy.js");
-  const out = W.linesOnly([{ id: 225, status: 0, outcomes: [{ id: "12", isActive: 1, odds: "1.85" }, { id: "13", isActive: 0, odds: "1.95" }] }])[0].outcomes.map(({ fair, ...x }) => x); same("the server keeps the price of an open side as paid, and drops odds", out, [{ id: "12", isActive: 1, paid: 1.85 }, { id: "13", isActive: 0 }]);
-  same("the page: lines with prices, picks held against them", [/overPaid: PriceRule\.price\(os\[0\]\.paid\)/.test(page), /const stop = PriceRule\.stops\(p\.pAdj, p\.paid\); if \(stop\) \{ p\.pick = "NO PLAY"/.test(page)], [true, true]);
-  const F = await import("../worker/learn.js"); same("the saved prediction carries it", [F.cleanFinal({ line: 44.5, paid: 1.85 }).paid, "paid" in F.cleanFinal({ line: 44.5 }), "paid" in F.cleanFinal({ line: 44.5, paid: "x" })], [1.85, false, false]); void R; });
 await group("LOCKED #22 a wide range is a line", async () => { let v = ""; const F = new Function("document", "BZ_LINE_IDS", "bzIsHcp", "NaNv", cut("bzReadLine", page) + ";return bzReadLine;")({ getElementById: () => ({ value: v }) }, { ft: ["x"], hcp: ["y"] }, (m) => m === "hcp", NaN), go = (x, m) => { v = x; return F(m || "ft"); };
   same("the middle is the line", ["34.5-54.5", "54.5 \u2013 34.5", "44.5-45", "44.5", "abc", "0-5"].map((x) => { const n = go(x); return Number.isNaN(n) ? "none" : n; }), [44.5, 44.5, 45, 44.5, "none", "none"]); same("a handicap is a plain number", [go("-3.5", "hcp"), Number.isNaN(go("1-2", "hcp"))], [3.5, true]); });
 same("LOCKED #23 stands as the owner chose it", file("index.html").split("freshCfg() { return { legs: 8,").length > 1, true);
 /* CHECKS */
 await group("the lines of all open picks", async () => { const { createRequire } = await import("node:module"), W = createRequire(import.meta.url)("../shared/line-watch.js"), on = [], P = (step) => W.page({ picks: () => [{ id: 1 }, { id: 2 }], open: step, move: () => {}, hold: (v) => on.push(v), quiet: () => false, start: () => 0, off: () => false, ids: () => [], market: () => "ft", side: () => "over", line: () => 1, at: () => 0, steps: () => [1], newest: () => null, now: () => null, drop: () => {}, save: () => {} });
   P(() => false).follow(); same("the page may weigh its lists once for all picks", on, [true, false]); on.length = 0; let threw = false; try { P(() => { throw new Error("x"); }).follow(); } catch (_e) { threw = true; } same("and never keeps them after a fault", [threw, on], [true, [true, false]]); });
-/* a tracked pick in Auto Parlay has the price its own line shows now, of the main line or a line beside it; a line nobody shows has none */
-{ const i = page.indexOf("function bzPaidAt("), at = new Function("PriceRule", page.slice(i, page.indexOf("function bzBookAt(", i)) + ";return bzPaidAt;")({ price: (v) => (Number(v) > 1 ? Number(v) : null) }), ms = { marketLines: { ft: 44.5 }, books: { ft: { paid: [1.9, 1.8] } }, ladders: { ft: [{ line: 45.5, overPaid: 2.1, underPaid: 1.65 }] } };
-  same("the price of a tracked pick is that of its own line and side", [at(ms, "ft", 44.5, "OVER"), at(ms, "ft", 44.5, "UNDER"), at(ms, "ft", 45.5, "OVER"), at(ms, "ft", 45.5, "UNDER"), at(ms, "ft", 46.5, "OVER"), at(ms, "h1", 44.5, "OVER")], [1.9, 1.8, 2.1, 1.65, null, null]);
-  same("the tracked pick and the lines of the game are both asked", [/book: book \|\| null, paid: t\.paid, fromTracked: true/.test(page), /paidOf: function \(line, side\) \{ return bzPaidAt\(/.test(page)], [true, true]); }
 console.log("the order of 29 December: " + good + " passed, " + bad + " failed"); process.exit(bad ? 1 : 0);

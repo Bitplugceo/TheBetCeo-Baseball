@@ -2,7 +2,7 @@
 function bkAdd(code, label, legs, batch, out, moved) {
   if (!Array.isArray(legs) || !legs.length) return;
   if (!codesLost.bk) bkLoad(); /* another tab may have booked since: its codes stay */
-  BK.codes.push({ code: String(code), ts: Date.now(), batch: batch || ("b" + Date.now() + "_" + (++bkBatchSeq)), label: String(label || "SportyBet booking code"), legs: bkCut(legs),
+  BK.codes.push({ code: String(code), ts: Date.now(), batch: batch || ("b" + Date.now() + "_" + (++bkBatchSeq)), label: String(label || "Booking code"), legs: bkCut(legs),
 out: bkCut(out), moved: bkCut(moved) });
   BK.codes = bkKeep(BK.codes);
   bkSave(); renderBookings();

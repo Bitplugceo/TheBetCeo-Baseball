@@ -1,7 +1,7 @@
 /* PART of index.html. */
 /* Batch 4 context/adapters: weather/umpire/platoon/bullpen/rest/doubleheader/
    opener small capped live, unknown wider. MLB Stats/Savant personal-use
-   labelled budgeted cached degrade; MET Norway free; Odds API no key. */
+   labelled budgeted cached degrade; MET Norway free. No odds source. */
 const BZBatch4 = (() => {
   const CAPS = { weather: 0.18, umpire: 0.08, platoon: 0.14, bullpen: 0.16, rest: 0.10, doubleheader: 0.10, opener: 0.12, total: 0.40 };
   const clamp = (x, c) => Math.max(-c, Math.min(c, Number(x) || 0));
@@ -37,9 +37,7 @@ const BZBatch4 = (() => {
       } catch (_e) { return { starterHome: null, starterAway: null, venue: null }; } } },
     metNorway: { label: "MET Norway free CC BY, identifying UA, cache >=3h", guard: budgetGuard(240, 60000),
       parse(json) { try { const d = json.properties.timeseries[0].data.instant.details;
-        return { tempC: d.air_temperature, windMs: d.wind_speed }; } catch (_e) { return { tempC: null, windMs: null }; } } },
-    oddsApi: { label: "Odds API free 500 credits/month, sparse closing only", enabled: false, why: "no_key",
-      parse() { return { enabled: false, why: "no_key" }; } }
+        return { tempC: d.air_temperature, windMs: d.wind_speed }; } catch (_e) { return { tempC: null, windMs: null }; } } }
   };
   function applyRow(row, input) {
     if (!row) return row;

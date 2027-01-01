@@ -3,9 +3,8 @@
    the worker (MLB Stats + MET Norway, budgeted/cached there; free only, no
    invented key or endpoint). Unknown input stays unknown and widens the
    interval through BZBatch4; coefficients are placeholders, capped there.
-   Alternate ladder: exact SportyBet-listed lines only, own price, price
-   never shown. Calibration producer runs live-immediately from settled
-   tracked picks. Evidence/closing rows post to the worker, price-free. */
+   Main line only (owner, 1 Jan 2027): no alternate ladder. Calibration producer runs live-immediately from settled
+   tracked picks. Evidence rows post to the worker. No odds/price, no closing. */
 const BZSupply = (() => {
   const num = (v) => v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v);
   function deriveContext(live) {
@@ -29,35 +28,22 @@ const BZSupply = (() => {
       labels: ["weather/umpire/platoon/bullpen coefficients: placeholder, capped",
         "unknown context widens the interval, never invented"] };
   }
-  /* one row, exact listed line, own price; quarter and whole lines never
-     played; winner never played; unknown catalogue = no alternate */
-  function alternateLadder(candidates, cat) {
-    if (!cat || !cat.known || cat.exact === false) return null;
-    const rows = (candidates || []).filter((c) => c && c.market !== "ml" && c.pick && c.pick !== "NO PLAY"
-      && Number(c.price) > 1 && Number.isFinite(Number(c.pSide))
-      && !(Math.abs(Math.abs(Number(c.line) % 1) - 0.25) < 1e-9 || Math.abs(Math.abs(Number(c.line) % 1) - 0.75) < 1e-9) && !Number.isInteger(Number(c.line))
-      && cat.offered(c.market, c.line))
-      .map((c) => Object.assign({}, c, { ev: Number(c.pSide) * Number(c.price) + (Number(c.pPush) || 0) - 1 }))
-      .filter((c) => c.ev !== null).sort((a, b) => b.ev - a.ev);
-    return rows[0] || null;
-  }
-  /* settled tracked picks -> calibration + EV-margin rows, applied at once;
+  /* settled tracked picks -> calibration rows, applied at once;
      thin evidence stays identity (BZBatch3), never a shadow wait */
   function refreshCalibration(tracked, win) {
     const settled = (tracked || []).filter((p) => p && (p.resultStatus === "win" || p.resultStatus === "loss"
       || p.outcome === "win" || p.outcome === "loss"))
       .map((p) => ({ outcome: p.outcome || p.resultStatus, q: num(p.q) ?? num(p.prob) ?? num(p.pSide),
-        marketKey: p.marketKey, price: num(p.paid) ?? num(p.price),
-        ev: num(p.ev) ?? (num(p.prob) !== null && num(p.paid) > 1 ? num(p.prob) * num(p.paid) - 1 : null) }));
+        marketKey: p.marketKey }));
     const out = BZBatch6.calibrationProducer(settled);
     const w = win || (typeof window !== "undefined" ? window : null);
-    if (w) { w.__bzCalibration = out.coeff; w.__bzEvMarginRows = out.evRows; }
+    if (w) { w.__bzCalibration = out.coeff; }
     return out;
   }
   function evidenceRows(rows, fixture, at) {
     const f = fixture || {};
     return (rows || []).filter((r) => r && r.marketKey).map((r) => Object.assign(
-      {}, BZBatch2.evidenceRow(r, at), /* receipt hash only, no price value */
+      {}, BZBatch2.evidenceRow(r, at),
       { eventId: String(f.eventId || ""), start: num(f.start), home: f.home || "", away: f.away || "" }));
   }
   const sent = new Set();
@@ -73,12 +59,6 @@ const BZSupply = (() => {
   function postEvidence(rows, fixture, now) {
     const bucket = Math.floor((Number(now) || Date.now()) / 600000) * 600000;
     return post("/bz/evidence", evidenceRows(rows, fixture, bucket));
-  }
-  function postClosing(rows, fixture, at) {
-    const f = fixture || {}, when = Number(at) || Date.now();
-    if (!f.eventId || !(Number(f.start) > when)) return Promise.resolve(null);
-    return post("/bz/closing", (rows || []).filter((r) => r && r.marketKey && Number.isFinite(Number(r.line)))
-      .map((r) => ({ eventId: String(f.eventId), market: r.marketKey, line: Number(r.line), at: when, start: Number(f.start) })));
   }
   /* client guard mirrors the worker budget: cache 3h per fixture, spacing,
      refusal backoff; a race timeout means supply never blocks prediction */
@@ -109,7 +89,7 @@ const BZSupply = (() => {
     cache.set(keyOf(fixture), { at: Date.now(), context });
     return context;
   }
-  return { deriveContext, alternateLadder, refreshCalibration, evidenceRows,
-    postEvidence, postClosing, cachedContext, contextFor };
+  return { deriveContext, refreshCalibration, evidenceRows,
+    postEvidence, cachedContext, contextFor };
 })();
 if (typeof window !== "undefined") window.BZSupply = BZSupply;

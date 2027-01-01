@@ -1,6 +1,4 @@
-/* Design: Do the lines come to the app? The coming games are asked for at our own server as the app does it: how many of them have lines, how many boxes, from which of the three bookmakers, how old, and how
-   many boxes another bookmaker confirms, league by league. Only our own server is asked, never a bookmaker. Only counts are printed: no line, no price and no pick.
-   The same file stands in the ice hockey, American football, tennis and baseball engines; the server's addresses stand in worker/books-sport.js (APP).   PIN=... node tools/lines-check.mjs [hours, 30] */
+/* Design (owner, 1 Jan 2027): do Bangbet lines and the SportyBet market catalogue come to the app? Counts only: no line, no price and no pick. Only our own server is asked, never a bookmaker. */
 import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url"; import { APP, MARKETS } from "../worker/books-sport.js";
 const num = (v) => (/(\d{1,12})$/.exec(String(v == null ? "" : v)) || [])[1] || "", part = (spec) => (/(?:^|[|&])[a-z]+nr=(\d)/.exec(String(spec || "")) || [])[1] || "", lineIn = (spec) => { const m = /(?:^|[|&])(?:total|hcp)=(-?[\d.]+)/.exec(String(spec || "")); return m ? Number(m[1]) : null; }, mid = (l) => (l.length ? [...l].sort((a, b) => a - b)[l.length >> 1] : null);
 /* tennis packs its list: a line is [box, line, market, specifier, first side, open, second side, open, main, ...] and the event says whose it is (src, lb), when it was read (la, lm) and what the others show (ot) */

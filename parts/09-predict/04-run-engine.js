@@ -37,7 +37,7 @@ function runEngine() {
   }
   const corr = trackerCorrelationBlock(lg, nameA, nameB);
   const snap = AppState.marketSnapshot;
-  const sportyCat = odds.manual ? BZ_SPORTY_FIRST.catalogue(null, null) : (snap && snap.ev && f && String(snap.fixtureId) === String(f.eventId) ? BZ_SPORTY_FIRST.catalogue(snap.ev.markets, snap.checkedAt) : BZ_SPORTY_FIRST.catalogue(null, null));
+  const sportyCat = odds.manual ? BZ_SPORTY_FIRST.catalogue(null, null) : (snap && snap.ev && f && String(snap.fixtureId) === String(f.eventId) ? BZ_SPORTY_FIRST.catalogue(snap.ev.markets, snap.ev.sportyAt || snap.checkedAt) : BZ_SPORTY_FIRST.catalogue(null, null));
   const supplyContext = f && !odds.manual ? BZSupply.cachedContext(f) : null;
   if (f && !odds.manual && !supplyContext) BZSupply.contextFor(f).then((c) => {
     const key = f.home + "|" + f.away + "|" + f.start;

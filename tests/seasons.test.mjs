@@ -1,18 +1,17 @@
 /* The formula, the ratings of both teams, the replay of past seasons and the rule that opens a market. Made-up games only; nothing is asked from the network.
    Run: node tests/seasons.test.mjs */
 import { createRequire } from "module"; const F = createRequire(import.meta.url)("../shared/bz-formula.js");
-import { walk, fit, rate, real, RATING_ID } from "../tools/ratings-core.mjs"; import { replay, passes, read, linesOf, trustFrom, newMoney, pay } from "../tools/backtest-core.mjs";
+import { walk, fit, rate, real, RATING_ID } from "../tools/ratings-core.mjs"; import { replay, passes, read, linesOf, newScore, scorePick } from "../tools/backtest-core.mjs";
 import { runBacktest } from "../tools/backtest-job.mjs"; import { runRatings, openOf, comingOf } from "../tools/ratings-job.mjs"; import { fillYear, keyOf, wanted, allGames } from "../tools/season-store.mjs";
 let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; console.log("FAIL: " + m + (x === undefined ? "" : " — " + JSON.stringify(x).slice(0, 500))); } }, near = (a, b, d) => Math.abs(a - b) <= d, sum = (a) => a.reduce((x, y) => x + y, 0), DAY = 864e5;
 
 /* 1. the formula */
 const S = F.scores("mlb", 8.9, 0.4); ok([S.home, S.away, S.total, S.margin, S.half].every((l) => near(sum(l), 1, 1e-3)), "the chances of all scores add up to one", [S.home, S.half].map(sum));
 ok(S.margin[F.MAX] === 0 && S.margin[F.MAX + 1] > S.margin[F.MAX + 2] && S.margin[F.MAX + 1] > 0.15, "no game ends level, and home wins by one run most often", S.margin.slice(F.MAX - 1, F.MAX + 3));
-for (const [ml, ft, line] of [[0.35, 0.5, 7.5], [0.5, 0.46, 8.5], [0.68, 0.53, 10.5]]) { const m = F.honest("mlb", null, { ft: line, q: { ft, ml } }, 5, null); ok(near(F.bookOver(m, "ml", 0.5), ml, 2e-3) && near(F.bookOver(m, "ft", line), ft, 2e-3) && near(F.honestOver(m, "ml", 0.5), ml, 2e-3), "without numbers of our own the bookmaker's chances stand as they are: " + [ml, ft], [F.bookOver(m, "ml", 0.5), F.bookOver(m, "ft", line)]); }
-{ const book = { ft: 8.5, hcp: 1.5, q: { ft: 0.5, ml: 0.6, hcp: 0.4 } }, none = F.honest("mlb", { t: 11, d: -2 }, book, 24, { mlb: { t: [0, 0], d: [0, 0] }, part: 0 }), some = F.honest("mlb", { t: 11, d: -2 }, book, 24, { mlb: { t: [0.2, 0], d: [0.2, 0] }, part: 0 });
-  ok(["ft", "ml", "hcp"].every((mk) => near(F.view(none, mk, mk === "ft" ? 8.5 : mk === "ml" ? 0.5 : 1.5, 0.525).edge, 0, 0.05)), "a difference that was never real makes no edge"); const a = F.view(some, "ft", 8.5, 0.525), b = F.view(some, "ml", 0.5, 0.525); ok(a.side === 1 && a.edge > 1 && b.side === -1 && b.edge < -1 && near(b.q, 0.4, 2e-3) && near(b.need, 2, 0.02), "a real share moves the chance our way; away at 40% needs 2 points, not 2.5", [a, b]);
-  ok(near(F.view(some, "ft", 8.5, 0.525).need, 2.5, 0.01), "an even bet needs 2.5 points"); }
-ok(F.PLAYED.length === 5 && F.PLAYED.every((mk) => F.opened(null, "mlb", mk) && F.opened({}, "mlb", mk)) && !F.opened(null, "mlb", "ml") && !F.opened({ mlb: { ft: [0, 400] } }, "mlb", "ft"), "all five markets play, the winner and one that was stopped do not");
+{ const m = F.honest("mlb", { t: 9.4, d: 0.8 }); ok(m.t === 9.4 && m.d === 0.8, "projection is ratings alone; lines/odds never move it");
+  const v = F.view(m, "ft", 8.5); ok(v.edge > 0.3 && v.edge < 0.45 && !("q" in v) && !("need" in v), "edge is fair line less Bangbet line, in runs", v);
+  ok(Math.abs(F.needRuns("ft", 8.5, 9.4) - 0.2805) < 1e-9 && Math.abs(F.needRuns("hcp", 1.5, 9.4) - 0.3196) < 1e-9, "percentage thresholds in runs"); }
+ok(F.PLAYED.length === 5 && F.PLAYED.every((mk) => F.opened(null, "mlb", mk)) && !F.opened(null, "mlb", "ml"), "all five markets play, the winner never");
 
 /* 2. made-up seasons: thirty teams of different strength; the bookmaker knows the true strength, so nobody can beat him */
 let seed = 7; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
@@ -26,23 +25,21 @@ function make(year, n) {
 }
 const Y = [2024, 2025, 2026], seasons = Object.fromEntries(Y.map((y) => [y, make(y, 1450)])), all = Y.flatMap((y) => seasons[y]); ok(all.every(real), "the made-up games are whole");
 { const A = walk(all.slice(0, 400)), later = all.slice(0, 400).map((g, i) => (i < 300 ? g : Object.assign({}, g, { hs: g.hs + 9, th: [60, 50, 25, 5, 1, 9, 9, 1, 0, 0] }))), B = walk(later); ok(A.list.slice(0, 300).every((r, i) => JSON.stringify([r.soon, r.late]) === JSON.stringify([B.list[i].soon, B.list[i].late])) && JSON.stringify(A.list[399].soon) !== JSON.stringify(B.list[399].soon), "a game's numbers know nothing of what came after it"); }
-const R = replay(all), pick = Object.fromEntries(Object.entries(R.money).map(([k, l]) => [k, l.map((m) => read(m.all))])); ok(R.W && R.judged > 1500, "the weights are found and the games judged", R.judged);
-ok(R.trust.t.concat(R.trust.d).every((x) => x >= 0 && x <= 0.6) && R.trust.d[1] < 0.35, "the share of our difference stays small where the bookmaker knows all", [R.trust, R.raw]);
-ok(Object.values(pick).flat().every((r) => !passes(r)), "a bookmaker who knows all is not beaten: nothing opens", pick);
-ok(JSON.stringify(trustFrom({ t: [{ xy: -50, xx: 100, n: 9 }, { xy: 9e5, xx: 1e6, n: 9 }], d: [{ n: 0 }, { n: 0 }] })) === '{"t":[0,0.6],"d":[0,0]}', "never below nothing, never above 0.6");
+const R = replay(all), pick = Object.fromEntries(Object.entries(R.scores).map(([k, l]) => [k, l.map((m) => read(m.all))])); ok(R.W && R.judged > 1500, "the weights are found and the games judged", R.judged);
+ok(Object.keys(pick).join() === "ft,hcp", "winner never replayed as a pick", pick);
 
 /* 3. the bar */
-const run = (n, won, price) => { const M = newMoney(); for (let i = 0; i < n; i++) pay(M, i < won ? price - 1 : -1); return read(M); };
-ok(!passes(run(299, 250, 1.9)) && passes(run(300, 200, 1.9)) && !passes(run(400, 215, 1.9)) && !passes(run(400, 180, 1.9)), "300 picks and a profit of more than twice its uncertainty, nothing less", [run(300, 200, 1.9), run(400, 215, 1.9)]);
-{ const won = run(320, 210, 1.9), lost = run(320, 150, 1.9), o = openOf({ money: { ft: [lost, won], hcp: [lost, lost] } }, { markets: { h1: won, hcp: lost } }); ok(o.h1[0] === 1 && o.tth[0] === 1 && o.hcp[0] === 0 && o.hcp[1] === 320 && o.hcp[4] === 320 && o.ft[0] === 0, "a market plays without proof, and stops when its picks have clearly lost", o); const few = openOf({ money: { hcp: [run(299, 100, 1.9), run(18, 7, 1.9)] } }, null); ok(few.hcp[0] === 1, "few picks stop nothing", few); }
-{ const L = linesOf([-150, 130, 8.5, -110, -110, -1.5, 130, -150], "DraftKings"), C = linesOf([-150, 130, 8.5, -110, -110, -1.5, 130, -150], "consensus"); ok(near(L.L.q.ml, 0.58, 0.01) && L.L.hcp === 1.5 && L.L.q.hcp < 0.5 && L.L.q.ft === 0.5 && C.L.hcp === undefined && linesOf([null, 130], "x") === null, "the bookmaker's odds become his fair chances; an average's run line is not used", L.L); }
+const run = (n, won) => { const M = newScore(); for (let i = 0; i < n; i++) scorePick(M, i < won ? 1 : -1); return read(M); };
+ok(!passes(run(299, 250)) && passes(run(300, 200)) && !passes(run(400, 215)), "300 picks and a win/loss score beyond twice its uncertainty", [run(300, 200), run(400, 215)]);
+{ const o = openOf(); ok(Object.values(o).every((x) => x[0] === 1), "every played market plays; none stopped by money", o); }
+{ const L = linesOf([-150, 130, 8.5, -110, -110, -1.5, 130, -150], "DraftKings"), C = linesOf([-150, 130, 8.5, -110, -110, -1.5, 130, -150], "consensus"); ok(L.L.ft === 8.5 && L.L.hcp === 1.5 && !("q" in L.L) && !("pay" in L) && C.L.ft === 8.5 && !("hcp" in C.L), "historical lines only, no odds/q/pay", [L, C]); }
 
 /* 4. the jobs, one after the other, on a storage in memory */
 const M = new Map(), store = { json: async (k) => (M.has(k) ? JSON.parse(M.get(k)) : null), save: async (k, v) => { M.set(k, JSON.stringify(v)); } }, quiet = async (f) => { const log = console.log; console.log = () => {}; try { return await f(); } finally { console.log = log; } };
 const now = seasons[2026][1200].t + 60e3; for (const y of Y) M.set(keyOf(y), JSON.stringify({ v: 1, year: y, over: y < 2026, games: y < 2026 ? seasons[y] : seasons[y].slice(0, 1201) }));
 const refuse = async (f) => { try { await quiet(f); return ""; } catch (e) { return e.message; } };
 ok(/run the backtest first/.test(await refuse(() => runRatings(store, now, true, async () => ({})))), "no ratings before the past games were played again"); ok(/only 0 past games/.test(await refuse(() => runBacktest({ json: async () => null }, now, true))), "no backtest on an empty storage");
-const B = await quiet(() => runBacktest(store, now, true)); ok(B.formula === F.ID && B.ratings === RATING_ID && B.money.ml.length === 2 && M.has("bz/v1/seasons/backtest.json.gz"), "the backtest is stored with its version");
+const B = await quiet(() => runBacktest(store, now, true)); ok(B.formula === F.ID && B.ratings === RATING_ID && B.scores.ft.length === 2 && !("money" in B) && !("trust" in B) && M.has("bz/v1/seasons/backtest.json.gz"), "the backtest is stored with its version");
 const ev = (id, g, hours, sp) => ({ id: String(id), date: new Date(now + hours * 36e5).toISOString(), season: { type: 2 }, status: { type: { state: "pre", name: "STATUS_SCHEDULED" } }, competitions: [{ venue: { id: g.v }, competitors: [["home", g.h, g.ph], ["away", g.a, g.pa]].map(([homeAway, t, p], i) => ({ homeAway, team: { id: t }, probables: sp[i] ? [{ athlete: { id: p[0][0], shortName: p[0][10] } }] : [] })) }] });
 const g1 = seasons[2026][1210], asks = async (u) => (u.startsWith("score") ? { events: [ev(1, g1, 20, [1, 1]), ev(2, g1, 44, [1, 0]), ev(3, g1, -2, [1, 1])] } : { rosters: [] }), N = await quiet(() => runRatings(store, now, true, asks));
 ok(N.games.length === 1 && N.games[0][0] === 1 && N.games[0][9].length === 5 && N.games[0][10].length === 5 && N.games[0][5] > 5 && N.games[0][5] < 14 && /^Ace/.test(N.games[0][12][0]), "a game with both starting pitchers gets its numbers and last fives", N.games); ok(N.wait.length === 1 && N.wait[0][0] === 2, "a game without a named pitcher waits; one that has begun is left out", N.wait);

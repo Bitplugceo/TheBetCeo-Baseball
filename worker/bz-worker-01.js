@@ -59,7 +59,7 @@ export const engine = {
         const r = request.method === "POST" ? await picksPost(request, env) : request.method === "GET" ? await picksGet(request, new URL(request.url), env) : { status: 405, body: { ok: false, error: "method_not_allowed" } };
         return json(r.body, r.status);
       }
-      if (p === "/bz/supply" || p === "/bz/evidence" || p === "/bz/closing") {
+      if (p === "/bz/supply" || p === "/bz/evidence") {
         if (!hasStore(env)) return json({ ok: false, error: "no_r2_binding" }, 503);
         return supplyRoute(request, env);
       }
@@ -68,7 +68,7 @@ export const engine = {
     } catch (e) { return json({ ok: false, error: "worker_exception", detail: String(e && e.message || e) }, 500); }
   },
   async scheduled(event, env, ctx) {
-    /* Design: Bangbet and Superbet are read (worker/books.js) after everything else of this run */
+    /* Design: Bangbet lines are read (worker/books.js) after everything else of this run */
     const last = booksLast(ctx); ctx = last.ctx;
     const at = (event && event.scheduledTime) || Date.now();
     /* no game close by: nothing else runs; after each look the app still gets its (empty) list */
@@ -83,7 +83,7 @@ export const engine = {
       if (hasStore(env) && _m === 45) ctx.waitUntil(leagueTrustPass(env, at).then((r) => console.log("league trust", JSON.stringify(r))).catch((e) => console.log("league trust failed", String(e && e.message || e))));
       if (hasStore(env) && _d.getUTCHours() === 2 && _m === 25) ctx.waitUntil(tuneThresholds(env, at).then((r) => console.log("learn tune", JSON.stringify(r))).catch((e) => console.log("learn tune failed", String(e && e.message || e)))); }
     ctx.waitUntil(legacyCron(env, at, espnCron, (page) => linesPage(env.BZ_BUCKET, page)).then((r) => console.log("cron", JSON.stringify(r).slice(0, 600))).catch((e) => console.log("cron failed", String(e && e.message || e))));
-    try { /* the line recorder puts away what they answer */ last.run(env.BZ_BUCKET, at, (got) => linesBooks(env.BZ_BUCKET, got, at)); } catch (_b) {}
+    try { last.run(env.BZ_BUCKET, at, null); } catch (_b) {}
   },
 };
 

@@ -22,9 +22,9 @@ function bzSpecLine(mk, spec) {
   if (bzIsHcp(mk)) { const m = sp.match(/(?:^|[|;,&])hcp\s*=\s*([+-]?\d+(?:\.\d+)?)(?:[|;,&]|$)/); return m ? -Number(m[1]) + 0 : NaNv; }
   const m = sp.match(/(?:^|[|;,&])total\s*=\s*(\d+(?:\.\d+)?)(?:[|;,&]|$)/); return m ? Number(m[1]) : NaNv;
 }
-/* Design: lines only. The main line is the one the feed marks favourite (the server marks it: the line whose two sides
-   are closest to even), else the middle line. Open lines first; when a market has none open, its listed lines still count. Every
-   usable line of the market is the ladder: a whole-number main line looks for its .5 line there. */
+/* Design: Bangbet lines only. The main line is the one the feed marks favourite (the worker marks it transiently
+   from Bangbet odds: the line whose two sides are closest to even; odds go no further), else the middle line.
+   Open lines first; when a market has none open, its listed lines still count. Every usable line is the ladder. */
 function pickMainLine(markets, mk, eventId, ev) {
   const id = BZ_MARKETS[mk] && BZ_MARKETS[mk].id; if (!id || !eventId) return null;
   const all = (Array.isArray(markets) ? markets : []).filter((m) => m && Number(m.id) === Number(id)).map((m) => {
@@ -34,23 +34,21 @@ function pickMainLine(markets, mk, eventId, ev) {
     const os = outs.filter((x) => bzOutcomeSide(mk, x, ev) === "OVER"), us = outs.filter((x) => bzOutcomeSide(mk, x, ev) === "UNDER");
     if (os.length !== 1 || us.length !== 1 || os[0].id == null || us[0].id == null) return null;
     const bk = (o) => ({ eventId: String(eventId), marketId: String(m.id), specifier: spec, outcomeId: String(o.id) });
-    return { line, fav: Number(m.favourite) === 1, open: String(m.status == null ? 0 : m.status) === "0" && bzOutcomeActive(os[0]) && bzOutcomeActive(us[0]), fair: Number(os[0].fair) > 0.02 && Number(os[0].fair) < 0.98 ? Number(os[0].fair) : null, overBook: bk(os[0]), underBook: bk(us[0]), overPaid: PriceRule.price(os[0].paid), underPaid: PriceRule.price(us[0].paid), from: m.book ? { book: String(m.book), at: Number(m.at) || null } : undefined };
+    return { line, fav: Number(m.favourite) === 1, open: String(m.status == null ? 0 : m.status) === "0" && bzOutcomeActive(os[0]) && bzOutcomeActive(us[0]), overBook: bk(os[0]), underBook: bk(us[0]), from: m.book ? { book: String(m.book), at: Number(m.at) || null } : undefined };
   }).filter(Boolean);
   const open = all.filter((x) => x.open), rows = (open.length ? open : all).sort((a, b) => a.line - b.line);
   if (!rows.length) return null;
   const main = rows.find((x) => x.fav) || rows[Math.floor((rows.length - 1) / 2)];
-  const leg = (x) => ({ line: x.line, fair: x.fair, overBook: x.overBook, underBook: x.underBook, overPaid: x.open ? x.overPaid : null, underPaid: x.open ? x.underPaid : null, from: x.from });
+  const leg = (x) => ({ line: x.line, overBook: x.overBook, underBook: x.underBook, from: x.from });
   return Object.assign(leg(main), { ladder: rows.map(leg) });
 }
 /* LOCKED INPUT bzLinesFromMarkets: owner order, do not change. */
 function bzLinesFromMarkets(markets, eventId, ev) {
   const out = {};
-  BZ_KNOWN_MARKETS.forEach((mk) => { const x = pickMainLine(markets, mk, eventId, ev); out[mk] = bzLineBookable(x) ? x : null; });
+  BZ_ACTIVE_MARKETS.forEach((mk) => { const x = pickMainLine(markets, mk, eventId, ev); out[mk] = bzLineBookable(x) ? x : null; }); /* winner never read */
   return out;
 }
 /* END LOCKED INPUT */
-/* fair: the bookmaker's own chance of the first side with his margin taken out, worked out by the server; a price never comes to the phone */
-function bzFairSig(x) { return x && isFiniteVal(x.fair) ? Math.round(Number(x.fair) * 50) : ""; }
 function bzLineBoxValue(mk, line) { return bzIsWin(mk) ? "listed" : bzIsHcp(mk) ? bzHcpText(line) : String(line); }
 function bzFillLineBoxes(odds) {
   BZ_ACTIVE_MARKETS.forEach((mk) => {
@@ -61,7 +59,7 @@ function bzFillLineBoxes(odds) {
    UNDER 9 -> UNDER 9.5, OVER 9 -> OVER 8.5, a home side at -2 -> -1.5. A typed line follows the same rule. */
 function bzHalfLine(line, side) { var n = Number(line); return Number.isInteger(n) ? n + (side === "OVER" ? -0.5 : 0.5) : n; }
 function bzHalfLeg(x, line, rows) {
-  var same = (rows || []).find(function (r) { return Math.abs(Number(r.line) - line) < 1e-6; }); if (same) return { line: line, overBook: same.overBook, underBook: same.underBook, overPaid: same.overPaid, underPaid: same.underPaid, from: same.from };
+  var same = (rows || []).find(function (r) { return Math.abs(Number(r.line) - line) < 1e-6; }); if (same) return { line: line, overBook: same.overBook, underBook: same.underBook, from: same.from };
   var bk = function (b) { return b ? Object.assign({}, b, { specifier: String(b.specifier || "").replace(/(total\s*=\s*)[+-]?[\d.]+/, "$1" + line).replace(/(hcp\s*=\s*)[+-]?[\d.]+/, "$1" + (0 - line)) }) : b; };
   return { line: line, overBook: bk(x.overBook), underBook: bk(x.underBook) };
 }

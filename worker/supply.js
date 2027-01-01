@@ -5,8 +5,8 @@
    interval, never invented). MET Norway: free CC BY 4.0, identifying
    User-Agent, coordinates <=4 decimals, one cached pull per park >=3h apart.
    No key is invented for any source; a source with no free key stays off.
-   Evidence and closing observations persist here: immutable, deduped,
-   price value never stored, missed closing slots never backfilled. */
+   Evidence observations persist here: immutable, deduped. No price, receipt or closing line is stored
+   (owner, 1 Jan 2027: CLV/closing deleted). */
 import { getJson, update, hasStore } from "./store.js";
 
 export const SUPPLY_CAPS = { mlbPerDay: 6, metPerDay: 240, mlbCacheMs: 3 * 3600000, metCacheMs: 3 * 3600000 };
@@ -145,8 +145,8 @@ async function fetchJsonBudgeted(env, kind, url, cacheKey, cacheMs, now, fetchFn
   return { value, why: "live" };
 }
 
-/* ---- evidence / closing persistence ---- */
-const MARKETS = ["ft", "h1", "tth", "tta", "hcp", "h1hcp", "ml"];
+/* ---- evidence persistence ---- */
+const MARKETS = ["ft", "h1", "tth", "tta", "hcp"]; /* winner never */
 export function cleanEvidence(r) {
   if (!r || typeof r !== "object") return null;
   const id = String(r.id || ""), market = String(r.market || r.marketKey || ""), line = num(r.line);
@@ -154,30 +154,12 @@ export function cleanEvidence(r) {
   const p = (v) => { const n = num(v); return n !== null && n > 0 && n < 1 ? n : null; };
   /* allow-list only: price/paid/receipt values can never be stored */
   return { id, market, line, pick: String(r.pick || "").slice(0, 60), q: p(r.q), qLo: p(r.qLo), qHi: p(r.qHi),
+    edge: num(r.edge), edgePct: num(r.edgePct), needPct: num(r.needPct),
     bookable: r.bookable === true, starterHome: r.starterHome ? String(r.starterHome).slice(0, 60) : null,
     starterAway: r.starterAway ? String(r.starterAway).slice(0, 60) : null,
     settlementBasis: String(r.settlementBasis || "listed-pitcher").slice(0, 40),
-    receiptHash: /^[0-9a-f]{8}$/.test(String(r.receiptHash || "")) ? String(r.receiptHash) : null,
     eventId: String(r.eventId || "").slice(0, 80), start: num(r.start), home: String(r.home || "").slice(0, 60),
     away: String(r.away || "").slice(0, 60), at: num(r.at) || Date.now() };
-}
-export function cleanClosing(r) {
-  if (!r || typeof r !== "object") return null;
-  const market = String(r.market || r.marketKey || ""), line = num(r.line), at = num(r.at), start = num(r.start);
-  const eventId = String(r.eventId || "").slice(0, 80);
-  if (!eventId || !MARKETS.includes(market) || line === null || !at || !start) return null;
-  if (at >= start) return null; /* a look after the start is never a closing line */
-  return { eventId, market, line, at, start, key: eventId + "|" + market + "|" + line + "|" + Math.floor(at / 60000) };
-}
-export function closingSlots(start, seen, now) {
-  return [60, 15, 0].map((m) => {
-    const target = Number(start) - m * 60000;
-    const hit = (seen || []).filter((s) => Math.abs(Number(s.at) - target) <= 10 * 60000)
-      .sort((a, b) => Math.abs(a.at - target) - Math.abs(b.at - target))[0];
-    return { slot: m === 0 ? "last" : "T-" + m, target,
-      status: hit ? "captured" : now > target ? "missed_never_backfilled" : "pending",
-      measuredMinutesBefore: hit ? Math.round((Number(start) - hit.at) / 60000) : null, exactT2Claimed: false };
-  });
 }
 async function storeRows(env, kind, rows, keyOf) {
   let added = 0;
@@ -244,22 +226,6 @@ export async function supplyRoute(request, env, deps) {
     const date = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get("date") || "") ? url.searchParams.get("date") : dayOf(now);
     const doc = (await getJson(env, "evidence/" + date + ".json", { rows: {} })).value || { rows: {} };
     return jsonRes({ ok: true, date, rows: Object.values(doc.rows || {}) });
-  }
-  if (p === "/bz/closing" && request.method === "POST") {
-    let body = null; try { body = await request.json(); } catch (_e) {}
-    const raw = Array.isArray(body && body.rows) ? body.rows.slice(0, 200) : null;
-    if (!raw) return jsonRes({ ok: false, error: "rows_array_required" }, 400);
-    const rows = raw.map(cleanClosing).filter(Boolean);
-    const added = await storeRows(env, "closing", rows, (r) => r.key);
-    return jsonRes({ ok: true, added, refused: raw.length - rows.length, kept: rows.length - added });
-  }
-  if (p === "/bz/closing" && request.method === "GET") {
-    const eventId = url.searchParams.get("eventId") || "", start = num(url.searchParams.get("start")) || now;
-    const at = num(url.searchParams.get("now")) || now;
-    const doc = (await getJson(env, "closing/" + dayOf(start) + ".json", { rows: {} })).value || { rows: {} };
-    const observations = Object.values(doc.rows || {}).filter((r) => r.eventId === eventId)
-      .sort((a, b) => a.at - b.at);
-    return jsonRes({ ok: true, eventId, observations, slots: closingSlots(start, observations, at) });
   }
   return jsonRes({ ok: false, error: "not_found" }, 404);
 }

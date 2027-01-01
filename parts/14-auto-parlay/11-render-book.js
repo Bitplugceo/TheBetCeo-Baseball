@@ -19,7 +19,7 @@ function renderBook() {
     if (bar.dataset.h !== layout) {
       bar.dataset.h = layout;
       var toggle = anyPlay ? '<button type="button" class="apTool" id="apAllToggle" title="All predictions and backups" aria-label="All predictions and backups" aria-pressed="false"><span>☰</span><small>C</small></button>' : "";
-      bar.innerHTML = (sel.length ? '<button type="button" class="apTool pri" id="apBook">🎫 Book on SportyBet</button>' + toggle + '<button type="button" class="apTool" id="apCopySlip">📋 Copy slip</button>' : toggle);
+      bar.innerHTML = (sel.length ? '<button type="button" class="apTool pri" id="apBook">🎫 Book on Bangbet</button>' + toggle + '<button type="button" class="apTool" id="apCopySlip">📋 Copy slip</button>' : toggle);
     }
     var tg = $("apAllToggle");
     if (tg) {
@@ -77,12 +77,12 @@ function parlayText(sel, dk) {
   }
 function bookBaseUrl() { return (typeof WORKER_BASE_URL !== "undefined" && WORKER_BASE_URL) ? WORKER_BASE_URL : "https://thebetceo-baseball.dianatiaseca6.workers.dev"; }
 function legName(g) { return (g && g.home) + " vs " + (g && g.away); }
-/* used in a random code: under the number of SportyBet, or under its own while that is not known yet */
+/* used in a random code: under the Bangbet game number, or under its own while that is not known yet */
 function usedAlready(g) { return !!(g && (RND.used[bookIdOf(g)] || RND.used[g.key])); }
 function bookIdOf(g) { var k = g && g.best && g.best.book; return String((k && k.eventId) || (g && g.key) || ""); }
 function movedHtmlOf(moved) { return moved && moved.length ? '<div class="apMuted" style="padding:6px 0">Booked on the line of now: ' + moved.map(esc).join(" · ") + "</div>" : ""; }
 function skipHtmlOf(skipped) { return skipped.length ? '<div class="apMuted" style="padding:6px 0">Not booked (skipped): ' + skipped.map(esc).join(" · ") + "</div>" : ""; }
-/* a match that stands twice in the slip is booked once: SportyBet refuses a slip with two legs of one match */
+/* a match that stands twice in the slip is booked once: one Bangbet code takes one leg of a match */
 function onceEach(list, skipped) {
   var seen = Object.create(null); return list.filter(function (g) {
     var k = g && g.best && g.best.book, id = String(k && k.eventId || g && g.value || "").trim().replace(/^sr:match:/i, ""); if (!/\d$/.test(id)) return true;
