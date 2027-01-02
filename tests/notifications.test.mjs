@@ -80,6 +80,7 @@ const setState = (B, fn) => { const s = state(B); fn(s); B.m.set("push-v1/state.
 /* offline shell + own name in the app files */
 { const sw = fs.readFileSync(new URL("../sw-app.js", import.meta.url), "utf8");
   ok(/"manifest\.json", "icons\/app-192\.png", "icons\/app-512\.png", "apple-touch-icon\.png"/.test(sw), "install lays the offline shell (page, manifest, icons) ready");
+  ok(/not the engine page/.test(sw) && /ENGINE_LOCK_CFG/.test(sw), "a README from the mirror never replaces the saved offline app");
   ok(/⚾ Baseball · " \+ title/.test(sw) && !/title \|\| "TheBetCeo"/.test(sw), "push titles are prefixed with ⚾ Baseball, never the host app's name");
   ok(/TTL: "259200"/.test(fs.readFileSync(new URL("../worker/push-01.js", import.meta.url), "utf8")), "push lives 3 days at the push service: an offline phone gets it when it returns");
   const man = JSON.parse(fs.readFileSync(new URL("../manifest.json", import.meta.url), "utf8"));

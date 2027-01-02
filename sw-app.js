@@ -23,6 +23,7 @@ async function keep(u, res, from, saved) {
   const h = new Headers(); h.set("Content-Type", res.headers.get("Content-Type") || "text/html; charset=utf-8"); h.set(TAG_HEADER, from + "|" + (res.headers.get(TAG_HEADER) || res.headers.get("ETag") || ""));
   const body = await timed(res.blob(), 60000);
   if (!body.size || (isHome(u) && body.size < MIN_PAGE)) throw new Error("empty page"); /* an empty or cut-off page never takes the place of the good copy; the other source is asked */
+  if (isHome(u)) { const t = await body.text(); if (t.indexOf("ENGINE_LOCK_CFG") < 0 || t.indexOf("TheBetCeo ⚾") < 0) throw new Error("not the engine page"); } /* the mirror can answer with the repository README: that never takes the saved app's place, so offline keeps the real engine */
   const key = keyOf(u), copy = () => new Response(body, { status: 200, headers: h }); let kept = false;
   try {
     const c = await caches.open(CACHE);

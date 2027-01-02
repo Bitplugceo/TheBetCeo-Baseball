@@ -15,7 +15,7 @@ const self = { registration: { scope: scope, showNotification: async (t, o) => {
   addEventListener: (t, f) => { H[t] = f; }, skipWaiting() { did.skip++; }, clients: { claim: async () => { did.claim++; }, matchAll: async () => clients, openWindow: async (u) => { did.opened.push(u); } } };
 const fetchFake = async (url, o) => { url = String(url); const m = url.indexOf("/app-mirror/") > 0; calls.push({ m: m, url: url, tag: (o.headers || {})["If-None-Match"] || "" }); return await (m ? mir : gh)(url, o); };
 vm.runInNewContext(src, { self, caches, fetch: fetchFake, Response, Headers, URL, Promise, Uint8Array, Map, Object, setTimeout: (f, ms) => { waitsFor.push(ms); return setTimeout(f, ms); }, clearTimeout, console });
-const big = (v, n) => ("page " + v + " ").padEnd(n || 3000, "."), named = (t) => (/^page (\w+) \.+$/.exec(t) || [0, t])[1];
+const big = (v, n) => ("page " + v + " ENGINE_LOCK_CFG TheBetCeo ⚾ ").padEnd(n || 3000, "."), named = (t) => (/^page (\w+) /.exec(t) || [0, t])[1]; /* the fake page carries the real page's marks, so the mirror-README guard lets it in */
 const pageOf = (v, n) => async (_u, o) => (o.headers || {})["If-None-Match"] === '"' + v + '"' ? new Response(null, { status: 304 }) : new Response(big(v, n), { status: 200, headers: { ETag: '"' + v + '"' } });
 const down = async () => { throw new TypeError("Load failed"); };
 const fire = async (t, e) => { const waits = []; let r; H[t](Object.assign({ waitUntil: (p) => waits.push(p), respondWith: (p) => { r = p; } }, e)); const res = r && await r; return { res, waits, all: () => Promise.all(waits) }; };
