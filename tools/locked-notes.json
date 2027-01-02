@@ -215,7 +215,7 @@
   "has": [
    "the line recorder is deleted with CLV/closing"
   ],
-  "test": "tests/jan1-decisions.test.mjs"
+  "test": "tests/sportybet-first.test.mjs"
  },
  {
   "n": 20,
@@ -226,7 +226,7 @@
   "has": [
    "EDGE_PCT"
   ],
-  "test": "tests/jan1-decisions.test.mjs"
+  "test": "tests/sportybet-first.test.mjs"
  },
  {
   "n": 21,
@@ -237,7 +237,7 @@
   "has": [
    "needRuns"
   ],
-  "test": "tests/jan1-decisions.test.mjs"
+  "test": "tests/sportybet-first.test.mjs"
  },
  {
   "n": 22,
@@ -510,7 +510,7 @@
   "has": [
    "evidenceRow(p, at) {"
   ],
-  "test": "tests/jan1-decisions.test.mjs"
+  "test": "tests/sportybet-first.test.mjs"
  },
  {
   "n": 45,
@@ -556,7 +556,7 @@
    "SportyBet catalogue direct (owner, 2 Jan 2027, LOCKED #57)",
    "is NO PLAY for that market only, checked"
   ],
-  "test": "tests/jan1-decisions.test.mjs"
+  "test": "tests/sportybet-first.test.mjs"
  },
  {
   "title": "MLB only, ratings prior labelled (owner, 31 Dec 2026)",
@@ -578,7 +578,7 @@
   "has": [
    "A market SportyBet does not\n   list, or a stale/absent catalogue, is NO PLAY for that market only"
   ],
-  "test": "tests/jan1-decisions.test.mjs",
+  "test": "tests/sportybet-first.test.mjs",
   "n": 50
  },
  {
@@ -589,7 +589,7 @@
   "has": [
    "80% interval"
   ],
-  "test": "tests/jan1-decisions.test.mjs",
+  "test": "tests/sportybet-first.test.mjs",
   "n": 51
  },
  {
@@ -612,7 +612,7 @@
   "has": [
    "kill switch stops"
   ],
-  "test": "tests/jan1-decisions.test.mjs",
+  "test": "tests/sportybet-first.test.mjs",
   "n": 53
  },
  {
@@ -623,7 +623,7 @@
   "has": [
    "listed-pitcher"
   ],
-  "test": "tests/jan1-decisions.test.mjs",
+  "test": "tests/sportybet-first.test.mjs",
   "n": 54
  },
  {
@@ -634,7 +634,7 @@
   "has": [
    "never played even when listed"
   ],
-  "test": "tests/jan1-decisions.test.mjs",
+  "test": "tests/sportybet-first.test.mjs",
   "n": 55
  },
  {
@@ -646,7 +646,7 @@
   "has": [
    "Main line only, SportyBet market only (owner, 1 Jan 2027, LOCKED #56)"
   ],
-  "test": "tests/jan1-decisions.test.mjs"
+  "test": "tests/sportybet-first.test.mjs"
  },
  {
   "n": 57,

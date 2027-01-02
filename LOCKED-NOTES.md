@@ -115,19 +115,19 @@ Behaviour test: `tests/order2.test.mjs`
 Before: The recorder kept a price with every line.  
 Now: Line recorder, CLV/closing and money tools deleted; odds transient only for main-line identification and the Bangbet booking payload.  
 Where: `worker/lines.js`  
-Behaviour test: `tests/jan1-decisions.test.mjs`
+Behaviour test: `tests/sportybet-first.test.mjs`
 
 **#20 No odds/price in decisions (owner, 1 Jan 2027; supersedes price rule)**  
 Before: A pick without a price was NO PLAY.  
 Now: Value door deleted: no odds/price in decisions, display or settings; projection is ratings alone, edge is fair line less Bangbet line in runs.  
 Where: `shared/bz-formula.js`  
-Behaviour test: `tests/jan1-decisions.test.mjs`
+Behaviour test: `tests/sportybet-first.test.mjs`
 
 **#21 No price-pay gate (owner, 1 Jan 2027; supersedes)**  
 Before: A pick its price could not pay was no pick.  
 Now: No EV/price gate anywhere; percentage edge thresholds decide: total 3.3% of line, first-five/team 4.7% of line, run line 3.4% of expected-total base, shown in runs.  
 Where: `shared/bz-formula.js`  
-Behaviour test: `tests/jan1-decisions.test.mjs`
+Behaviour test: `tests/sportybet-first.test.mjs`
 
 **#22 Wide line ranges: no block any more**  
 Before: A line typed as a range, such as 5.5-11.5, was thrown away without a word. There was never a wide-range block here.  
@@ -265,7 +265,7 @@ Behaviour test: `tests/sportybet-first.test.mjs`
 Before: Every pick kept a price receipt.  
 Now: Price receipt deleted from page, worker and storage; evidence rows carry market, line, pick, edge runs and percentages only.  
 Where: `parts/08-engine/06-bz-batch2.js`  
-Behaviour test: `tests/jan1-decisions.test.mjs`
+Behaviour test: `tests/sportybet-first.test.mjs`
 
 **#45 What the learners really did stands on top of the Learning page (owner, 31 Dec 2026)**  
 Before: The page counted the live changes in one of its boxes; what the last change was had to be looked up in the logs further down.  
@@ -289,7 +289,7 @@ Behaviour test: `tests/no-staking.test.mjs`
 Before: Only exact SportyBet-listed lines were predicted.  
 Now: Cached SportyBet catalogue checked at market level before predicting; unlisted market is NO PLAY for that market only, exact SportyBet line never required, minimal SportyBet calls.  
 Where: `parts/08-engine/04-sportybet-first.js`  
-Behaviour test: `tests/jan1-decisions.test.mjs`
+Behaviour test: `tests/sportybet-first.test.mjs`
 
 **#49 MLB only, ratings prior labelled (owner, 31 Dec 2026)**  
 Before: Approved full-close decision.  
@@ -301,13 +301,13 @@ Behaviour test: `tests/batch1-correctness.test.mjs`
 Before: Unknown or non-exact catalogue blocked everything.  
 Now: Stale or absent catalogue is NO PLAY for each affected market only, manual lines included; other listed markets still play.  
 Where: `parts/08-engine/04-sportybet-first.js`  
-Behaviour test: `tests/jan1-decisions.test.mjs`
+Behaviour test: `tests/sportybet-first.test.mjs`
 
 **#51 Intervals calibration, no EV margin (owner, 1 Jan 2027; supersedes EV part)**  
 Before: EV-margin gate beside calibration.  
 Now: Calibration of our own chance and intervals stay; EV margin, de-vig and market prior deleted.  
 Where: `parts/08-engine/07-bz-batch3.js`  
-Behaviour test: `tests/jan1-decisions.test.mjs`
+Behaviour test: `tests/sportybet-first.test.mjs`
 
 **#52 Context adapters free (owner, 31 Dec 2026)**  
 Before: Approved full-close decision.  
@@ -319,25 +319,25 @@ Behaviour test: `tests/batch4-context.test.mjs`
 Before: Parlay joint EV used price.  
 Now: Joint chance stays internal; no price/EV in slip ranking or text; slip ranked by win chance.  
 Where: `parts/08-engine/09-bz-batch5.js`  
-Behaviour test: `tests/jan1-decisions.test.mjs`
+Behaviour test: `tests/sportybet-first.test.mjs`
 
 **#54 Evidence settlement, no closing (owner, 1 Jan 2027; supersedes closing part)**  
 Before: Closing slots T-60/15/last with receipt.  
 Now: Immutable evidence without receipt/q/closing; settlement listed-pitcher void not push.  
 Where: `parts/08-engine/06-bz-batch2.js`  
-Behaviour test: `tests/jan1-decisions.test.mjs`
+Behaviour test: `tests/sportybet-first.test.mjs`
 
 **#55 Diana 1 Jan 2027 decisions, baseball only**  
 Before: Odds/price decided picks (value door, EV, receipt, CLV/closing), three bookmakers, SportyBet booking, exact-line SportyBet-first, 2.5 win-chance-point edge.  
 Now: Superseded in part by #57 (2 Jan 2027): no odds/price in decisions stands, with odds display only; Superbet and Bangbet deleted; SportyBet catalogue lines and SportyBet booking code max 50 from catalogue IDs, Diana books directly; cached SportyBet catalogue, unlisted/stale/absent = NO PLAY that market only; winner never; last-5; percentage edge thresholds (total 3.3% of line, first-five/team 4.7% of line, run line 3.4% of expected-total base), edge and need shown in runs.  
 Where: `parts/08-engine/04-sportybet-first.js`  
-Behaviour test: `tests/jan1-decisions.test.mjs`
+Behaviour test: `tests/sportybet-first.test.mjs`
 
 **#56 Main line only, SportyBet market only (owner, 1 Jan 2027)**  
 Before: Every Bangbet ladder line of a SportyBet-listed market was judged and the best percentage edge could replace the main line; a refused booking leg could move to alternate lines, and predict could skip the SportyBet check when no catalogue was passed.  
 Now: Owner order 1 Jan 2027, baseball only, as superseded by #57: main line only, no alternate low lines. The pick is judged on the SportyBet catalogue main line (an integer main line keeps the locked half point in the pick's favour only when SportyBet lists that half line, never a whole number and never a made-up selection); if the main line is NO PLAY it stays NO PLAY and no alternate ladder line is judged to rescue it. SportyBet market only: a market SportyBet does not list, or a stale/absent catalogue, is NO PLAY for that market only, checked on every prediction. A refused/moved booking leg may go only to the exact pick line or the main line of now. Saved alternate-line picks are corrected back to the main line. Odds display only, Bangbet/Superbet deleted, SportyBet code max 50, percentage edges, winner never and last-5 stand.  
 Where: `parts/08-engine/04-sportybet-first.js`  
-Behaviour test: `tests/jan1-decisions.test.mjs`
+Behaviour test: `tests/sportybet-first.test.mjs`
 
 **#57 SportyBet booking direct, catalogue IDs, odds display only (owner, 2 Jan 2027)**  
 Before: Bangbet lines and a Bangbet booking code of at most 50 games, which Diana converted to SportyBet herself; no odds shown.  
