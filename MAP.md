@@ -62,7 +62,7 @@ The big files `index.html` are joined from the parts by `node tools/build.mjs`; 
 | 20 | `parts/08-engine/02-request-run.js` | 61 | bzHomeEligible, bzOnlyShown, bzShowPredicted, bzRunPressed, bzRequestRun, relabel, bzBoundNames, bzInvalidateMatchup and 6 more | 4, 8, 14, 35, 36, 37, 40, 52, 93, 149 | open |
 | 21 | `parts/08-engine/03-predict-legs-02.js` | 56 | bzPredictLegs | 15, 19, 23, 24, 27, 30, 51, 53, 71, 93 | open |
 | 22 | `parts/08-engine/03-predict-legs.js` 🔒 | 84 | effectiveEdge, bzEdgeText, bzProjText, bzGradeOf, evaluate, bzExpectedOpenTotalMarketIssues, bzRunBlockReason, bzRefreshLinesBeside and 4 more | 14, 15, 16, 24, 36, 39, 51, 52, 93, 141 | open |
-| 23 | `parts/08-engine/04-sportybet-first.js` | 72 | catalogue, catalogueFromOwnIds, filterRows, guard, BZ_SPORTY_FIRST | 15, 21, 24, 32, 36, 57, 71, 79, 86, 93 | open |
+| 23 | `parts/08-engine/04-sportybet-first.js` | 72 | catalogue, catalogueFromOwnIds, filterRows, guard, BZ_SPORTY_FIRST | 15, 21, 24, 32, 36, 57, 71, 77, 79, 86 | open |
 | 24 | `parts/08-engine/05-bz-batch1.js` | 52 | catalogueFirst, freshness, verified, applyRow, BZBatch1 | 1, 9, 12, 13, 16, 18, 21, 22, 23, 36 | open |
 | 25 | `parts/08-engine/06-bz-batch2.js` | 41 | hash, evidenceRow, drift, settle, BZBatch2 | 30, 64, 87, 144, 161 | open |
 | 26 | `parts/08-engine/07-bz-batch3.js` | 44 | interval, fitCalibration, calibrate, applyRow, BZBatch3 | 21, 27, 29, 30, 141, 144, 161 | open |
@@ -93,7 +93,7 @@ The big files `index.html` are joined from the parts by `node tools/build.mjs`; 
 | 41 | `parts/10-tracked-picks/03-track-picks.js` | 57 | trackPicks, bzPickFingerprint, bzAckSyncedPicks, bzDelOut, bzSendDeleted, bzNoteDeleted, bzScheduleSyncRetry, syncPicksToWorker and 5 more | 4, 10, 35, 37, 39, 40, 42, 43, 44, 93 | open |
 | 42 | `parts/10-tracked-picks/04-pull-worker-picks-02.js` | 31 | pullWorkerPicks, __bzPullFailed | 4, 10, 35, 37, 40, 41, 43, 44, 49, 93 | open |
 | 43 | `parts/10-tracked-picks/04-pull-worker-picks.js` | 87 | scheduleLiveClockPoll, pollLiveGameClocks, bzLivePull, bzLiveRow, bzLiveBlockHtml, raidLog, bzReconcileBuckets, bzPurgeZombieKeys and 1 more | 4, 10, 37, 40, 41, 42, 44, 49, 93, 153 | open |
-| 44 | `parts/10-tracked-picks/05-render-tracker.js` | 86 | bzRestorePicks, bzResolveRenderedPick, renderTracker, g_trackerRendered, __bzAutoFilter, __trackerRenderLimit | 4, 40, 41, 42, 43, 55, 93, 94, 144, 161 | open |
+| 44 | `parts/10-tracked-picks/05-render-tracker.js` | 86 | bzRestorePicks, bzResolveRenderedPick, renderTracker, g_trackerRendered, __bzAutoFilter, __trackerRenderLimit | 4, 40, 41, 42, 53, 55, 93, 94, 144, 161 | open |
 | 45 | `parts/10-tracked-picks/06-tracker-text.js` | 34 | trackerText, copyText, saveTrackerTextFile, openTrackerExportChooser, g_scrollLockY | 4, 37, 40, 50, 83, 93 | open |
 | 46 | `parts/10-tracked-picks/07-tracker-fullscreen-02.js` | 48 | check, consider, queue, install, __v4Fullscreen | 47, 149, 150 | open |
 | 47 | `parts/10-tracked-picks/07-tracker-fullscreen.js` | 101 | cs, alphaOf, isOpenStyle, stillOpen, sheetOf, opaque, isFullOverlay, lockedY and 11 more | 46, 149, 208 | open |
@@ -112,7 +112,7 @@ The big files `index.html` are joined from the parts by `node tools/build.mjs`; 
 |---|---|---|---|---|---|
 | 51 | `parts/12-learner/01-take-thresholds.js` | 41 | noPlay, readTeam, computeModel, bzSoon, bzTakeThresholds, loadWorkerThresholds, BZ_MODEL_VERSION, BZ_DATA_VERSION and 5 more | 4, 21, 22, 36, 37, 52, 53, 54, 55, 93 | open |
 | 52 | `parts/12-learner/02-saved-rows-for.js` | 85 | bzEdgeBase, bzLearnLoad, bzLearnRecord, bzSavedMap, bzNewestSaved, bzDqOf, bzSavedPut, pullSavedPredictions and 6 more | 20, 22, 39, 51, 53, 62, 64, 93, 141, 145 | open |
-| 53 | `parts/12-learner/03-league-trust-html.js` | 89 | bzFinalOf, loadLeagueTrust, bzTrustReady, bzHoldOver, bzTrustCame, bzLeaguePausedWhy, bzLeaguePauseGate, configLabHtml and 8 more | 4, 10, 21, 22, 35, 36, 51, 52, 55, 93 | open |
+| 53 | `parts/12-learner/03-league-trust-html.js` | 111 | bzFinalOf, loadLeagueTrust, bzTrustReady, bzHoldOver, bzTrustCame, bzReleasedMap, bzLeagueReleased, bzReleaseLeague and 13 more | 4, 10, 21, 22, 35, 44, 51, 52, 55, 93 | open |
 | 54 | `parts/12-learner/04-config-html.js` | 36 | configText, changeLogHtml, brainHtml, ownGamesHtml, configHtml, BZ_MK_NAME, openEngineErrorDebug | 1, 4, 19, 22, 51, 55, 88, 93, 140, 141 | open |
 | 55 | `parts/12-learner/05-config-page-html.js` | 82 | debugHtml, healthHtml, bzLearnRefresh, configPageHtml, g_bzLearn | 5, 10, 44, 51, 53, 54, 93, 94, 141, 144 | open |
 
@@ -141,15 +141,15 @@ The big files `index.html` are joined from the parts by `node tools/build.mjs`; 
 | 74 | `parts/14-auto-parlay/10-render-all-games-02.js` | 83 | availableMarketRows, isLocked, row, makeSlipSnapshot | 15, 59, 60, 61, 71, 75, 77, 79, 93, 149 | open |
 | 75 | `parts/14-auto-parlay/10-render-all-games.js` | 81 | lineOf, renderAllGames, _moved, candidates, addCandidate | 12, 13, 59, 61, 64, 70, 72, 74, 76, 93 | open |
 | 76 | `parts/14-auto-parlay/11-render-book-02.js` | 49 | preflightLegs, poolMap, worker, bzBookRows, bzOwnSide, validateLegs | 1, 8, 10, 59, 71, 77, 79, 80, 83, 84 | open |
-| 77 | `parts/14-auto-parlay/11-render-book.js` | 104 | slipSnapshotKey, slipSel, renderBook, bzParlayGroupCounts, slipStats, parlayText, bookBaseUrl, legName and 6 more | 59, 60, 61, 74, 76, 78, 79, 81, 83, 84 | open |
-| 78 | `parts/14-auto-parlay/12-book-slip-now-02.js` | 36 | bkAdd, bkReset, openGames, renderBookings, RND | 60, 77, 79, 81, 83, 161 | open |
+| 77 | `parts/14-auto-parlay/11-render-book.js` | 117 | slipSnapshotKey, slipSel, slipOddsOf, slipHeaderText, renderBook, bzParlayGroupCounts, slipStats, parlayText and 8 more | 23, 59, 61, 74, 76, 78, 79, 81, 83, 84 | open |
+| 78 | `parts/14-auto-parlay/12-book-slip-now-02.js` | 36 | bkAdd, bkReset, openGames, renderBookings, RND | 60, 77, 79, 81, 83, 85, 161 | open |
 | 79 | `parts/14-auto-parlay/12-book-slip-now.js` | 147 | postBook, bookSafe, sportyCode, bangCode, codeHtml, sortByKickoff, splitIsCorrect, legLine and 10 more | 23, 59, 76, 77, 78, 80, 81, 83, 84, 159 | open |
 | 80 | `parts/14-auto-parlay/13-run-split-02.js` | 32 | runSplit | 59, 75, 76, 77, 79, 81, 83, 147, 159 | open |
 | 81 | `parts/14-auto-parlay/13-run-split.js` | 84 | rndLoad, rndSave, rndReset, multiKey, multiN, askGone, setMultiN, updateMultiHint and 10 more | 60, 74, 75, 76, 77, 78, 79, 80, 83, 161 | open |
 | 82 | `parts/14-auto-parlay/14-run-random-02.js` | 52 | apIntentSet, apIntentClear, apIntentGet, apAutoResume, apAutoResumeSoon, apAskNotifyOnce, BZ_AP_INTENT_MAX_MS, BZ_AP_NOTIFY_ASKED_KEY | 13, 53, 59, 62, 63, 64, 73, 83, 84, 85 | open |
 | 83 | `parts/14-auto-parlay/14-run-random.js` | 103 | runRandom, bindMulti, copyText, fallback, availableMap, openLeagues, closeLeagues, drawLeagues and 2 more | 10, 45, 52, 61, 76, 77, 78, 79, 81, 84 | open |
 | 84 | `parts/14-auto-parlay/15-bind-02.js` | 88 | bindLeagueAZ, jump, go, init, TTAutoParlay, TTAP | 58, 61, 64, 70, 73, 76, 77, 82, 83, 85 | open |
-| 85 | `parts/14-auto-parlay/15-bind.js` | 92 | apNotifyDone, openPanel, closePanel, clearAll, forgetAll, bind, setLegs, setDay and 2 more | 44, 59, 61, 64, 73, 82, 83, 84, 100, 149 | open |
+| 85 | `parts/14-auto-parlay/15-bind.js` | 95 | apNotifyDone, openPanel, closePanel, clearAll, forgetAll, bind, setLegs, setDay and 2 more | 44, 59, 61, 64, 73, 78, 81, 82, 83, 84 | open |
 | 86 | `parts/14-auto-parlay/16-lock-rank-02.js` | 46 | decide, choose, describe, LockRankV1 | 6, 15, 23, 37, 52, 57, 68, 71, 79, 87 | open |
 | 87 | `parts/14-auto-parlay/16-lock-rank.js` | 101 | gradeRank, outcome, prob, newStats, slot, addRow, buildStats, score and 4 more | 25, 29, 30, 63, 79, 86, 141, 144, 145, 149 | open |
 
@@ -233,7 +233,7 @@ The big files `index.html` are joined from the parts by `node tools/build.mjs`; 
 | 141 | `shared/bz-formula.js` | 93 | fin, mean, sd, hold, lg, sg, runs, scores and 14 more | 22, 37, 39, 51, 202, 203, 222, 224, 225, 234 | open |
 | 142 | `shared/data-quality.js` | 25 | make, count, pack, level, why, html, DataQuality | 21, 44, 61, 74, 93, 144, 145 | open |
 | 143 | `shared/decided.js` | 65 | num, grade, sure, forget, again, wait, game, Decided | 21, 43, 49, 141, 144 | open |
-| 144 | `shared/edge-lab.js` | 139 | num, miss, pct, sgn, time, played, tally, moveOf and 30 more | 15, 21, 44, 55, 93, 141, 145, 147, 149, 161 | open |
+| 144 | `shared/edge-lab.js` | 140 | num, miss, pct, sgn, time, played, tally, moveOf and 30 more | 15, 21, 44, 55, 93, 141, 145, 147, 149, 161 | open |
 | 145 | `shared/games-used.js` | 51 | day, last, apart, rest, playedSince, season, recent, label and 7 more | 6, 17, 18, 19, 31, 52, 65, 87, 88, 144 | open |
 | 146 | `shared/learner-honest.js` | 22 | last, lines, html, brain, LearnerHonest | 55, 140, 141, 161 | open |
 | 147 | `shared/line-watch.js` | 204 | hard, half, noWhole, judge, open, stand, text, firstOf and 28 more | 1, 4, 8, 39, 44, 144, 153, 159, 161, 208 | open |
@@ -354,7 +354,7 @@ The big files `index.html` are joined from the parts by `node tools/build.mjs`; 
 | 242 | `.github/workflows/deploy-bz-worker.yml` | 160 |  | 205 | open |
 | 243 | `.github/workflows/locked-inputs.yml` | 19 |  | 205 | open |
 | 244 | `.github/workflows/shadow-run.yml` | 113 |  | 205, 207, 210, 229, 236, 237 | open |
-| 245 | `.github/workflows/tests.yml` | 205 |  | 205 | open |
+| 245 | `.github/workflows/tests.yml` | 206 |  | 205 | open |
 
 ## The paths between the files
 

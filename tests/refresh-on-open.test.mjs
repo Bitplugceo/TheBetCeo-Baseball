@@ -98,12 +98,12 @@ test("service worker reports whether the copy changed and tells open pages", () 
 });
 
 test("the app file really compares: another page is told as changed, the same one is not", async () => {
-  const store = new Map(), on = {}, said = []; let body = "a".repeat(3000);
+  const store = new Map(), on = {}, said = []; let body = "ENGINE_LOCK_CFG TheBetCeo ⚾ " + "a".repeat(3000); /* a real engine page: the README mirror never replaces it */
   const box = { self: { location: { href: "https://a.test/app/sw-app.js" }, registration: { scope: "https://a.test/app/" }, addEventListener: (t, f) => { on[t] = f; }, skipWaiting() {}, navigator: {} }, URL, Response, Headers, Request, Blob, Promise, setTimeout, clearTimeout, console, Uint8Array, Map,
     caches: { open: async () => ({ match: async (k) => store.has(k) ? store.get(k).clone() : undefined, put: async (k, r) => { store.set(k, r); }, keys: async () => [], delete: async (k) => store.delete(k) }) }, fetch: async () => new Response(body, { status: 200, headers: { "Content-Type": "text/html" } }) };
   vm.createContext(box); vm.runInContext(sw, box);
   const ask = async () => { let p; on.message({ data: { type: "APP_REFRESH" }, source: { postMessage: (m) => said.push(m) }, waitUntil: (x) => { p = x; } }); await p; const m = said.at(-1); return [m.type, m.ok, m.changed, m.full].join(); };
-  assert.equal(await ask(), "APP_REFRESHED,true,false,false"); body = "b".repeat(3000); assert.equal(await ask(), "APP_REFRESHED,true,true,false"); assert.equal(await ask(), "APP_REFRESHED,true,false,false");
+  assert.equal(await ask(), "APP_REFRESHED,true,false,false"); body = "ENGINE_LOCK_CFG TheBetCeo ⚾ " + "b".repeat(3000); assert.equal(await ask(), "APP_REFRESHED,true,true,false"); assert.equal(await ask(), "APP_REFRESHED,true,false,false"); body = "# README mirror, not the engine"; assert.equal(await ask(), "APP_REFRESHED,false,false,false"); /* the mirror never replaces the saved app */
 });
 /* the page never loads itself again under the owner's hands */
 test("a chosen league stays: a new version waits behind a button, and comes after ten quiet minutes", async () => {

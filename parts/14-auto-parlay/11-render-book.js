@@ -7,6 +7,19 @@ function slipSnapshotKey(sel) {
   }
 /* the slip holds as many games as "Parlay legs" says, from the top of the table; the split and random codes keep all of them */
 function slipSel() { return (Array.isArray(ctx.tableSel) ? ctx.tableSel : []).slice(0, S.cfg.legs); }
+/* Owner 2 Jan 2027 (all engines): total odds show before booking, header exactly
+   "Slip · 3 Legs · Odds 5.29". Odds are the product of the legs' display odds
+   (SportyBet catalogue, display only, never a decision); a leg without odds means
+   no total is shown, never an invented one. */
+function slipOddsOf(sel) {
+  if (!Array.isArray(sel) || !sel.length) return null;
+  var p = 1;
+  for (var i = 0; i < sel.length; i++) { var o = Number(sel[i] && sel[i].best && sel[i].best.displayOdds); if (!(o > 1)) return null; p *= o; }
+  return p;
+}
+function slipHeaderText(n, odds) {
+  return "Slip · " + n + " Leg" + (n === 1 ? "" : "s") + (Number(odds) > 1 ? " · Odds " + Number(odds).toFixed(2) : "");
+}
 function renderBook() {
     var bar = $("apBookBar"), out = $("apBookOut"), sum = $("apBookSum"); if (!bar) return;
     var sel = slipSel();
@@ -29,7 +42,7 @@ function renderBook() {
       tg.onclick = function () { ctx.fullView = ctx.fullView !== true; render(); };
     }
     if (!sel.length) { if (sum) sum.textContent = ""; return; }
-    if (sum) sum.textContent = "Slip · " + snapshot.length + " leg" + (snapshot.length === 1 ? "" : "s");
+    if (sum) sum.textContent = slipHeaderText(snapshot.length, slipOddsOf(sel));
     var bk = $("apBook");
     if (bk && ctx.bookBusy && !bk.disabled) { bk.disabled = true; bk.textContent = "Checking the legs…"; } /* made anew while a booking runs */
     if (bk) bk.onclick = function () {
@@ -77,7 +90,7 @@ function slipStats(sel) {
 }
 function parlayText(sel, dk) {
     var st = slipStats(sel), lines = [];
-    lines.push("BASEBALL AUTO PARLAY · " + (S && S.cfg && S.cfg.day === 1 ? "Tomorrow" : "Today") + " · " + sel.length + " leg" + (sel.length === 1 ? "" : "s"));
+    lines.push("BASEBALL AUTO PARLAY · " + (S && S.cfg && S.cfg.day === 1 ? "Tomorrow" : "Today") + " · " + sel.length + " Leg" + (sel.length === 1 ? "" : "s") + (slipOddsOf(sel) ? " · Odds " + slipOddsOf(sel).toFixed(2) : ""));
      
     sel.forEach(function (g, i) {
       var b = g.best;

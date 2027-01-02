@@ -39,6 +39,27 @@ function bzTrustCame() {
   try { document.dispatchEvent(new CustomEvent("league-trust")); } catch (_e) {}
   try { const h = window.__bzHeld; if (h && h.f && h.f === AppState.fixture && !window.BZ_SHADOW && bzHoldOver(h.why, h.lg)) { window.__bzHeld = null; runEngine(); } } catch (_e) {}
 }
+/* Owner 2 Jan 2027 (all engines): manual Release for a paused league. The release is
+   remembered on this phone with its moment; it frees only the pause that stood then.
+   A later new pause (its "since" after the release) holds again, and shadow learning
+   never stopped. */
+const BZ_RELEASED_KEY = "BZ_LEAGUE_RELEASED_V1";
+function bzReleasedMap() { try { const v = JSON.parse(localStorage.getItem(BZ_RELEASED_KEY) || "null"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch (_e) { return {}; } }
+function bzLeagueReleased(lg, since) { const at = Number(bzReleasedMap()[lg]) || 0; return at > 0 && at > (Number(since) || 0); }
+function bzReleaseLeague(lg) {
+  if (!lg) return;
+  const m = bzReleasedMap(); m[lg] = Date.now();
+  try { localStorage.setItem(BZ_RELEASED_KEY, JSON.stringify(m)); } catch (_e) {}
+  try { if (typeof renderTracker === "function") renderTracker(); } catch (_e) {}
+  try { bzTrustCame(); } catch (_e) {} /* what was held for the pause is predicted again */
+}
+if (typeof document !== "undefined" && document.addEventListener && !window.__bzReleaseHeard) {
+  window.__bzReleaseHeard = true;
+  document.addEventListener("click", function (e) {
+    const b = e.target && e.target.closest ? e.target.closest("[data-bz-release]") : null;
+    if (b) bzReleaseLeague(b.getAttribute("data-bz-release"));
+  });
+}
 function bzLeaguePausedWhy(lg) {
   /* unknown trust is not "unpaused" (audit issue 293):
      until the learner's records have loaded (no cache, or cache older than 6h), every
@@ -48,6 +69,7 @@ function bzLeaguePausedWhy(lg) {
   if (!bzTrustKnown()) { loadLeagueTrust(false); return "LEAGUE TRUST NOT LOADED YET: picks are held as NO PLAY (shadow) until the learner's league records arrive, so a paused league cannot give a real pick before they load."; }
   const l = g_bzTrust.leagues[lg];
   if (!l || l.state !== "paused") return "";
+  if (bzLeagueReleased(lg, l.since)) return ""; /* released by the owner: picks are back */
   return "LEAGUE PAUSED by the learner: " + l.wins + "/" + l.plays + " (" + Math.round((l.hit || 0) * 100) + "% vs " + Math.round((l.be || 0) * 100) + "% needed), " + l.score + " points. Shadow since pause: " + (l.sincePlays || 0) + " plays, " + (l.sinceScore || 0) + " points.";
 }
 function bzLeaguePauseGate(L, dec) {
@@ -66,9 +88,9 @@ function leagueTrustHtml() {
   const R = Object.fromEntries(Object.entries(T.rules || {}).map(([k, v]) => [k, Number(v) || 0])), order = { paused: 0, probation: 1, trusted: 2, ok: 3, new: 4 };
   const lab = { paused: "⛔ PAUSED", probation: "🟡 PROBATION", trusted: "🟢 TRUSTED", ok: "OK", new: "NEW (learning)" };
   const rows = Object.keys(T.leagues).filter((k) => T.leagues[k] && typeof T.leagues[k] === "object" && !Array.isArray(T.leagues[k])).map((k) => Object.assign({ lg: k }, T.leagues[k])).sort((a, b) => ((order[a.state] ?? 9) - (order[b.state] ?? 9)) || ((b.plays || 0) - (a.plays || 0))).map((l) =>
-    `<tr><td>${E(l.lg)}</td><td>${lab[l.state] || E(l.state)}</td><td>${E(l.plays)}</td><td>${Math.round((l.hit || 0) * 100)}% vs ${Math.round((l.be || 0) * 100)}%</td><td>${E(l.score)}</td><td>${E(l.consistency || "NaN")}${l.blocks ? " (" + Math.round((l.blockScore || 0) * 100) + "% of " + E(l.blocks) + " blocks)" : ""}</td><td>${l.state === "paused" || l.state === "probation" ? E(l.sincePlays || 0) + " plays · " + E(l.sinceScore || 0) + " pts" : "—"}</td></tr>`).join("");
+    `<tr><td>${E(l.lg)}</td><td>${l.state === "paused" && bzLeagueReleased(l.lg, l.since) ? "▶️ RELEASED by you" : lab[l.state] || E(l.state)}${l.state === "paused" && !bzLeagueReleased(l.lg, l.since) ? ` <button type="button" data-bz-release="${E(l.lg)}">Release</button>` : ""}</td><td>${E(l.plays)}</td><td>${Math.round((l.hit || 0) * 100)}% vs ${Math.round((l.be || 0) * 100)}%</td><td>${E(l.score)}</td><td>${E(l.consistency || "NaN")}${l.blocks ? " (" + Math.round((l.blockScore || 0) * 100) + "% of " + E(l.blocks) + " blocks)" : ""}</td><td>${l.state === "paused" || l.state === "probation" ? E(l.sincePlays || 0) + " plays · " + E(l.sinceScore || 0) + " pts" : "—"}</td></tr>`).join("");
   const log = (Array.isArray(T.log) ? T.log.filter((e) => e && typeof e === "object") : []).slice(0, 30).map((e) => `<tr><td>${E(fmtDT(e.at))}</td><td>${E(e.lg)}</td><td>${E(e.from)} → ${E(e.to)}</td><td>${E(e.why || "")}</td></tr>`).join("");
-  return `<div class="tracker-analytics-heading"><div class="tracker-analytics-title">League trust</div><div class="tracker-analytics-subtitle">Automatic. Every hour each league's last ${R.WINDOW_DAYS || 60} days of settled plays are graded. A league with ${R.MIN_JUDGE || 20}+ plays that wins less than ${Math.round((R.MIN_WIN_RATE || 0.55) * 100)}% and whose 80% confidence hit rate stays below that, or that collapses over its last ${R.RECENT || 20} plays, is PAUSED: its picks show NO PLAY but it keeps predicting in the shadow. After ${R.REGAIN_PLAYS || 15}+ shadow plays at or above that rate it goes on PROBATION (picks back on); ${R.PROBATION_PLAYS || 15} good probation plays return it to OK, losing ${R.PROBATION_LOSS || 4} points pauses it again (a win earns about 0.8 point, a loss costs 1). Consistent = 60%+ of 10-play blocks at or above that rate.</div></div>
+  return `<div class="tracker-analytics-heading"><div class="tracker-analytics-title">League trust</div><div class="tracker-analytics-subtitle">Automatic. Every hour each league's last ${R.WINDOW_DAYS || 60} days of settled plays are graded. A league with ${R.MIN_JUDGE || 20}+ plays that wins less than ${Math.round((R.MIN_WIN_RATE || 0.55) * 100)}% and whose 80% confidence hit rate stays below that, or that collapses over its last ${R.RECENT || 20} plays, is PAUSED: its picks show NO PLAY but it keeps predicting in the shadow. After ${R.REGAIN_PLAYS || 15}+ shadow plays at or above that rate it goes on PROBATION (picks back on); ${R.PROBATION_PLAYS || 15} good probation plays return it to OK, losing ${R.PROBATION_LOSS || 4} points pauses it again (a win earns about 0.8 point, a loss costs 1). Consistent = 60%+ of 10-play blocks at or above that rate. You can release a paused league yourself with its Release button; it reopens at once on this phone, shadow learning continues, and a new pause can hold it again.</div></div>
   <div class="tracker-report-table-wrap"><table class="tracker-report-table"><tr><th>League</th><th>State</th><th>Plays</th><th>Hit vs needs</th><th>Score</th><th>Consistency</th><th>Shadow since pause</th></tr>${rows || '<tr><td colspan="7">No settled plays yet.</td></tr>'}</table></div>
   <div class="tracker-report-table-wrap" style="margin-top:8px"><table class="tracker-report-table"><tr><th>When</th><th>League</th><th>Change</th><th>Why</th></tr>${log || '<tr><td colspan="4">No changes yet.</td></tr>'}</table></div>`;
 }

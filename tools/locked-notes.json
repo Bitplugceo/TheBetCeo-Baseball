@@ -669,5 +669,16 @@
    "single tap SportyBet only, double tap Bangbet only"
   ],
   "test": "tests/slip-bangbet.test.mjs"
+ },
+ {
+  "n": 59,
+  "title": "Slip odds header, Forget clears codes, manual Release (owner, 2 Jan 2027, all engines)",
+  "was": "Slip header showed only the leg count with no total odds; Forget all predictions kept booking codes; a paused league could only come back by itself.",
+  "now": "Owner, 2 Jan 2027, all engines, baseball copy: slip header reads exactly Slip · 3 Legs · Odds 5.29, total odds (product of the legs' display odds, display only, never a decision, never invented when a leg has none) shown before booking and in the copied slip. Forget all predictions clears booked and random/split codes too. A paused league has a manual Release button (League trust table and Edge Lab Auto-Pause); it reopens at once on this phone, shadow learning continues, and a later new pause holds it again.",
+  "file": "parts/14-auto-parlay/11-render-book.js",
+  "has": [
+   "Slip · 3 Legs · Odds 5.29"
+  ],
+  "test": "tests/owner-jan2-slip-release.test.mjs"
  }
 ]

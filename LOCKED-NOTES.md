@@ -350,3 +350,9 @@ Before: One tap on Book on SportyBet made the SportyBet code only and Bangbet wa
 Now: Owner 2 Jan 2027 supersedes the Bangbet-deleted part of #1/#57, baseball only: a single tap on Book on SportyBet books SportyBet only and shows only SportyBet's own code; double-tapping the same button within 350ms books Bangbet only instead (baseball sr:sport:3, shared/slip-bangbet.js joined again). No Bangbet backup is made automatically, including Split and Random, which stay SportyBet only. Lines still come from the SportyBet catalogue, main line/market only, odds display only and never deciding a pick. A booking code shows once, never duplicated.  
 Where: `parts/14-auto-parlay/12-book-slip-now.js`  
 Behaviour test: `tests/slip-bangbet.test.mjs`
+
+**#59 Slip odds header, Forget clears codes, manual Release (owner, 2 Jan 2027, all engines)**  
+Before: Slip header showed only the leg count with no total odds; Forget all predictions kept booking codes; a paused league could only come back by itself.  
+Now: Owner, 2 Jan 2027, all engines, baseball copy: slip header reads exactly Slip · 3 Legs · Odds 5.29, total odds (product of the legs' display odds, display only, never a decision, never invented when a leg has none) shown before booking and in the copied slip. Forget all predictions clears booked and random/split codes too. A paused league has a manual Release button (League trust table and Edge Lab Auto-Pause); it reopens at once on this phone, shadow learning continues, and a later new pause holds it again.  
+Where: `parts/14-auto-parlay/11-render-book.js`  
+Behaviour test: `tests/owner-jan2-slip-release.test.mjs`

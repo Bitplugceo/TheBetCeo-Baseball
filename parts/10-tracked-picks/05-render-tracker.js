@@ -11,7 +11,7 @@ function bzRestorePicks(list, deleted) {
   return { added, replaced, deleted: gone.length, saved: !(window.__bzSaveFailures > 0) };
 }
 EdgeLab.start({ engine: "baseball", unit: "runs", picks: () => g_tracker.picks, market: (p) => p.market || (BZ_MARKETS[p.marketKey] || {}).label || String(p.marketKey || ""), dq: bzDqOf, score: (p) => bzScoreOk(p.score) ? TableView.score(p.score) : "", line: (p, v) => (bzIsHcp(p.marketKey) ? bzPickText("hcp", p.side, v) : v),
-  trust: () => (g_bzTrust && g_bzTrust.leagues) || {}, deleted: () => bzDelOut(), merge: bzRestorePicks, sync: () => pullWorkerPicks(true) });
+  trust: () => (g_bzTrust && g_bzTrust.leagues) || {}, release: (lg) => bzReleaseLeague(lg), released: (lg, since) => bzLeagueReleased(lg, since), deleted: () => bzDelOut(), merge: bzRestorePicks, sync: () => pullWorkerPicks(true) });
 let g_trackerRendered = [];
 function bzResolveRenderedPick(idx) {
   const shown = g_trackerRendered[Number(idx)]; if (!shown) return null;
