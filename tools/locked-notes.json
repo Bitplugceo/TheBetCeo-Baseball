@@ -658,5 +658,16 @@
    "Diana books SportyBet directly. The booking code is made"
   ],
   "test": "tests/sportybet-first.test.mjs"
+ },
+ {
+  "n": 58,
+  "title": "Single tap SportyBet only, double tap Bangbet (owner, 2 Jan 2027)",
+  "was": "One tap on Book on SportyBet made the SportyBet code only and Bangbet was deleted (#1/#57), so there was no Bangbet code at all.",
+  "now": "Owner 2 Jan 2027 supersedes the Bangbet-deleted part of #1/#57, baseball only: a single tap on Book on SportyBet books SportyBet only and shows only SportyBet's own code; double-tapping the same button within 350ms books Bangbet only instead (baseball sr:sport:3, shared/slip-bangbet.js joined again). No Bangbet backup is made automatically, including Split and Random, which stay SportyBet only. Lines still come from the SportyBet catalogue, main line/market only, odds display only and never deciding a pick. A booking code shows once, never duplicated.",
+  "file": "parts/14-auto-parlay/12-book-slip-now.js",
+  "has": [
+   "single tap SportyBet only, double tap Bangbet only"
+  ],
+  "test": "tests/slip-bangbet.test.mjs"
  }
 ]

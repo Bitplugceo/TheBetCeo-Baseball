@@ -91,11 +91,11 @@ ok("slip limit 50", Slip.LIMIT === 50);
 }
 
 const page = read("index.html");
-ok("page books SportyBet directly", /Book on SportyBet/.test(page) && /\/sporty\/book/.test(page) && !/Bangbet|BangBook/.test(page));
+ok("page books SportyBet directly; Bangbet only on double tap (LOCKED #58)", /Book on SportyBet/.test(page) && /\/sporty\/book/.test(page) && /BangBook/.test(page) && /double-tap the same button to book on Bangbet instead/.test(page));
 ok("odds shown display only on slip", /Odds are display only/.test(page) && /displayOdds/.test(page));
 const runtime = ["worker/legacy.js", "worker/bz-worker-01.js", "worker/book.js", "shared/slip-book.js",
   "parts/14-auto-parlay/12-book-slip-now.js", "parts/08-engine/04-sportybet-first.js"].map(read).join("\n");
-ok("no Bangbet in runtime", !/bangbet/i.test(runtime.replace(/Bangbet is deleted|Bangbet\/Superbet deleted/g, "")));
+ok("Bangbet in runtime only as the double-tap code, no backup", /bangbetOnly/.test(runtime) && (runtime.match(/bangCode\(accepted/g) || []).length === 1 && !/bangCode/.test(read("parts/14-auto-parlay/13-run-split-02.js") + read("parts/14-auto-parlay/14-run-random.js")));
 ok("booking payload carries no odds", !/odds/.test(read("parts/14-auto-parlay/12-book-slip-now.js").split("async function postBook")[1].split("async function sportyCode")[0].replace(/Odds are display only and are never sent/, "")));
 const tracker = read("parts/14-auto-parlay/07-track-it.js") + read("worker/picks-01.js");
 ok("odds never stored with a pick", !/displayOdds/.test(tracker));

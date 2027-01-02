@@ -344,3 +344,9 @@ Before: Bangbet lines and a Bangbet booking code of at most 50 games, which Dian
 Now: Owner, 2 Jan 2027, baseball only: Diana books SportyBet directly. The booking code is made from the SportyBet catalogue IDs of the pick (event, market, specifier, outcome), main line/market only, at most 50 legs; a refused leg may move only to the exact pick line or the main line of now. Odds are shown beside the pick for display only: they never decide a pick, are never stored with a pick and are never sent in the booking payload. Bangbet is deleted; winner never, last-5 and percentage edge thresholds stand.  
 Where: `worker/book.js`  
 Behaviour test: `tests/sportybet-first.test.mjs`
+
+**#58 Single tap SportyBet only, double tap Bangbet (owner, 2 Jan 2027)**  
+Before: One tap on Book on SportyBet made the SportyBet code only and Bangbet was deleted (#1/#57), so there was no Bangbet code at all.  
+Now: Owner 2 Jan 2027 supersedes the Bangbet-deleted part of #1/#57, baseball only: a single tap on Book on SportyBet books SportyBet only and shows only SportyBet's own code; double-tapping the same button within 350ms books Bangbet only instead (baseball sr:sport:3, shared/slip-bangbet.js joined again). No Bangbet backup is made automatically, including Split and Random, which stay SportyBet only. Lines still come from the SportyBet catalogue, main line/market only, odds display only and never deciding a pick. A booking code shows once, never duplicated.  
+Where: `parts/14-auto-parlay/12-book-slip-now.js`  
+Behaviour test: `tests/slip-bangbet.test.mjs`

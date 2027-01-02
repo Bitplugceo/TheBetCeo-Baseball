@@ -354,7 +354,7 @@ if (there("worker/engine-lock.js")) { const { createEngineLock } = await import(
   if (tn) same("without the place of its secret the engine stays shut", (await unlock(mk(), env(B))).status, 503);
   else { const a = await unlock(mk(), env(B)), secret = files.get("lock/v1/secret"); ok("the unlock is signed with a random secret in the store", a.ok === true && /^[0-9a-f]{64}$/.test(secret && secret[0])); const u = new URL("https://x.test/lock/v1/check?token=" + a.token), chk = async (b) => (await (await mk().route(new Request(u), env(b), u)).json()).valid; same("the same store knows the unlock, another one does not", [await chk(B), await chk({ ...B, get: async () => null, put: async () => null })], [true, false]);
     await unlock(mk(), env(B)); same("the secret is made once", files.get("lock/v1/secret"), secret); shut = true; ok("a store that is away lets nobody in", (await unlock(mk(), env({ ...B }))).status !== 200); } }
-{ ok("SportyBet booking direct; Bangbet deleted", there("worker/book.js") && !/BangBook/.test(html)); }
+{ ok("SportyBet booking direct; Bangbet only on double tap (LOCKED #58)", there("worker/book.js") && /BangBook/.test(html) && /double tap Bangbet only/.test(html)); }
 
 { ok("bookmaker trust removed from ratings", !/function soundTrust/.test(html)); }
 { const F = use(["fmtDT", "fmtT"].filter((n) => html.includes("function " + n + "("))); ok("a time that is not there is no day in 1970", Object.values(F).every((f) => !/1970|01:00|00:00/.test(String(f(null)) + f(""))) ); }

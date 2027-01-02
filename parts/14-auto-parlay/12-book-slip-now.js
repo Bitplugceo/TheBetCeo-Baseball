@@ -1,5 +1,7 @@
 /* PART of index.html. Inside , piece 11 of 15. */
-/* Design (owner, 2 Jan 2027, baseball only): Diana books SportyBet directly. The code is made from
+/* Design (owner, 2 Jan 2027, baseball only): a single tap books SportyBet only, a double tap of
+   the same button books Bangbet only (bangCode below); no backup code is made beside either.
+   The SportyBet code is made from
    the SportyBet catalogue IDs of each pick (event, market, specifier, outcome), main line/market
    only, at most 50 legs. Odds are display only and are never sent. A leg SportyBet refuses may
    move only to the exact pick line or the main line of now (slip-book.js); a game it takes on
@@ -29,8 +31,23 @@ async function sportyCode(legs, label, batch) {
     var r = await bookSafe(legs), moved = r.moved;
     if (!codesLost.bk) bkLoad(); BK.codes = BK.codes.filter(function (c) { return c.code !== r.code; }); bkSave();
     bkAdd(r.code, label, sortByKickoff(r.legs, function (v) { return v.game; }).map(function (v) { return legLine(v.game); }), batch, r.out, moved);
-    return { text: "SportyBet code " + r.code + " holds " + r.legs.length + " of " + legs.length + " game" + (legs.length === 1 ? "" : "s") + ": it is in Booked codes below, ready to book on SportyBet", code: r.code, legs: r.legs, out: r.out || [], moved: moved };
+    return { text: "SportyBet code holds " + r.legs.length + " of " + legs.length + " game" + (legs.length === 1 ? "" : "s") + ": it is in Booked codes below, ready to book on SportyBet", code: r.code, legs: r.legs, out: r.out || [], moved: moved };
   } catch (e) { return { text: "No SportyBet code: " + String(e && e.message || e) + (e && e.out && e.out.length ? " · " + e.out.slice(0, 5).join(" · ") : ""), code: "", legs: [], out: (e && e.out) || [], moved: [] }; }
+}
+/* Owner 2 Jan 2027: Bangbet code only when Diana double-taps Book on SportyBet; a single tap
+   shows SportyBet's own code alone, no Bangbet backup beside it. Baseball is sr:sport:3
+   (worker/legacy.js SPORT). Odds in the Bangbet payload are Bangbet's own of now, for its
+   code only; they never decide a pick. This engine's SlipBook has no worth/paying (no price
+   gate), so bangCode hands BangBook a slip adapter whose worth is "" (never a price refusal). */
+async function bangCode(legs, label, batch) {
+  if (legs.length > 50) return { text: "No Bangbet code: one code holds at most 50 games (this slip has " + legs.length + "). Use Split into codes; nothing was sent", code: "", legs: [], out: [], moved: [] };
+  try {
+    var slip = Object.assign({}, root.SlipBook, { worth: function () { return ""; }, paying: function (l) { return (l || []).slice(); } });
+    var r = await root.BangBook.make(legs, { sport: 3, slip: slip, name: function (v) { return legName(v.game); } });
+    if (!codesLost.bk) bkLoad(); BK.codes = BK.codes.filter(function (c) { return c.code !== r.code; }); bkSave(); /* the same slip has the same code: it stands in the list once */
+    bkAdd(r.code, label, sortByKickoff(r.legs, function (v) { return v.game; }).map(function (v) { return legLine(v.game); }), batch, r.out, r.moved);
+    return { text: "Bangbet code holds " + r.legs.length + " of " + legs.length + " game" + (legs.length === 1 ? "" : "s") + ": it is in Booked codes below", code: r.code, legs: r.legs, out: r.out || [], moved: r.moved || [] };
+  } catch (e) { return { text: "No Bangbet code: " + String(e && e.message || e) + (e && e.out && e.out.length ? " · " + e.out.slice(0, 5).join(" · ") : ""), code: "", legs: [], out: (e && e.out) || [], moved: [] }; }
 }
 function codeHtml(t) { var x = t && typeof t === "object" ? t.text : t; return x ? '<div class="apMuted" data-code="1" style="padding:2px 0">' + esc(x) + "</div>" : ""; }
 function sortByKickoff(items, gameOf) {
@@ -59,15 +76,16 @@ function bindCopyBox(el) {
     copyText(code, function (ok) { b.textContent = ok ? "✅ Copied" : "Copy not available"; clearTimeout(b._back); b._back = setTimeout(function () { b.textContent = label; }, 1800); });
   });
 }
-async function bookSlip(sel, btn, out, expectedKey) {
+async function bookSlip(sel, btn, out, expectedKey, mode) {
 /* the running booking is remembered here, not in its button: the button is made anew when the list changes */
 if (!out) return;
 if (ctx.bookBusy) { out.innerHTML = '<div class="apNote">A booking is still running. Wait for its code.</div>'; return; }
 if (ctx.multiBusy) { out.innerHTML = '<div class="apNote">A booking is still running. Wait for its code.</div>'; return; }
 ctx.bookBusy = true;
-try { return await bookSlipNow(sel, btn, out, expectedKey); } finally { ctx.bookBusy = false; var nowBk = $("apBook"); if (nowBk && nowBk !== btn) { nowBk.disabled = false; nowBk.textContent = "🎫 Book on SportyBet"; } }
+try { return await bookSlipNow(sel, btn, out, expectedKey, mode); } finally { ctx.bookBusy = false; var nowBk = $("apBook"); if (nowBk && nowBk !== btn) { nowBk.disabled = false; nowBk.textContent = "🎫 Book on SportyBet"; } }
 }
-async function bookSlipNow(sel, btn, out, expectedKey) {
+async function bookSlipNow(sel, btn, out, expectedKey, mode) {
+  var bangbetOnly = mode === "bangbet"; /* single tap SportyBet only, double tap Bangbet only (owner 2 Jan 2027) */
   if (!out) return;
   var snapshot = Object.freeze((Array.isArray(sel) ? sel : []).slice());
   var snapshotKey = expectedKey || slipSnapshotKey(snapshot);
@@ -78,30 +96,37 @@ async function bookSlipNow(sel, btn, out, expectedKey) {
   var old = btn ? btn.textContent : ""; if (btn) { btn.disabled = true; btn.textContent = "Validating live lines…"; }
   var pf = preflightLegs(snapshot), skipped = pf.skipped;
   if (!pf.candidates.length) {
-    out.innerHTML = '<div class="apNote">Nothing to book: none of the ' + snapshot.length + ' displayed games has a complete, not-started SportyBet selection.</div>' + skipHtmlOf(skipped);
+    out.innerHTML = '<div class="apNote">Nothing to book: none of the ' + snapshot.length + ' displayed games has a complete, not-started selection.</div>' + skipHtmlOf(skipped);
     if (btn) { btn.disabled = false; btn.textContent = old; }
     return;
   }
   var batch = "";
-  out.innerHTML = '<div class="apMuted">Checking the match, market and line of each leg…</div>';
+  out.innerHTML = '<div class="apMuted">Checking current ' + (bangbetOnly ? "Bangbet" : "SportyBet") + ' fixture, market, line and outcome for each leg…</div>';
   try {
     var accepted = await validateLegs(pf.candidates, skipped);
     if (slipSnapshotKey(makeSlipSnapshot(slipSel())) !== snapshotKey) {
-      out.innerHTML = '<div class="apNote">The displayed slip changed while the SportyBet line check was running. Review it and tap Book again; nothing was submitted.</div>';
+      out.innerHTML = '<div class="apNote">The displayed slip changed while the line check was running. Review it and tap Book again; nothing was submitted.</div>';
       return;
     }
     if (!accepted.length) {
-      out.innerHTML = '<div class="apNote">Nothing booked: no displayed game passed the live SportyBet line check.</div>' + skipHtmlOf(skipped);
+      out.innerHTML = '<div class="apNote">Nothing booked: no displayed game passed the live line check.</div>' + skipHtmlOf(skipped);
       return;
     }
     btn && (btn.textContent = "Booking " + accepted.length + " valid leg" + (accepted.length === 1 ? "" : "s") + "…");
     batch = "b" + Date.now() + "_" + (++bkBatchSeq);
+    if (bangbetOnly) {
+      var bang = await bangCode(accepted, "Bangbet code", batch);
+      if (!bang.code) throw new Error(bang.text.replace(/^No Bangbet code: /, ""));
+      accepted = bang.legs; (bang.out || []).forEach(function (x) { skipped.push(x); });
+      out.innerHTML = '<div class="apMuted" style="padding:4px 0">Booked on Bangbet · ' + accepted.length + " validated leg" + (accepted.length === 1 ? "" : "s") + (skipped.length ? " · " + skipped.length + " skipped" : "") + " · code is in Booked codes below</div>" + codeHtml(bang) + movedHtmlOf(bang.moved) + skipHtmlOf(skipped);
+      return;
+    }
     var booked = await sportyCode(accepted, "SportyBet booking code", batch);
     if (!booked.code) throw new Error(booked.text.replace(/^No SportyBet code: /, ""));
     accepted = booked.legs; (booked.out || []).forEach(function (x) { skipped.push(x); });
     out.innerHTML = '<div class="apMuted" style="padding:4px 0">Booked on SportyBet · ' + accepted.length + " validated leg" + (accepted.length === 1 ? "" : "s") + (skipped.length ? " · " + skipped.length + " skipped" : "") + " · code is in Booked codes below, ready to book on SportyBet</div>" + codeHtml(booked) + movedHtmlOf(booked.moved) + skipHtmlOf(skipped);
   } catch (e) {
-    out.innerHTML = '<div class="apNote" style="color:#d92d2a">Could not book on SportyBet: ' + esc(e && e.message ? e.message : e) + "</div>" + "" + skipHtmlOf(skipped);
+    out.innerHTML = '<div class="apNote" style="color:#d92d2a">Could not book on ' + (bangbetOnly ? "Bangbet" : "SportyBet") + ": " + esc(e && e.message ? e.message : e) + "</div>" + skipHtmlOf(skipped);
   } finally { if (btn) { btn.disabled = false; btn.textContent = old; } }
 }
 var BK = { codes: [] }, BK_KEY = "BZ_AP_BOOKINGS_V1", BK_MAX = 60, bkBatchSeq = 0;

@@ -25,7 +25,7 @@ export const build = (target) => pieces(target).map((x) => x.text).join("");
 /* a file that no order names would never reach the phone or the server: say so. Football counts its games by itself and does not use shared/games-used.js in its page */
 export function lost() {
   const named = new Set(targets().flatMap(([t]) => pieces(t).map((x) => x.file))), made = new Set(targets().map((x) => x[0])), all = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => e.isDirectory() ? all(d + "/" + e.name) : [d + "/" + e.name]);
-  const alone = (/<script id="look-js" data-engine="fb">/.test(read("parts/ORDER-index.html")) ? ["shared/games-used.js"] : []).concat(["shared/price-rule.js", "shared/price-receipt.js", "shared/slip-bangbet.js"]); /* retired stubs: no code, never joined; the push tool cannot delete a file */
+  const alone = (/<script id="look-js" data-engine="fb">/.test(read("parts/ORDER-index.html")) ? ["shared/games-used.js"] : []).concat(["shared/price-rule.js", "shared/price-receipt.js"]); /* retired stubs: no code, never joined; the push tool cannot delete a file. shared/slip-bangbet.js is joined again (owner, 2 Jan 2027: double tap books Bangbet only) */
   return all("parts").concat(all("shared")).filter((f) => /\.(js|css|html)$/.test(f) && !named.has(f) && !made.has(f) && !alone.includes(f) && !/^parts\/ORDER-/.test(f));
 }
 export function where(target, line) { let at = 1; for (const x of pieces(target)) { const n = x.text.split("\n").length - 1; if (line < at + n || (line === at + n && !x.text.endsWith("\n"))) return x.file + (x.file.startsWith("parts/ORDER-") ? "" : ":" + (line - at + 1 + (x.skip || 0))); at += n; } return ""; }
