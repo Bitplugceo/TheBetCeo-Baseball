@@ -3,7 +3,7 @@ function preflightLegs(snapshot) {
   var candidates = [], skipped = [];
   snapshot.forEach(function (g) {
     var b = g && g.best, k = b && b.book, name = legName(g);
-    if (!bookComplete(k)) skipped.push(name + " (no complete Bangbet selection)");
+    if (!bookComplete(k)) skipped.push(name + " (no complete SportyBet selection)");
     else if (!autoBookOk({ marketKey: b.marketKey, pick: b.pick, side: b.side, book: k })) skipped.push(name + " (not a verified selection of this market)");
     else if (b.missing && b.missing.length) skipped.push(name + " (snapshot missing " + b.missing.join(",") + ")");
     else if (hasStarted(g)) skipped.push(name + " (already started)");
@@ -20,7 +20,7 @@ async function poolMap(items, limit, fn) {
 /* the lines the bookmaker offers now for one market, in the form SlipBook reads */
 function bzBookRows(fresh, mk) {
   var x = fresh && fresh[mk]; if (!x) return [];
-  return [x].concat(x.ladder || []).filter(function (r, i, a) { return r.overBook && r.underBook && a.findIndex(function (y) { return y.line === r.line; }) === i; }).map(function (r) { return { id: r.overBook.marketId, specifier: r.overBook.specifier, status: 0, favourite: r === x ? 1 : 0, outcomes: [{ id: r.overBook.outcomeId }, { id: r.underBook.outcomeId }] }; });
+  return [x].concat(x.ladder || []).filter(function (r, i, a) { return r.overBook && r.underBook && a.findIndex(function (y) { return y.line === r.line; }) === i; }).map(function (r) { return { id: r.overBook.marketId, specifier: r.overBook.specifier, status: 0, favourite: r === x ? 1 : 0, outcomes: [{ id: r.overBook.outcomeId, odds: r.overOdds || undefined }, { id: r.underBook.outcomeId, odds: r.underOdds || undefined }] }; });
 }
 /* a handicap leg stays only while the engine's own margin is on its side of the new line */
 function bzOwnSide(b, leg) { return function (x) { var own = b.projection == null ? NaN : Number(b.projection); return b.marketKey === "hcp" && isFinite(own) && (b.side === "OVER" ? own - x.best.line : x.best.line - own) <= 0 ? null : leg(x); }; }
@@ -45,5 +45,5 @@ async function validateLegs(candidates, skipped) {
     else if (hasStarted(v.game)) skipped.push(legName(v.game) + " (started during live validation)");
     else accepted.push(v);
   });
-  return accepted; /* no price gate: a leg stands on its Bangbet line and our number */
+  return accepted; /* no price gate: a leg stands on its SportyBet line and our number */
 }

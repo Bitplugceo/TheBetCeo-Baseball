@@ -4,11 +4,11 @@ This engine starts as new: everything in it may be checked, and a fault may be r
 
 **Only the points below are no faults. The owner chose or decided each of them, and only the owner can change one.** Do not report them and do not change them. The code round them is no exception: it may hold faults like any other. A test holds each of them (tests/locked-notes.test.mjs).
 
-**#1 Bangbet lines only (owner, 1 Jan 2027; supersedes three bookmakers)**  
-Before: Three bookmakers joined, newest box counted.  
-Now: Bangbet lines only; SportyBet is a cached market-level catalogue check; Superbet deleted.  
-Where: `worker/book-lines.js`  
-Behaviour test: `tests/jan1-decisions.test.mjs`
+**#1 SportyBet catalogue lines only (owner, 2 Jan 2027; supersedes Bangbet lines)**  
+Before: Bangbet lines only; SportyBet was a cached market-level catalogue check and Diana converted a Bangbet code to SportyBet herself.  
+Now: Owner, 2 Jan 2027, baseball only: Diana books SportyBet directly. Lines and booking selections are SportyBet catalogue IDs, main line/market only; Bangbet and Superbet are deleted. A market SportyBet does not list, or a stale/absent catalogue, is NO PLAY for that market only. Odds are display only.  
+Where: `worker/legacy.js`  
+Behaviour test: `tests/sportybet-first.test.mjs`
 
 **#2 Two quick taps on the refresh button lock the app**  
 Before: The word PREDICTIONS in the header was the lock button.  
@@ -249,17 +249,17 @@ Now: Owner's order of 30 December 2026: "Every already predicted games should fe
 Where: `.github/workflows/shadow-run.yml`  
 Behaviour test: `tests/every-ten.test.mjs`
 
-**#42 Bangbet read alone (owner, 1 Jan 2027; supersedes shadow prices)**  
-Before: Other bookmakers were read for shadow prices.  
-Now: Only Bangbet is read for lines; odds transient for main-line identification, not stored (line keys + main + shut only) and never sent to the page.  
-Where: `worker/books-02.js`  
-Behaviour test: `tests/jan1-decisions.test.mjs`
+**#42 SportyBet read alone (owner, 2 Jan 2027; supersedes Bangbet read alone)**  
+Before: Only Bangbet was read for lines.  
+Now: Only the SportyBet catalogue is read for lines and booking IDs; no other bookmaker is read. Odds ride along for display only and never decide a pick or get stored with one.  
+Where: `worker/bz-worker-01.js`  
+Behaviour test: `tests/sportybet-first.test.mjs`
 
-**#43 Auto Parlay slip mixed over leagues and markets, no price (owner, 1 Jan 2027; supersedes EV slip)**  
+**#43 Auto Parlay slip mixed over leagues and markets, odds display only (owner, 2 Jan 2027; supersedes no-price slip)**  
 Before: The slip held only picks that passed an EV/value check at a known price.  
-Now: Owner, 1 Jan 2027: no odds or price in decisions, display or settings. The slip takes the strongest picks of all chosen leagues together, ranked by win chance; each time a league or a market stands on it already, another pick of it counts one point of chance less, and of one game the market that fits the others is taken. Never filled up; the owner can set the number of legs. Booking is a Bangbet code of at most 50 games, which Diana converts to SportyBet herself.  
+Now: Owner, 2 Jan 2027: odds are display only, never a decision. The slip takes the strongest picks of all chosen leagues together, ranked by win chance; each time a league or a market stands on it already, another pick of it counts one point of chance less, and of one game the market that fits the others is taken. Never filled up; the owner can set the number of legs. Booking is a SportyBet code of at most 50 games made from catalogue IDs, which Diana books on SportyBet directly.  
 Where: `index.html`  
-Behaviour test: `tests/slip-mix.test.mjs`
+Behaviour test: `tests/sportybet-first.test.mjs`
 
 **#44 No price receipt (owner, 1 Jan 2027; supersedes)**  
 Before: Every pick kept a price receipt.  
@@ -285,7 +285,7 @@ Now: Owner's ruling of 31 December 2026: "Staking: delete it permanently. I will
 Where: `tests/no-staking.test.mjs`  
 Behaviour test: `tests/no-staking.test.mjs`
 
-**#48 SportyBet market-level check (owner, 1 Jan 2027; supersedes SportyBet-first exact line)**  
+**#48 SportyBet catalogue market check (owner, 2 Jan 2027; supersedes market-level check)**  
 Before: Only exact SportyBet-listed lines were predicted.  
 Now: Cached SportyBet catalogue checked at market level before predicting; unlisted market is NO PLAY for that market only, exact SportyBet line never required, minimal SportyBet calls.  
 Where: `parts/08-engine/04-sportybet-first.js`  
@@ -329,12 +329,18 @@ Behaviour test: `tests/jan1-decisions.test.mjs`
 
 **#55 Diana 1 Jan 2027 decisions, baseball only**  
 Before: Odds/price decided picks (value door, EV, receipt, CLV/closing), three bookmakers, SportyBet booking, exact-line SportyBet-first, 2.5 win-chance-point edge.  
-Now: No odds/price in decisions/display/settings (transient only: main-line identification + Bangbet booking payload); Superbet deleted; Bangbet lines only; Bangbet booking code max 50 legs, Diana converts to SportyBet; cached SportyBet market-level check, unlisted/stale/absent catalogue = NO PLAY that market only; winner never; last-5; percentage edge thresholds adapted from old MLB 2.5 points (total 3.3% of line, first-five/team 4.7% of line, run line 3.4% of expected-total base), edge and need shown in runs.  
+Now: Superseded in part by #57 (2 Jan 2027): no odds/price in decisions stands, with odds display only; Superbet and Bangbet deleted; SportyBet catalogue lines and SportyBet booking code max 50 from catalogue IDs, Diana books directly; cached SportyBet catalogue, unlisted/stale/absent = NO PLAY that market only; winner never; last-5; percentage edge thresholds (total 3.3% of line, first-five/team 4.7% of line, run line 3.4% of expected-total base), edge and need shown in runs.  
 Where: `parts/08-engine/04-sportybet-first.js`  
 Behaviour test: `tests/jan1-decisions.test.mjs`
 
 **#56 Main line only, SportyBet market only (owner, 1 Jan 2027)**  
 Before: Every Bangbet ladder line of a SportyBet-listed market was judged and the best percentage edge could replace the main line; a refused booking leg could move to alternate lines, and predict could skip the SportyBet check when no catalogue was passed.  
-Now: Owner order 1 Jan 2027, baseball only: main line only, no alternate low lines. The pick is judged on the Bangbet main line (an integer main line keeps the locked half point in the pick's favour, never a whole number); if the main line is NO PLAY it stays NO PLAY and no alternate ladder line is judged to rescue it. SportyBet market only: a market SportyBet does not list, or a stale/absent SportyBet catalogue, is NO PLAY for that market only, checked on every prediction. A refused/moved booking leg may go only to the exact pick line or the main line of now. Saved alternate-line picks are corrected back to the main line. No odds/price, Superbet deleted, Bangbet code max 50, percentage edges, winner never and last-5 stand as locked #55.  
+Now: Owner order 1 Jan 2027, baseball only, as superseded by #57: main line only, no alternate low lines. The pick is judged on the SportyBet catalogue main line (an integer main line keeps the locked half point in the pick's favour only when SportyBet lists that half line, never a whole number and never a made-up selection); if the main line is NO PLAY it stays NO PLAY and no alternate ladder line is judged to rescue it. SportyBet market only: a market SportyBet does not list, or a stale/absent catalogue, is NO PLAY for that market only, checked on every prediction. A refused/moved booking leg may go only to the exact pick line or the main line of now. Saved alternate-line picks are corrected back to the main line. Odds display only, Bangbet/Superbet deleted, SportyBet code max 50, percentage edges, winner never and last-5 stand.  
 Where: `parts/08-engine/04-sportybet-first.js`  
 Behaviour test: `tests/jan1-decisions.test.mjs`
+
+**#57 SportyBet booking direct, catalogue IDs, odds display only (owner, 2 Jan 2027)**  
+Before: Bangbet lines and a Bangbet booking code of at most 50 games, which Diana converted to SportyBet herself; no odds shown.  
+Now: Owner, 2 Jan 2027, baseball only: Diana books SportyBet directly. The booking code is made from the SportyBet catalogue IDs of the pick (event, market, specifier, outcome), main line/market only, at most 50 legs; a refused leg may move only to the exact pick line or the main line of now. Odds are shown beside the pick for display only: they never decide a pick, are never stored with a pick and are never sent in the booking payload. Bangbet is deleted; winner never, last-5 and percentage edge thresholds stand.  
+Where: `worker/book.js`  
+Behaviour test: `tests/sportybet-first.test.mjs`

@@ -29,13 +29,14 @@ function bzPredictLegs(o) {
       let buf = null; try { buf = bzMainLeg(q, dec.p.side, decAt); } catch (_halfE) { buf = null; }
       if (buf) { mid = { midLine: Number(q.line), midPick: dec.p.pick, midEdge: dec.p.edge, bufferSteps: buf.steps, bufferVersion: "BZ-BUFFER-LINE-V1" }; dec = buf.dec; oo = buf.o; }
     }
-    /* Main line only (owner, 1 Jan 2027): q is the Bangbet main line; if it
+    /* Main line only (owner, 1/2 Jan 2027): q is the SportyBet catalogue main line; if it
        is NO PLAY it stays NO PLAY, no alternate/low ladder line is judged.
        An integer main line keeps the locked half point in the pick's favour. */
     const p = Object.assign({}, dec.p, { model, marketKey: mk, mk, dq: DataQuality.count(Math.min(gH.length, gA.length), !!dec.p.h2hEvidence && !/^(UNAVAILABLE|GAP)$/.test(dec.p.h2hEvidence.status), BZ_CONFIG.lastN) }, mid || {});
     if (dec.gated) { p.pick = "NO PLAY"; p.grade = "NaN"; p.reason = dec.paused || dec.why; }
     if (p.pick !== "NO PLAY") {
       p.book = (p.side === "OVER" ? oo.overBook : oo.underBook) || null;
+      p.displayOdds = (p.side === "OVER" ? oo.overOdds : oo.underOdds) || null; /* display only: never decides, never stored */
       p.pAdj = Number(p.pSide);
     }
     BZBatch1.applyRow(p, { league: o.lg, quoteAt: oo && oo.quoteAt, now: o.now });

@@ -11,5 +11,5 @@ const piece = (bucket, src, at, head, text, page = 1) => bucket.put(PREFIX + "ra
 const whole = (t) => t[0] === "{" && t.trimEnd().endsWith("}");
 export async function linesPage(bucket, page) { return false; }
 
-export const BOOK_SRC = { bangbet: "bb" };
+export const BOOK_SRC = { sportybet: "sb" };
 export async function linesBooks(bucket, got, now = Date.now()) { return {}; }

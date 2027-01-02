@@ -6,7 +6,6 @@ import { hasStore, PREFIX } from "./store.js";
 import { learnPost, settleLearn, tuneThresholds, thresholdsGet, savedPredictions, leagueTrustPass, leagueTrustGet } from "./learn.js";
 import { picksGet, picksPost, settlePicks, SETTLE_EVERY_MIN } from "./picks.js";
 import { legacyRoute, legacyCron, writeLists } from "./legacy.js";
-import { booksLast } from "./books.js";
 import { seasonStep } from "./season.js";
 import { espnCron } from "./espn.js";
 import { linesPage, linesBooks } from "./lines.js";
@@ -68,8 +67,7 @@ export const engine = {
     } catch (e) { return json({ ok: false, error: "worker_exception", detail: String(e && e.message || e) }, 500); }
   },
   async scheduled(event, env, ctx) {
-    /* Design: Bangbet lines are read (worker/books.js) after everything else of this run */
-    const last = booksLast(ctx); ctx = last.ctx;
+    /* Design (owner, 2 Jan 2027): SportyBet catalogue only; no other bookmaker is read */
     const at = (event && event.scheduledTime) || Date.now();
     /* no game close by: nothing else runs; after each look the app still gets its (empty) list */
     if (hasStore(env)) { const S = await seasonStep(env, at).catch((e) => ({ awake: true, error: String(e && e.message || e) }));
@@ -83,7 +81,6 @@ export const engine = {
       if (hasStore(env) && _m === 45) ctx.waitUntil(leagueTrustPass(env, at).then((r) => console.log("league trust", JSON.stringify(r))).catch((e) => console.log("league trust failed", String(e && e.message || e))));
       if (hasStore(env) && _d.getUTCHours() === 2 && _m === 25) ctx.waitUntil(tuneThresholds(env, at).then((r) => console.log("learn tune", JSON.stringify(r))).catch((e) => console.log("learn tune failed", String(e && e.message || e)))); }
     ctx.waitUntil(legacyCron(env, at, espnCron, (page) => linesPage(env.BZ_BUCKET, page)).then((r) => console.log("cron", JSON.stringify(r).slice(0, 600))).catch((e) => console.log("cron failed", String(e && e.message || e))));
-    try { last.run(env.BZ_BUCKET, at, null); } catch (_b) {}
   },
 };
 

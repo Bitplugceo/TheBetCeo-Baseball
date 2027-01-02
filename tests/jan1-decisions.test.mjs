@@ -1,6 +1,6 @@
 /* LOCKED #1 LOCKED #19 LOCKED #20 LOCKED #21 LOCKED #42 LOCKED #43 LOCKED #44 LOCKED #47 LOCKED #48 LOCKED #50 LOCKED #51 LOCKED #53 LOCKED #54 LOCKED #55
    Owner decisions 1 Jan 2027: no odds/price in decisions, no Superbet,
-   Bangbet lines + Bangbet code (max 50), SportyBet market-level check only,
+   SportyBet catalogue lines + SportyBet code (max 50, owner 2 Jan 2027),
    winner never, last-5, percentage edge thresholds (runs). */
 import fs from "node:fs"; import { createRequire } from "node:module";
 const need = createRequire(import.meta.url);
@@ -38,14 +38,14 @@ const runtime = ["parts/08-engine/03-predict-legs.js", "parts/08-engine/03-predi
 ok("no Superbet in runtime", !/superbet/i.test(runtime));
 ok("no EV/CLV/closing/receipt/value door in runtime decisions", !/\bevMargin\b|\bclv\b|closingSlots|postClosing|PriceReceipt|PriceRule\.stops|shadowPrice/.test(runtime));
 ok("price-rule/receipt modules deleted from page order", !/price-rule|price-receipt/.test(read("parts/ORDER-index.html")));
-ok("Bangbet booking only, max 50", /Book on Bangbet/.test(read("parts/14-auto-parlay/11-render-book.js")) && !/postBook|bookSafe/.test(read("parts/14-auto-parlay/12-book-slip-now.js")) && need("../shared/slip-bangbet.js").LIMIT === 50);
+ok("SportyBet booking direct, max 50", /Book on SportyBet/.test(read("parts/14-auto-parlay/11-render-book.js")) && /postBook/.test(read("parts/14-auto-parlay/12-book-slip-now.js")) && need("../shared/slip-book.js").LIMIT === 50);
 ok("last-5 unchanged", /lastN: 5/.test(read("parts/16-debug/01-engine-debug.js")));
 ok("edge shown in runs with % threshold", /runs/.test(read("parts/09-predict/05-render-rows.js")) && /needPct/.test(read("parts/08-engine/03-predict-legs.js")));
 /* residual display/settings/history surfaces */
 const modal = read("parts/14-auto-parlay/01-page-ap-modal.html");
-ok("Auto Parlay text has no EV/value check", !/Value check|chance times its odds|brings back more than you pay/i.test(modal) && /No odds or price/i.test(modal));
+ok("Auto Parlay text has no EV/value check", !/Value check|chance times its odds|brings back more than you pay/i.test(modal) && /Odds are display only/i.test(modal));
 const splitHint = read("parts/14-auto-parlay/13-run-split.js");
-ok("split hint is Bangbet, not SportyBet booking", !/SportyBet (no longer offers|refuses)/.test(splitHint) && /Bangbet/.test(splitHint));
+ok("split hint is SportyBet booking direct", /SportyBet booking code/.test(splitHint) && !/Bangbet|convert/.test(splitHint));
 ok("line-recorder sport constants carry no winner/F5 run line", !/251|275/.test(read("worker/lines-sport.js")));
 const { rowOf } = await import("../tools/mlb-games.mjs");
 const hist = rowOf("1", { header: { season: { year: 2026, type: 2 }, competitions: [{ date: "2026-04-01T00:00:00Z", status: { type: { name: "STATUS_FINAL" } }, competitors: [{ homeAway: "home", score: "5", team: { id: 1, displayName: "H" }, linescores: [] }, { homeAway: "away", score: "3", team: { id: 2, displayName: "A" }, linescores: [] }] }] }, boxscore: { players: [], teams: [] }, gameInfo: {}, pickcenter: [{ provider: { name: "Book" }, homeTeamOdds: { favorite: true, moneyLine: -150, spreadOdds: -110 }, awayTeamOdds: { moneyLine: 130, spreadOdds: -110 }, overUnder: 8.5, overOdds: -105, underOdds: -115, spread: 1.5, total: { home: { close: { line: 8.5, odds: -105 }, open: { line: 8, odds: -110 } } }, pointSpread: { home: { close: { line: -1.5, odds: -110 }, open: { line: -1.5, odds: -105 } } }, moneyline: { home: { close: { odds: -150 }, open: { odds: -140 } }, away: { close: { odds: 130 }, open: { odds: 120 } } } }] });

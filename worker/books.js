@@ -1,5 +1,2 @@
-/* worker/books.js split into 3 small parts for audit (maximum-split pilot; behaviour unchanged).
-   The parts, in original order: books-01.js, books-02.js, books-03.js. This file only re-exports them. */
-export * from "./books-01.js";
-export * from "./books-02.js";
-export * from "./books-03.js";
+/* Retired (owner, 2 Jan 2027): Diana books SportyBet directly from its catalogue IDs; no Bangbet code stands here, and nothing joins or imports this file. The name stays only because the push tool cannot delete a file. */
+export {};

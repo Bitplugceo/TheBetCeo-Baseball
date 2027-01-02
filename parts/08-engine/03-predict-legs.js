@@ -25,7 +25,7 @@ function evaluate(market, L, model, line, ctx) {
   const rg = BZ_CONFIG.lineRange[market];
   if (line < rg[0] || line > rg[1]) return noPlay(market, line, NaNv, "Line " + line + " is outside the sane range for this market (" + rg.join(" to ") + ").");
   if (!model || !model.honest) return noPlay(market, line, NaNv, "No numbers for this game; NO PLAY.");
-  /* Owner 1 Jan 2027: edge is our fair line less the Bangbet line, in runs; the threshold is a percentage
+  /* Owner 1 Jan 2027: edge is our fair line less the SportyBet line, in runs; the threshold is a percentage
      of the line (totals) or of the expected-total base (run line). No odds or price anywhere in the decision. */
   const V = BZFormula.view(model.honest, market, line), side = V.side > 0 ? "OVER" : "UNDER", pSide = V.p, pPush = V.push;
   const needPct = effectiveEdge(L, market), baseRuns = bzIsHcp(market) ? Number(model.t) : Math.abs(Number(line));

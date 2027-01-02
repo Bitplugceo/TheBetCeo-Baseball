@@ -26,7 +26,7 @@ await group("LOCKED #19 LOCKED #20 LOCKED #21 no price (owner, 1 Jan 2027)", asy
   same("price rule, money and recorder deleted", ["shared/price-rule.js", "shared/price-receipt.js", "tools/money-core.mjs", "tools/lines-core.mjs", "tools/ev-lab.mjs"].map((f) => retired(f)), [true, true, true, true, true]);
   const W = await import("../worker/legacy.js");
   const out = W.linesOnly([{ id: 258, status: 0, outcomes: [{ id: "12", isActive: 1, odds: "1.85" }, { id: "13", isActive: 0, odds: "1.95" }] }])[0].outcomes;
-  same("server strips odds/paid/fair from catalogue", out.map((o) => ["odds" in o, "paid" in o, "fair" in o]), [[false, false, false], [false, false, false]]);
+  same("server keeps odds display only, strips paid/fair from catalogue", out.map((o) => ["odds" in o, "paid" in o, "fair" in o]), [[true, false, false], [true, false, false]]);
   same("page has no price gate", [/PriceRule/.test(page), /bzPaidAt/.test(page)], [false, false]);
   const F = await import("../worker/learn.js"); same("saved prediction carries no paid", ["paid" in F.cleanFinal({ line: 44.5, paid: 1.85 }), "w" in F.cleanFinal({ line: 44.5, w: 0.6 })], [false, false]);
 });

@@ -10,7 +10,7 @@ function readTeam(s) {
   for (let i = 0; i < n; i++) games.push({ id: "typed" + i, t: NaNv, home: null, ns: false, pf: pf[i], pa: pa[i], pf1: okH1 && Number.isSafeInteger(pf1[i]) ? pf1[i] : NaNv, pa1: okH1 && Number.isSafeInteger(pa1[i]) ? pa1[i] : NaNv, oppPF: NaNv, oppPA: NaNv, oppPF1: NaNv, oppPA1: NaNv });
   return { ok: okFT, n, games, h1: okH1 };
 }
-/* Design (owner, 1 Jan 2027): the projection is our ratings number alone. Bangbet lines are only compared
+/* Design (owner, 1 Jan 2027): the projection is our ratings number alone. SportyBet lines are only compared
    with it; no odds, price or winner line moves it. R: the game's rating from bzRatings.find. */
 function computeModel(lk, R, lines, start) {
   if (!R) return null;

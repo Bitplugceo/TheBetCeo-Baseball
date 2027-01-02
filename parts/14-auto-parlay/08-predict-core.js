@@ -70,7 +70,7 @@ async function bzPredictCore(f, opts) {
     const base = { mk: p.marketKey, marketKey: p.marketKey, line: p.line, proj: p.proj, edge: p.edge, pSide: p.pSide, h2hEvidence: p.h2hEvidence || null, formEvidence: p.formEvidence || null, reach: p.reach || null, dq: p.dq || undefined };
     if (p.pick === "NO PLAY") return Object.assign(base, { pick: "NO PLAY", no: p.reason || "NO PLAY" });
     if (guardInfo[p.marketKey]) return Object.assign(base, { pick: "NO PLAY", no: guardInfo[p.marketKey] });
-    const leg = Object.assign(base, { pick: p.pick, side: p.side, pPush: p.pPush || 0, pAdj: p.pAdj, grade: p.grade, book: p.book || null, reason: p.reason || "" });
+    const leg = Object.assign(base, { pick: p.pick, side: p.side, pPush: p.pPush || 0, pAdj: p.pAdj, grade: p.grade, book: p.book || null, displayOdds: p.displayOdds || null, reason: p.reason || "" });
     if (isFiniteVal(p.midLine)) Object.assign(leg, { midLine: p.midLine, midPick: p.midPick, midEdge: p.midEdge, bufferSteps: p.bufferSteps, bufferVersion: p.bufferVersion });
     return leg;
   });

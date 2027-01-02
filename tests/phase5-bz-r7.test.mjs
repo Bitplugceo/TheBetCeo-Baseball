@@ -1,5 +1,6 @@
 /* Phase 5 cross-engine fixes, baseball issues 223-259 (the ones present here). Made-up data only. */
 import fs from "node:fs";
+const read = (f) => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8");
 const retired = (f) => { try { return /^\/\* Retired/.test(fs.readFileSync(new URL("../" + f, import.meta.url), "utf8")); } catch (_e) { return true; } }; /* a retired stub holds no code: the push tool cannot delete a file */
 import { createRequire } from "node:module";
 const need = createRequire(import.meta.url);
@@ -31,8 +32,8 @@ ok(idx.includes("deleted: () => bzDelOut()") && idx.includes("!have.has(x.sig)")
 ok(idx.includes("catch (_e) { /* no active worker yet"), "226 push show falls through to page Notification");
 ok(idx.includes("return reg.showNotification("), "226 auto-parlay done: rejection reaches the fallback catch");
 
-/* SportyBet booking route deleted (owner, 1 Jan 2027): Bangbet code only */
-ok(retired("worker/book.js"), "241/242 worker/book.js deleted, no SportyBet booking");
+/* SportyBet booking direct (owner, 2 Jan 2027): catalogue IDs, odds display only */
+ok(!retired("worker/book.js") && /orders\/share/.test(read("worker/book.js")), "241/242 worker/book.js books SportyBet directly");
 
 /* locked-notes check */
 const { check, markdown } = await import("../tools/locked-notes.mjs");

@@ -54,7 +54,7 @@ function renderRows(table, rows, lg, nameA, nameB, L) {
     const td4 = document.createElement("td"); td4.className = isNo ? "conf-none" : "conf-" + String(p.grade || "").toLowerCase(); td4.textContent = isNo ? "NaN" : TableView.shown(p.grade); row.appendChild(td4);
     const td5 = document.createElement("td"); td5.className = isNo ? "pred-noplay" : sided ? (p.side === "UNDER" ? "pred-away" : "pred-home") : p.side === "UNDER" ? "pred-under" : "pred-over"; td5.style.whiteSpace = "nowrap"; td5.style.fontSize = "11px"; if (isNo) td5.style.opacity = "0.85";
     const wrap = document.createElement("div"); wrap.style.display = "inline-block"; const sp = document.createElement("span");
-    sp.textContent = isNo ? "NO PLAY ⓘ" : bzTableText({ marketKey: p.marketKey, pick: p.pick, homeTeam: nameA, awayTeam: nameB });
+    sp.textContent = isNo ? "NO PLAY ⓘ" : bzTableText({ marketKey: p.marketKey, pick: p.pick, homeTeam: nameA, awayTeam: nameB }) + (Number(p.displayOdds) > 1 ? " @ " + Number(p.displayOdds).toFixed(2) : "");
     p.isLock = p === lock; if (p.isLock && !isNo) { sp.appendChild(document.createTextNode(" ")); const lk = document.createElement("span"); lk.className = "lock"; lk.textContent = "🔒"; sp.appendChild(lk); }
     const det = explainDetails(p, L, nameA, nameB); det.open = false; TableView.toggle(sp, det);
     wrap.appendChild(sp); wrap.appendChild(det); td5.appendChild(wrap); td5.title = p.reason; row.appendChild(td5);

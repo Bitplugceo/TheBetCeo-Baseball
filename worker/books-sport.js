@@ -1,4 +1,5 @@
-/* Design (owner, 1 Jan 2027): Bangbet lines only; SportyBet is a cached market catalogue check only.
+/* Design (owner, 2 Jan 2027): SportyBet catalogue only: its lines, its IDs, its booking code.
+   Odds are display only and never decide a pick.
    The numbers are the shared Sportradar ones, extra innings counted unless it says otherwise:
      256 run line    258 total    260, 261 runs of the home and away team    276 total of the first five innings.
    The winner (251) is never read and never played. */
@@ -12,5 +13,5 @@ export const NAMES = { 258: "Total (incl. extra innings)", 276: "Innings 1 to 5 
 export const SPORT_NAME = "Baseball", PART_WORD = "inning";
 /* the usual markets; the first five innings are shown by few */
 export const FULL = 5, FEW = ["276"];
-/* where the app asks its server for games and lines, read by tools/lines-check.mjs. No odds/price/fair chance is ever sent. */
+/* where the app asks its server for games and lines, read by tools/lines-check.mjs. Odds ride along for display only; no fair chance is sent. */
 export const APP = { list: "/sporty/bz/list", one: "/sporty/bz/event?id=", fair: false };

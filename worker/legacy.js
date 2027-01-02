@@ -3,8 +3,7 @@
    tests/locked-inputs.test.mjs fails, and the worker is not deployed, when it is changed. */
 import { sbJson, gateStatus, gateMode, GAP_MS } from "./gate.js";
 import { getJson, putJson, hasStore, PREFIX } from "./store.js";
-import { bookEvents, bookEvent } from "./book-list.js";
-import { booksHealth, booksMeta } from "./books.js";
+import { cleanSelections, bookSelections, bookingLookup } from "./book.js";
 import { BZ_LEAGUES, LEAGUE_BY_KEY, loadFinals, loadSched, matchGame, lastGames, leagueNumbers, headToHead, espnState, validFinal } from "./espn.js";
 
 export const LEGACY_BUILD = "bz-routes-1.0.0";
@@ -27,20 +26,26 @@ export function leagueOf(t, ev) {
   return c ? leagueOfName(c.name, c.tournament && c.tournament.name) : null;
 }
 
-/* Design (owner, 1 Jan 2027): SportyBet is a cached market-level catalogue only. Its prices are read
-   transiently here only to mark the most balanced line of each market as the main one (favourite 1);
-   odds, paid and fair chance are stripped and never stored or sent. Lines the page predicts on are
-   Bangbet's (book-list.js); this copy only says which markets SportyBet lists for the game. */
+/* Design (owner, 2 Jan 2027, baseball only): Diana books SportyBet directly, so the lines are
+   SportyBet's own catalogue: played markets only (winner never), the most balanced line of each
+   market marked as the main one (favourite 1). The catalogue IDs (event, market, specifier,
+   outcome) are what the booking code is made from. Odds are kept for display only: they never
+   decide a pick, are never stored with a pick and never enter a calculation; probability, paid
+   and fair chance are stripped. A market SportyBet does not list, or a stale/absent catalogue,
+   is NO PLAY for that market only. */
 export function linesOnly(markets) {
+  const played = new Set(LIST_MARKETS.split(","));
+  const rows = (Array.isArray(markets) ? markets : []).filter((m) => m && played.has(String(m.id)));
   const best = {}, own = {}, P = (o) => Number(o && o.odds);
-  markets.forEach((m) => { if (m && Number(m.favourite) === 1) own[String(m.id)] = true; });
-  markets.forEach((m, i) => {
-    const [a, b] = (m && m.outcomes) || []; if (!(P(a) > 1 && P(b) > 1)) return;
+  rows.forEach((m) => { if (Number(m.favourite) === 1) own[String(m.id)] = true; });
+  rows.forEach((m, i) => {
+    const [a, b] = m.outcomes || []; if (!(P(a) > 1 && P(b) > 1)) return;
     const d = Math.abs(1 / P(a) - 1 / P(b)), k = String(m.id); if (!best[k] || d < best[k].d - 1e-9) best[k] = { d, i };
   });
-  return markets.map((m, i) => {
-    const k = String(m && m.id), o = Object.assign({}, m); if (best[k] && !own[k]) o.favourite = best[k].i === i ? 1 : 0;
-    if (Array.isArray(m && m.outcomes)) o.outcomes = m.outcomes.map((x) => { const y = Object.assign({}, x); delete y.odds; delete y.probability; delete y.paid; delete y.fair; return y; });
+  return rows.map((m, i) => {
+    const k = String(m.id), o = Object.assign({}, m, { book: "sportybet", sporty: true });
+    if (best[k] && !own[k]) o.favourite = best[k].i === i ? 1 : 0;
+    if (Array.isArray(m.outcomes)) o.outcomes = m.outcomes.map((x) => { const y = Object.assign({}, x); delete y.probability; delete y.paid; delete y.fair; if (!(Number(y.odds) > 1)) delete y.odds; return y; });
     return o;
   });
 }
@@ -113,8 +118,11 @@ export function tagEspn(events, games) {
 const listText = (L, events, at, tid) => JSON.stringify({ id: tid || "", key: L.key, name: L.name.split(" - ").slice(1).join(" - "), categoryName: L.name.split(" - ")[0], at, events });
 export async function writeLists(env, snap) {
   const now = Date.now(), by = snapshotByLeague(snap, now), res = {};
-  /* the games with Bangbet lines and the SportyBet market catalogue, joined (book-list.js) */
-  const joined = await bookEvents(env.BZ_BUCKET, Object.values(by).flat(), leagueOfName, now);
+  /* the games as SportyBet's catalogue lists them: its lines and IDs are the only ones */
+  const joined = {}; for (const L of BZ_LEAGUES) joined[L.key] = (by[L.key] || []).map((ev) => Object.assign({}, ev, {
+    src: "sportybet", lead: "SportyBet", sportyKnown: true, sportyAt: Number(ev.checkedAt) || null,
+    sportyMarkets: [...new Set((ev.markets || []).map((m) => String(m.id)))],
+  }));
   for (const L of BZ_LEAGUES) {
     const games = (await loadSched(env, L.key)).concat(await loadFinals(env, L.key));
     const evs = joined[L.key] || [];
@@ -161,7 +169,7 @@ export async function legacyCron(env, when, espnStep, onPage) {
   if (!hasStore(env)) return { skipped: "no_r2_binding" };
   const now = when || Date.now(), out = {};
   if (espnStep) { try { out.espn = await espnStep(env, now); } catch (e) { out.espn = { error: String(e && e.message || e) }; } }
-  /* the lists are written in every run: Bangbet's lines are newer than SportyBet's catalogue page */
+  /* the lists are written in every run from the SportyBet catalogue copy that is held */
   try { const s0 = (await getJson(env, K.snap, null)).value; out.lists = await writeLists(env, s0 && s0.v === 2 ? s0 : null); } catch (e) { out.lists = { error: String(e && e.message || e) }; }
   const g = await gateStatus(env);
   if (now < (g.pausedUntil || 0)) return Object.assign(out, { skipped: "gate_paused", until: g.pausedUntil });
@@ -199,14 +207,8 @@ async function eventRoute(url, env) {
     let o = null; try { o = JSON.parse(t); } catch (_e) { continue; }
     const ev = (o.events || []).find((e) => want.has(String(e.eventId)) || String(e.gameId) === id);
     if (!ev) continue;
-    if (!(Number(ev.estimateStartTime) > Date.now())) return jres({ ok: true, data: ev, checkedAt: ev.checkedAt || o.at, source: "stored-list" });
-    /* a game that is opened is asked for at this moment; when that breaks, the stored lines count */
-    try {
-      const now = Date.now(), snap = (await getJson(env, K.snap, null)).value, own = (snapshotByLeague(snap, now)[ev.lk] || []).find((e) => String(e.eventId) === String(ev.eventId));
-      const got = await bookEvent(env.BZ_BUCKET, ev, own || null, now, url.searchParams.get("fresh") === "1");
-      if (got.markets.length || !(ev.markets || []).length) return jres({ ok: true, data: got, checkedAt: got.checkedAt || now, source: "bangbet-lines" });
-    } catch (e) { console.log("lines of one game", String(e && e.message || e)); }
-    return jres({ ok: true, data: ev, checkedAt: ev.checkedAt || o.at, source: "stored-list" });
+    /* the stored SportyBet catalogue copy is the line source; no other bookmaker is asked */
+    return jres({ ok: true, data: ev, checkedAt: ev.checkedAt || o.at, source: "sportybet-catalogue" });
   }
   return jres({ ok: false, error: "event_not_in_snapshot", message: "This match is not in the worker's fixture list (it may have started, or it appeared after the last refresh)." }, 404);
 }
@@ -249,12 +251,20 @@ async function healthRoute(env, build) {
   }
   return jres({ ok: true, build, routes: LEGACY_BUILD, sport: SPORT, markets: LIST_MARKETS, store: hasStore(env), gate: Object.assign({ mode: gateMode(env), baseGapMin: GAP_MS / 60e3 }, await gateStatus(env)), caps: s.caps,
     snapshot: snap ? { at: snap.at, totalNum: snap.totalNum, nPages: snap.nPages, pagesHeld: Object.keys(snap.pages || {}).length, upcoming: byLg ? Object.fromEntries(BZ_LEAGUES.map((L) => [L.name, byLg[L.key].length])) : null, tournaments: snap.tids, otherTournaments: snap.other, sample: snap.sample || null } : null,
-    espn, books: booksHealth(await booksMeta({ BRAIN_BUCKET: env.BZ_BUCKET }), Date.now()), jobs: (s.jobs || []).slice(0, 12) });
+    espn, catalogue: "sportybet", jobs: (s.jobs || []).slice(0, 12) });
 }
 export async function legacyRoute(request, env, ctx, build) {
   const url = new URL(request.url), p = url.pathname;
   if (p === "/bz/health") return healthRoute(env, build);
-  /* owner, 1 Jan 2027: booking is a Bangbet code only, made on the page; there is no SportyBet booking route */
+  /* owner, 2 Jan 2027: Diana books SportyBet directly; the code is made from catalogue IDs */
+  if (p === "/sporty/book" || p === "/sporty/booking") {
+    if (!hasStore(env)) return jres({ ok: false, error: "no_r2_binding" }, 503);
+    if (p === "/sporty/booking") { if (request.method !== "GET") return jres({ ok: false, error: "method_not_allowed" }, 405); const r = await bookingLookup(env, url.searchParams.get("code")); const st = r.status; delete r.status; return jres(r, st); }
+    if (request.method !== "POST") return jres({ ok: false, error: "method_not_allowed" }, 405);
+    let body = null; try { body = await request.json(); } catch (_e) {}
+    const c = cleanSelections(body && body.selections); if (c.error) return jres({ ok: false, error: c.error }, 400);
+    const r = await bookSelections(env, c.selections); const st = r.status; delete r.status; return jres(r, st);
+  }
   if (!["/sporty/bz/list", "/sporty/bz/event", "/bz/history", "/bz/h2h", "/bz/finals"].includes(p)) return null;
   if (!hasStore(env)) return jres({ ok: false, error: "no_r2_binding" }, 503);
   if (p === "/sporty/bz/list") return listRoute(url, env);

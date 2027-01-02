@@ -1,8 +1,8 @@
-/* Bangbet moved lines (owner, 1 Jan 2027): no SportyBet booking run, no price gate.
+/* SportyBet moved lines (owner, 2 Jan 2027): booking run from catalogue IDs, no price gate.
    What remains: other lines of now, shift by our own number, moved names. */
 import { createRequire } from "node:module"; const S = createRequire(import.meta.url)("../shared/slip-book.js");
 let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) pass++; else { fail++; console.log("  FAIL " + n + " — " + JSON.stringify(x)); } };
-ok("no SportyBet run / price gate", !("run" in S) && !("worth" in S) && !("paying" in S) && S.LIMIT === 50);
+ok("SportyBet run, no price gate", typeof S.run === "function" && !("worth" in S) && !("paying" in S) && S.LIMIT === 50);
 const bk = (l) => ({ eventId: "sr:match:1", marketId: "258", specifier: "total=" + l, outcomeId: "12" });
 const row = (l, o, u, x) => Object.assign({ id: "258", specifier: "total=" + l, status: 0, outcomes: [{ id: "12", odds: o, isActive: 1 }, { id: "13", odds: u, isActive: 1 }] }, x);
 const M = [row(8.5, 1.8, 1.95), row(9.5, 1.9, 1.88), row(10.5, 2, 1.75), row(9, 1.89, 1.89), Object.assign(row(4.5, 1.9, 1.9), { id: "260" })];

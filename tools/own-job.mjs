@@ -1,4 +1,4 @@
-/* Design (owner, 1 Jan 2027): the engine's own baseball predictions at Bangbet lines, played or not, judged by win/loss only. No price, EV, money or shadow price. bz/v1/seasons/own.json.gz: the table of the Learning page.   CF_TOKEN=... R2_BUCKET=... node tools/own-job.mjs [--write] */
+/* Design (owner, 1 Jan 2027): the engine's own baseball predictions at SportyBet catalogue main lines, played or not, judged by win/loss only. Odds display only, no EV, money or shadow price. bz/v1/seasons/own.json.gz: the table of the Learning page.   CF_TOKEN=... R2_BUCKET=... node tools/own-job.mjs [--write] */
 import { fileURLToPath } from "url"; import path from "path"; import { createRequire } from "module"; const require = createRequire(import.meta.url), F = require("../shared/bz-formula.js");
 import { openStore } from "./r2-store.mjs"; import { SEASONS } from "./season-store.mjs"; import { table, score } from "./honest-core.mjs";
 export const LEARN = "bz/v1/learn/", OWN_KEY = SEASONS + "own.json.gz", LG = { mlb: "MLB" };

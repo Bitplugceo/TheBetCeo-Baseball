@@ -1,17 +1,15 @@
 /* PART of index.html. */
 /* Main line only, SportyBet market only (owner, 1 Jan 2027, LOCKED #56).
-   SportyBet market check (owner decisions 1 Jan 2027): lines come from Bangbet
-   only. Before a market is predicted, the cached SportyBet catalogue is checked
-   at MARKET level only: if SportyBet does not list that market for this game,
-   or the catalogue is stale/absent, that market alone is NO PLAY (the rest of
-   the game still plays). The exact SportyBet line is never required and no
-   SportyBet price is read. The catalogue is the existing snapshot read, cached
-   in the worker; no extra SportyBet calls are made for this check. Winner is
-   never played even when listed. */
+   SportyBet catalogue direct (owner, 2 Jan 2027, LOCKED #57): lines and booking
+   selections are SportyBet's own catalogue IDs, main line/market only; Diana
+   books SportyBet directly, no conversion. Odds are display only: they never
+   decide a pick and are never stored with a pick. A market SportyBet does not
+   list, or a stale/absent catalogue, is NO PLAY for that market only, checked
+   on every prediction. Winner is never played even when listed. */
 const BZ_SPORTY_FIRST = (() => {
   const STALE_MS = 90 * 60000;
-  /* catalogue from already-read joined markets: sporty===true marks a market
-     SportyBet lists (worker/book-list.js). No flags at all = unknown/absent. */
+  /* catalogue from already-read SportyBet markets: sporty===true marks a market
+     SportyBet lists. No flags at all = unknown/absent. */
   function catalogue(markets, at) {
     const listed = new Set();
     let known = false;
@@ -40,7 +38,7 @@ const BZ_SPORTY_FIRST = (() => {
     (rows || []).forEach((row) => { if (!row || !row.marketKey) return;
       const okMarket = !stale && playableKey(row.marketKey) && cat.offersMarket(row.marketKey);
       row.bookable = okMarket;
-      row.bookableLabel = okMarket ? "Market listed on SportyBet" : stale ? "SportyBet list not verified" : "Market not listed on SportyBet";
+      row.bookableLabel = okMarket ? "SportyBet catalogue main line" : stale ? "SportyBet list not verified" : "Market not listed on SportyBet";
       if (!okMarket && row.pick && row.pick !== "NO PLAY") {
         row.blockedPick = row.blockedPick || row.pick;
         row.pick = "NO PLAY"; row.grade = "NaN"; row.book = null;

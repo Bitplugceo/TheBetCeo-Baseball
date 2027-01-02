@@ -1,4 +1,4 @@
-/* Design (owner, 1 Jan 2027): do Bangbet lines and the SportyBet market catalogue come to the app? Counts only: no line, no price and no pick. Only our own server is asked, never a bookmaker. */
+/* Design (owner, 1 Jan 2027): do SportyBet catalogue lines come to the app? Counts only: no line, no price and no pick. Only our own server is asked, never a bookmaker. */
 import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url"; import { APP, MARKETS } from "../worker/books-sport.js";
 const num = (v) => (/(\d{1,12})$/.exec(String(v == null ? "" : v)) || [])[1] || "", part = (spec) => (/(?:^|[|&])[a-z]+nr=(\d)/.exec(String(spec || "")) || [])[1] || "", lineIn = (spec) => { const m = /(?:^|[|&])(?:total|hcp)=(-?[\d.]+)/.exec(String(spec || "")); return m ? Number(m[1]) : null; }, mid = (l) => (l.length ? [...l].sort((a, b) => a - b)[l.length >> 1] : null);
 /* tennis packs its list: a line is [box, line, market, specifier, first side, open, second side, open, main, ...] and the event says whose it is (src, lb), when it was read (la, lm) and what the others show (ot) */

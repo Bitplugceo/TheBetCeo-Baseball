@@ -1,7 +1,7 @@
 /* PART of index.html. */
 /* Batch 1 correctness: MLB only; ratings/GLM are labelled history priors exempt
    from last-5 gate/display; SportyBet market-level check; unknown/stale = NO
-   PLAY that market; Bangbet line freshness; verified orientation. No odds or
+   PLAY that market; SportyBet line freshness; verified orientation. No odds or
    price in any decision (owner, 1 Jan 2027). */
 const BZBatch1 = (() => {
   const FRESH_MS = 90 * 60000;
@@ -15,7 +15,7 @@ const BZBatch1 = (() => {
     const universe = [];
     cat.markets.forEach((market) => universe.push({ market }));
     return { cat, universe, known: cat.known,
-      fillAllowed: (market, line, book) => book === "bangbet" && BZ_SPORTY_FIRST.fillAllowed(cat, market),
+      fillAllowed: (market, line, book) => book === "sportybet" && BZ_SPORTY_FIRST.fillAllowed(cat, market),
       f5RunLineListed: cat.offersMarket("h1hcp") };
   }
   function freshness(quoteAt, now) {
@@ -44,7 +44,7 @@ const BZBatch1 = (() => {
     if (!s.ok && row.pick !== "NO PLAY") { row.blockedPick = row.pick; row.pick = "NO PLAY"; row.grade = "NaN"; row.reason = s.why; }
     const f = freshness(row.quoteAt || (opts && opts.quoteAt), opts && opts.now);
     row.freshness = f;
-    if (row.quoteAt && !f.ok && row.pick !== "NO PLAY") { row.blockedPick = row.pick; row.pick = "NO PLAY"; row.grade = "NaN"; row.reason = "No pick: Bangbet " + f.why + "."; }
+    if (row.quoteAt && !f.ok && row.pick !== "NO PLAY") { row.blockedPick = row.pick; row.pick = "NO PLAY"; row.grade = "NaN"; row.reason = "No pick: SportyBet " + f.why + "."; }
     return row;
   }
   return { scope, ratingsLabel, catalogueFirst, freshness, verified, isQuarter, applyRow, FRESH_MS };

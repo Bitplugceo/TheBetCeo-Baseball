@@ -4,8 +4,9 @@
    bookmaker's markets do. A game is two numbers: the runs of both teams together (t) and the home side less the away side (d). They start from the
    bookmaker's own lines and chances, and our number moves them only as far as past games have shown that our difference to him is real. From the two
    numbers come the chances of every score, and from those the chance of every line of every market.
-   Owner decision 1 Jan 2027: no odds or price in any decision. The projection is our ratings number alone; a Bangbet line is only
-   compared with it. Odds may identify which line is the main line (worker, transient) and go in the Bangbet booking payload, nothing else. */
+   Owner decisions 1/2 Jan 2027: no odds or price in any decision; odds are display only. The projection is our ratings
+   number alone; the SportyBet catalogue main line is only compared with it. Odds may identify which line is the main
+   line and are shown beside the pick, nothing else: never stored with a pick, never sent in the booking payload. */
 (function (root, factory) {
   var api = factory();
   if (typeof module === "object" && module && module.exports) module.exports = api; else root.BZFormula = api;

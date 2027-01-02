@@ -24,7 +24,7 @@ function updateMultiHint() {
   try { var can = preflightLegs(sel).candidates; ok = can.length; free = can.filter(function (v) { return !usedAlready(v); }).length; } catch (_e) { ok = cnt; free = cnt; }
   sel.forEach(function (g) { if (usedAlready(g)) used++; });
   var codesN = Math.ceil(ok / n);
-  if (multiMode === "split") h.textContent = cnt + " game" + (cnt === 1 ? "" : "s") + " in the slip" + (ok !== cnt ? " (" + ok + " bookable)" : "") + " → about " + codesN + " code" + (codesN === 1 ? "" : "s") + " of " + n + ". Split by start time. Games Bangbet no longer offers are skipped and the next valid ones fill each code; one that Bangbet refuses at the booking itself is left out, and that code then has fewer games. Each code is a Bangbet code, ready to convert to SportyBet.";
+  if (multiMode === "split") h.textContent = cnt + " game" + (cnt === 1 ? "" : "s") + " in the slip" + (ok !== cnt ? " (" + ok + " bookable)" : "") + " → about " + codesN + " code" + (codesN === 1 ? "" : "s") + " of " + n + ". Split by start time. Games SportyBet no longer offers are skipped and the next valid ones fill each code; one that SportyBet refuses at the booking itself is left out, and that code then has fewer games. Each code is a SportyBet booking code, ready to book on SportyBet directly.";
   else if (multiMode === "rand") h.textContent = "Picks " + n + " random games from the slip (" + cnt + (ok !== cnt ? ", " + ok + " bookable" : "") + "). " + used + " game" + (used === 1 ? "" : "s") + " already used in earlier random codes are excluded until you tap Clear random." + (free < n ? " Only " + free + " left to pick from." : "");
   else h.textContent = "";
 }

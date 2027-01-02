@@ -1,18 +1,51 @@
 /* === SLIP-BOOK BEGIN === */
-/* Design (owner, 1 Jan 2027, baseball): booking is a Bangbet code only (slip-bangbet.js), at most 50 legs.
-   No odds/price decides anything: what remains is reading Bangbet's lines of now and whether a pick whose
-   line has moved still holds by our own number, form and meetings reach. Odds are read transiently only to
-   identify the main line (closest to even) and go no further. */
+/* Design (owner, 2 Jan 2027, baseball only): Diana books SportyBet directly. The code is made from
+   the SportyBet catalogue IDs of the pick, main line/market only, at most 50 legs. Odds are display
+   only: they never decide a pick, are never stored with a pick and never enter a calculation; the
+   main line is the catalogue line whose two sides stand closest to even. A refused leg may move
+   only to the exact pick line or the main line of now, and only while our own number, form and
+   meetings reach still back it. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory(); else root.SlipBook = factory();
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
   var LIMIT = 50;
+  var MAX = 20, KEEP_MS = 30 * 6e4, bad = new Map(), WHY = "SportyBet does not take this selection now", LATE = "not checked in time, tap Book again",
+    LIMIT = 50, FULL = "one code holds at most " + LIMIT + " games. Use Split into codes; nothing was sent";
+  /* did SportyBet say no to a selection? Not when it asked for a pause, when nobody answered or when the engine is locked. */
+  function refused(js, status) {
+    if (!js || js.ok === true) return false; if (js.error === "no_sportybet_id") return true;
+    if (js.bizCode == null || Number(js.bizCode) === 19411 || Number(js.bizCode) === 10000 || status === 429) return false;
+    var stop = /^(rate_limited|auth_required|stake_limit|locked)$/;
+    return !stop.test(String(js.reason || "")) && !stop.test(String(js.error || ""));
+  }
+  function no(message, js, status) { var e = new Error(say(js, status) || message); e.refused = refused(js, status); return e; }
+  /* the server's reason in plain words, the same in every engine: who stopped the booking and when it goes on */
+  function say(js, status) {
+    if (!js || js.ok === true) return ""; var e = String(js.error || ""), r = String(js.reason || ""), s = Number(js.retryAfter), at = Number(js.retryAt) || Date.parse(js.retryAt) || (s > 0 ? Date.now() + s * 1e3 : 0);
+    var when = at > Date.now() ? " after " + new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : " in a minute";
+    if (e === "locked") return "PIN required: unlock the engine, then book again";
+    if (/_must_be_1_to_/.test(e)) return FULL;
+    if (/^(gate_)?cap$/.test(r) || /request ceiling/.test(String(js.detail || js.message || ""))) return "the engine's own daily limit for SportyBet is reached; booking works again after midnight UTC. Nothing was sent";
+    if (/^(gate_)?busy$/.test(r)) return "many SportyBet requests are waiting; try again" + when + ". Nothing was sent";
+    if (r === "auth_required" || e === "auth_required") return "SportyBet did not let the engine in for this slip. No code was made";
+    if (r === "stake_limit" || e === "stake_limit") return "SportyBet does not take this slip because of its stake limit. No code was made";
+    return e === "rate_limited" ? "SportyBet asked us to slow down; try again" + when + ". No code was made" : "";
+  }
+  /* what is shown to the owner: never a bare code like some_code */
+  function why(js, status) {
+    var t = say(js, status); if (t) return t; var l = js ? [js.message, js.reason, js.error] : [], i, w;
+    for (i = 0; i < l.length; i++) { w = typeof l[i] === "string" ? l[i].trim() : ""; if (w && !/^[a-z0-9]+(_[a-z0-9]+)*$/.test(w)) return w; }
+    for (i = 1; i < l.length; i++) { w = typeof l[i] === "string" ? l[i].trim() : ""; if (w) return "the slip was not booked (" + w.replace(/_/g, " ") + ")"; }
+    return "the server answered " + status + ", no code was made";
+  }
+  /* the page stopped waiting: the server may have made the code all the same */
+  function noAnswer(e) { return e && e.refused !== true && (e.name === "AbortError" || /abort|timed out/i.test(String(e.message || ""))) ? new Error("the server did not answer in time, so it is not known whether a code was made") : e; }
   /* === the line has moved === */
   var LINE = /((?:^|[|&;,\s])(?:total|hcp|handicap)\s*=\s*)([+-]?\d+(?:\.\d+)?)/i;
   function lineIn(spec) { var m = LINE.exec(String(spec || "")); return m ? Number(m[2]) : NaN; }
   function bare(spec) { return String(spec || "").replace(/&/g, "|").replace(/\s+/g, "").replace(LINE, "$1#").toLowerCase().split("|").map(function (x) { return x.replace(/=0+(?=\d)/, "="); }).filter(Boolean).sort().join("|"); /* other order, blanks or a leading 0: the same market */ }
-  function on(o) { var shut = function (v) { return v === false || String(v) === "0" || String(v).toLowerCase() === "false"; }; return !!o && (!("odds" in o) /* the server of that engine looks at the price itself and sends none */ || Number(o.odds) > 1) && !shut(o.isActive) && !shut(o.active) && !shut(o.open) && (o.status == null || Number(o.status) === 0); }
+  function on(o) { var shut = function (v) { return v === false || String(v) === "0" || String(v).toLowerCase() === "false"; }; return !!o && (o.odds == null /* odds are display only; a missing one closes nothing */ || Number(o.odds) > 1) && !shut(o.isActive) && !shut(o.active) && !shut(o.open) && (o.status == null || Number(o.status) === 0); }
   /* the other lines the bookmaker offers now for the same market and side: x = { book, markets: [{ id, specifier, status, suspended, favourite, cbMain, outcomes: [{ id, odds, … }] }],
      want: the line of the pick when the saved selection stands on an older one }. Main line only: the line of the pick first, then the main line of now, and no alternate line. Never a line that is closed or that
      belongs to another market, and a whole number for a pick on a .5 line only when no .5 line is offered. Returns [{ book, line, from }] */
@@ -34,6 +67,7 @@
       return (Math.abs(q.line - want) < 1e-9) - (Math.abs(p.line - want) < 1e-9) || Math.abs(p.line - main.line) - Math.abs(q.line - main.line) || Math.abs(p.line - from) - Math.abs(q.line - from);
     }).map(function (r) { return { line: r.line, from: from, book: { eventId: k.eventId, marketId: k.marketId, specifier: String(r.m.specifier).replace(/&/g, "|"), outcomeId: k.outcomeId } }; });
   }
+  function idOf(v) { return String(v == null ? "" : v).trim().replace(/^sr:match:/i, ""); }
   function keyOf(v) { var k = v && v.book || {}; return [String(k.eventId == null ? "" : k.eventId).replace(/^sr:match:/i, ""), k.marketId, bare(k.specifier).replace("#", String(lineIn(k.specifier))), k.outcomeId].join("|"); }
   function turnedOf(b, from) { var was = Number(b.line), p = b.providerLine; return p != null && p !== "" ? Math.abs(Number(p) - was) > 1e-9 : Math.abs(from + was) < Math.abs(from - was); }
   /* the win chance of a pick on another line, out of the engine's own number and the chance it had: the farther the number stands from the line, the surer it is. On an easier line the old chance is the least it is worth;
@@ -68,6 +102,51 @@
   }
   /* what was changed, for the text under the code */
   function moved(legs, name) { return (legs || []).filter(function (v) { return v && v.game && v.game.best && v.game.best.movedFrom; }).map(function (v) { return name(v) + ": " + v.game.best.movedFrom + " → " + v.game.best.pick + (v.game.best.back ? " (money back when it lands exactly on it)" : ""); }); }
-  return { keyOf: keyOf, chanceOn: chanceOn, lines: lines, shift: shift, others: others, moved: moved, LIMIT: LIMIT };
+  /* list: [{ book, … }]; o = { send(part) -> the code or { code, dropped: [{ eventId }] }, name(v), sure(v): SportyBet's own line was read, others(v): the same game on its other lines, say(text) }
+     Returns { code, legs: the booked ones, out: the names of the others with the reason }. Throws what send threw when nothing could be booked. */
+  async function run(list, o) {
+    var now = Date.now(), out = [], tries = 0, best = null, first = null, leave = function (v, why) { out.push(o.name(v) + " (" + why + ")"); };
+    bad.forEach(function (t, k) { if (t < now) bad.delete(k); });
+    var others = function (v) { var l = []; try { l = o.others && o.others(v) || []; } catch (_o) {} l = l.filter(function (x) { return !bad.has(keyOf(x)); }); var own = function (x) { return !!(o.sure && o.sure(x)); }; return l.filter(own).concat(l.filter(function (x) { return !own(x); })); }; /* the lines SportyBet shows itself come first */
+    var legs = list.map(function (v) { if (!bad.has(keyOf(v))) return v; var x = others(v)[0]; if (!x) leave(v, WHY); return x; }).filter(Boolean);
+    if (!legs.length) { var none = new Error("SportyBet does not take any of these selections now"); none.out = out; throw none; }
+    if (legs.length > LIMIT) throw new Error(FULL + " (this slip has " + legs.length + ")");
+    var ask = async function (part) {
+      tries++; if (tries > 1 && o.say) o.say("SportyBet refused a game in this slip. Looking for it: " + tries + " of at most " + MAX + "…");
+      try { var r = await o.send(part), code = r && typeof r === "object" ? r.code : r; if (typeof code !== "string" && !(typeof code === "number" && isFinite(code)) || !String(code).trim()) throw new Error("the server made no code"); best = { code: String(code).trim(), legs: part, dropped: r && Array.isArray(r.dropped) ? r.dropped : [] }; return true; }
+      catch (e) { if (!e || e.refused !== true) throw noAnswer(e); first = first || e; return false; }
+    };
+    if (!await ask(legs)) {
+      var not = function (l) { return function (v) { return l.indexOf(v) < 0; }; }, sure = legs.filter(function (v) { return !!(o.sure && o.sure(v)); }), found = [], good = [], late = false;
+      legs = sure.concat(legs.filter(not(sure)));
+      try {
+        for (var rest = legs, cut = sure.length; rest.length && !late;) {
+          /* part holds a leg that is refused; good are those SportyBet has taken together */
+          var part = rest.filter(not(good));
+          while (part.length > 1 && !late) {
+            if (tries >= MAX) { late = true; break; }
+            var n = cut && cut < part.length ? cut : Math.ceil(part.length / 2), some = part.slice(0, n); cut = 0;
+            if (await ask(good.concat(some))) { good = good.concat(some); part = part.slice(n); } else part = some;
+          }
+          if (late) break;
+          var one = part[0], next = others(one), to = null; bad.set(keyOf(one), Date.now() + KEEP_MS);
+          /* the line has moved: the same game on another line of now */
+          for (var i = 0; i < next.length && !to && tries < MAX; i++) { if (bad.has(keyOf(next[i]))) continue; if (await ask(good.concat([next[i]]))) to = next[i]; else bad.set(keyOf(next[i]), Date.now() + KEEP_MS); }
+          found.push(one); if (!to) leave(one, next.every(function (x) { return bad.has(keyOf(x)); }) ? WHY : LATE); /* every open line was asked for, or the questions were used up */
+          rest = rest.filter(not(found)); if (to) { good = good.concat([to]); rest = good.concat(rest.filter(not(good))); legs = legs.filter(not(found)).concat([to]); }
+          if (!rest.length || rest.length === good.length) break;
+          if (tries >= MAX) { late = true; break; }
+          /* most slips hold one such leg only: all the others together */
+          if (await ask(rest)) break;
+        }
+      } catch (e) { if (!best) throw e; }
+      if (best) legs.filter(not(found)).filter(not(best.legs)).forEach(function (v) { leave(v, LATE); });
+      else { first.out = out; throw first; }
+    }
+    /* a game the server left out because it knows no SportyBet number for it is not on the code */
+    var gone = {}; best.dropped.forEach(function (d) { var n = idOf(d && d.eventId); if (n) gone[n] = 1; });
+    return { code: best.code, tries: tries, out: out, legs: best.legs.filter(function (v) { if (!gone[idOf(v.book && v.book.eventId)]) return true; leave(v, "SportyBet has no number for this game yet"); return false; }) };
+  }
+  return { keyOf: keyOf, chanceOn: chanceOn, lines: lines, shift: shift, others: others, moved: moved, run: run, refused: refused, why: why, no: no, LIMIT: LIMIT };
 });
 /* === SLIP-BOOK END === */

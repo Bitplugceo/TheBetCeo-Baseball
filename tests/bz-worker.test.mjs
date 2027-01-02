@@ -94,7 +94,7 @@ ok(smp.mlb && smp.mlb.markets.length === 3 && /1714/.test(smp.mlb.markets[1].out
 /* 6. legacyCron end to end with a fake SportyBet behind the gate: one request, lists written and tagged */
 _resetLocalGate();
 globalThis.__TN_GATE_GAP_MS = 0;
-{ const ms = snap.pages[1].events[0].markets, txt = JSON.stringify(snap.pages); ok(!txt.includes("\"fair\"") && !txt.includes("\"paid\"") && !txt.includes("\"odds\""), "no fair chance, paid or odds kept in the SportyBet catalogue snapshot"); }
+{ const ms = snap.pages[1].events[0].markets, txt = JSON.stringify(snap.pages); ok(!txt.includes("\"fair\"") && !txt.includes("\"paid\"") && txt.includes("\"odds\""), "odds kept display only, no fair chance or paid in the SportyBet catalogue snapshot"); }
 const env2 = { BZ_BUCKET: memBucket(), TEST_LOCAL_GATE: 1 };
 env2.BZ_BUCKET.m.set("bz/v1/espn/mlb/sched.json", { body: JSON.stringify([schedRow]), etag: "s" });
 const realFetch = globalThis.fetch; let sb = 0;
@@ -118,7 +118,7 @@ const call = async (e, path) => { const r = await W.fetch(new Request("https://b
 let r = await call(env2, "/sporty/bz/list?league=mlb");
 ok(r.status === 200 && r.body.ok && r.body.data.tournaments.length === 1 && r.body.data.tournaments[0].key === "mlb" && r.body.data.tournaments[0].events[0].espn.id === "401873300", "list route: MLB fixtures with their ESPN game");
 r = await call(env2, "/sporty/bz/event?id=sr:match:61301");
-ok(r.status === 200 && r.body.data.homeTeamName === "Colorado Rockies" && Array.isArray(r.body.data.markets) && r.body.data.sportyKnown === true && Array.isArray(r.body.data.sportyMarkets), "event route: one fixture, Bangbet markets plus SportyBet catalogue flags");
+ok(r.status === 200 && r.body.data.homeTeamName === "Colorado Rockies" && Array.isArray(r.body.data.markets) && r.body.data.sportyKnown === true && Array.isArray(r.body.data.sportyMarkets), "event route: one fixture, SportyBet catalogue markets and flags");
 r = await call(env2, "/sporty/bz/event?id=sr:match:404");
 ok(r.status === 404 && r.body.error === "event_not_in_snapshot", "unknown event: 404, nothing made up");
 /* history: build a small league of finals */
