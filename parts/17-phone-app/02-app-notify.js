@@ -2,7 +2,7 @@
 /* Design: Notifications also arrive with the app closed; the bell sits before the gold title of the debug page. */
 (function () {
   "use strict";
-  var P = "bz", NAME = "Baseball", W = "https://thebetceo-baseball.dianatiaseca6.workers.dev";
+  var P = "bz", NAME = "⚾ Baseball", W = "https://thebetceo-baseball.dianatiaseca6.workers.dev";
   var KEY = P.toUpperCase() + "_NOTIFY_V1", SUBKEY = P.toUpperCase() + "_PUSH_SUB_V2";
   function cfg() { var o = null; try { o = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (_e) {} return Object.assign({ settled: true, ap: true }, o && typeof o === "object" && !Array.isArray(o) ? o : {}); }
   function saveCfg(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (_e) {} }
@@ -75,14 +75,17 @@
     try {
       if (push.on) { seen = null; owed = {}; return; }
       Object.keys(owed).forEach(pay);
-      var cur = {}, first = seen === null;
+      var cur = {}, first = seen === null, news = [];
       picks().forEach(function (p) {
         if (!p || p.lean) return;
         var k = keyOf(p), st = statusOf(p); cur[k] = st;
-        if (!first && seen[k] === "pending" && /^(win|loss|push)$/.test(st)) tell(k, (st === "win" ? "✅ WIN" : st === "loss" ? "❌ LOSS" : "➖ PUSH") + " · " + pickLabel(p), matchLabel(p));
-        else if (!first && /^(win|loss|push)$/.test(String(seen[k])) && /^(win|loss|push)$/.test(st) && seen[k] !== st && !/manual|^$/i.test(String(p.settledBy || p.settlementSource || ""))) tell(k, "Corrected: " + (st === "win" ? "✅ WIN" : st === "loss" ? "❌ LOSS" : "➖ PUSH") + " · " + pickLabel(p), matchLabel(p) + " · the final score changed an early result");
+        if (!first && seen[k] === "pending" && /^(win|loss|push)$/.test(st)) news.push({ k: k, title: NAME + " · " + (st === "win" ? "✅ WIN" : st === "loss" ? "❌ LOSS" : "➖ PUSH") + " · " + pickLabel(p), body: matchLabel(p) });
+        else if (!first && /^(win|loss|push)$/.test(String(seen[k])) && /^(win|loss|push)$/.test(st) && seen[k] !== st && !/manual|^$/i.test(String(p.settledBy || p.settlementSource || ""))) news.push({ k: k, title: "Corrected: " + NAME + " · " + (st === "win" ? "✅ WIN" : st === "loss" ? "❌ LOSS" : "➖ PUSH") + " · " + pickLabel(p), body: matchLabel(p) + " · the final score changed an early result" });
       });
       seen = cur;
+      /* no flood in the app either: everything that settled since the last look is ONE message */
+      if (news.length === 1) tell(news[0].k, news[0].title, news[0].body);
+      else if (news.length > 1) tell("batch-" + news.map(function (n) { return n.k; }).join(","), NAME + " · " + news.length + " settled", news.slice(0, 5).map(function (n) { return n.title.replace(NAME + " · ", "") + (n.body ? " · " + n.body : ""); }).join("\n") + (news.length > 5 ? "\n… and " + (news.length - 5) + " more in Tracked Picks" : ""));
     } catch (_e) {}
   }
   setInterval(settledWatch, 30000); setTimeout(function () { settledWatch(); }, 4000);

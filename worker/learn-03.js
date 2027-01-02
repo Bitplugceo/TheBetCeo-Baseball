@@ -22,7 +22,8 @@ export async function leagueTrustPass(env, now) {
   if (prev && mv && prev.mv !== mv) prev = { leagues: {}, log: Object.keys(prev.leagues || {}).filter((lg) => ["paused", "probation"].includes(prev.leagues[lg].state)).map((lg) => ({ at: now, lg, from: prev.leagues[lg].state, to: "new", why: "new formula: the record starts again" })).concat(prev.log || []) };
   const next = Object.assign(evaluateLeagues(rows, prev, now), { mv: mv || prev && prev.mv || "", config: configLab(labRows(all)) });
   await putJson(env, "learn/league-trust.json", next);
-  return { rows: rows.length, counts: next.counts, changes: next.log.filter((x) => x.at === now).length };
+  const changes = next.log.filter((x) => x.at === now).map((x) => ({ lg: x.lg, from: x.from, to: x.to, why: x.why, at: x.at }));
+  return { rows: rows.length, counts: next.counts, changes: changes.length, changed: changes, leagues: next.leagues };
 }
 export async function leagueTrustGet(env) {
   const got = await getJson(env, "learn/league-trust.json", null), d = got.value; if (got.unreadable) return { ok: false, error: "store_corrupt" };

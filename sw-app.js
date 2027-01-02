@@ -72,7 +72,12 @@ async function openFile(e, u) {
 }
 self.addEventListener("install", (e) => {
   self.skipWaiting();
-  e.waitUntil((async () => { const u = new URL(SCOPE_PATH, self.location.href); if (!await savedCopy(u)) await newest(u, null); })().catch(() => undefined));
+  /* offline shell (owner, 2 Jan 2027): the page AND its name/icon files are laid ready at install,
+     each on its own, so the app opens offline with its own ⚾ name even if one file failed */
+  e.waitUntil((async () => {
+    const files = ["", "manifest.json", "icons/app-192.png", "icons/app-512.png", "apple-touch-icon.png"];
+    for (const f of files) { const u = new URL(SCOPE_PATH + f, self.location.href); if (!await savedCopy(u)) await newest(u, null).catch(() => undefined); }
+  })().catch(() => undefined));
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
@@ -112,8 +117,10 @@ self.addEventListener("message", (e) => {
   }
 });
 self.addEventListener("push", (e) => {
-  let d = {}; try { d = e.data ? e.data.json() : {}; if (!d || typeof d !== "object") d = { body: d == null ? "" : String(d) }; } catch (_e) { d = { title: "Baseball", body: e.data ? e.data.text() : "" }; }
-  e.waitUntil(self.registration.showNotification(String(d.title || "Baseball"), { body: String(d.body || ""), tag: String(d.tag || "push"), icon: "icons/app-192.png" }) /* some phones refuse the extra parts: a plain message always appears */ .catch(() => self.registration.showNotification(String(d.title || "TheBetCeo"), { body: String(d.body || "") })));
+  let d = {}; try { d = e.data ? e.data.json() : {}; if (!d || typeof d !== "object") d = { body: d == null ? "" : String(d) }; } catch (_e) { d = { title: "⚾ Baseball", body: e.data ? e.data.text() : "" }; }
+  /* own name first (owner, 2 Jan 2027): under basketball's address the phone may name the host app */
+  let title = String(d.title || "⚾ Baseball"); if (!/baseball/i.test(title)) title = "⚾ Baseball · " + title;
+  e.waitUntil(self.registration.showNotification(title, { body: String(d.body || ""), tag: String(d.tag || "bz-push"), icon: "icons/app-192.png", badge: "icons/app-192.png" }) /* some phones refuse the extra parts: a plain message always appears */ .catch(() => self.registration.showNotification(title, { body: String(d.body || "") })));
 });
 /* Design (as in the owner's VCF app): the iPhone gave the app a new address for its messages, or took the old one away. The server is told at once, with the app closed: the old address and its secret show that it is the same phone. No PIN is kept here */
 async function renewPush(e) {

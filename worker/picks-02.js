@@ -52,7 +52,7 @@ export async function settlePicks(env, now) {
       let told = [], voids = 0;
       const kept = await update(env, key(user, d), { rows: {} }, (cur) => {
         let n = 0; told = []; voids = 0;
-        got.forEach((v, sig) => { const r = cur.rows && cur.rows[sig]; if (r && r.p) { delete r.p.priceReceipt; delete r.p.receipt; delete r.p.receiptHash; } if (!r || r.status !== "pending" || r.p.off === true) return; if (v.of && !(v.of.marketKey === r.p.marketKey && v.of.side === r.p.side && Number(v.of.line) === Number(r.p.line))) return; /* the result of the old line never goes to a pick that was moved meanwhile */ r.status = v.status; r.actual = v.actual; if (v.score) r.score = v.score; else delete r.score; r.settled = now; if (v.why) r.why = v.why; n++; told.push(pushItemOf(r.p, v.status, v.actual)); if (v.status === "void") voids++; });
+        got.forEach((v, sig) => { const r = cur.rows && cur.rows[sig]; if (r && r.p) { delete r.p.priceReceipt; delete r.p.receipt; delete r.p.receiptHash; } if (!r || r.status !== "pending" || r.p.off === true) return; if (v.of && !(v.of.marketKey === r.p.marketKey && v.of.side === r.p.side && Number(v.of.line) === Number(r.p.line))) return; /* the result of the old line never goes to a pick that was moved meanwhile */ r.status = v.status; r.actual = v.actual; if (v.score) r.score = v.score; else delete r.score; r.settled = now; if (v.why) r.why = v.why; n++; told.push(pushItemOf(r.p, v.status, v.actual, r.sig)); if (v.status === "void") voids++; });
         return n ? cur : false;
       });
       if (kept) { out.notify.push(...told); out.void += voids; out.settled += told.length - voids; }

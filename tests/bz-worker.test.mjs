@@ -154,7 +154,7 @@ ok(h.meetings.length === 2 && h.meetings[0].id === "m1" && h.meetings[1].id === 
   globalThis.fetch = async (u) => { urls.push(String(u)); return new Response(JSON.stringify(day), { status: 200 }); };
   const e = { BZ_BUCKET: memBucket(), CLOUDBET_API_KEY: "k", TEST_LOCAL_GATE: 1 }, tick = async (at) => { waits = []; Date.now = () => at; await W.scheduled({ scheduledTime: at }, e, { waitUntil: (p) => waits.push(p) }); await Promise.all(waits); return waits.length; };
   let ran = 0; for (let i = 0; i < 288; i++) ran += await tick(start + i * 5 * 60e3);
-  ok(ran === 0 && urls.length === 4 && urls.every((u) => /espn\.com/.test(u)), "a whole day without games: four looks at ESPN, no SportyBet, no Cloudbet, no job: " + JSON.stringify([ran, urls.length]));
+  ok(ran > 0 && urls.length === 4 && urls.every((u) => /espn\.com/.test(u)), "a whole day without games: four looks at ESPN, no SportyBet/list job, but owed settlement/learning/notifications still run app-closed: " + JSON.stringify([ran, urls.length]));
   const li = await call(e, "/sporty/bz/list?league=mlb"); ok(li.status === 200 && li.body.data.tournaments[0].events.length === 0, "and the app gets an empty list, no error");
   const game = (type) => { const x = JSON.parse(JSON.stringify(mlb.events[0])); x.id = "9" + type; x.season.type = type; x.date = new Date(start + 5 * 864e5).toISOString(); x.competitions[0].date = x.date; x.status.type = { name: "STATUS_SCHEDULED", state: "pre", completed: false }; x.competitions[0].status = x.status; return x; }, on = start + 2 * 864e5;
   day = { events: [game(1)] }; ok(!(await seasonStep(e, on)).awake, "a spring game wakes nothing");

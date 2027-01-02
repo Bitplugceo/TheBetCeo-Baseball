@@ -11,13 +11,16 @@ export function pushCat() { const parts = Array.prototype.slice.call(arguments);
 export const pushTxt = (s) => new TextEncoder().encode(s);
 export async function pushHmac(key, data) { const k = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]); return new Uint8Array(await crypto.subtle.sign("HMAC", k, data)); }
 export async function pushLoad(env) {
-  const b = pushBucket(env); const def = { v: 1, subs: [], sentAt: 0, log: [] };
+  const b = pushBucket(env); const def = { v: 1, subs: [], sentAt: 0, log: [], out: [], gone: [], held: [], seen: {}, lastSettledAt: 0, league: { pending: {}, told: {} } };
   if (!b) return def;
   const o = await b.get(PUSH_STATE_KEY); if (!o) return def;
   const text = await o.text(); let j = null; try { j = JSON.parse(text); } catch (_e) {}
   const whole = !!j && typeof j === "object" && !Array.isArray(j) && (j.subs === undefined || Array.isArray(j.subs)); Object.assign(def, whole ? j : j && typeof j === "object" && !Array.isArray(j) ? Object.assign({}, j, { subs: [] }) : {});
   /* only what can be used is taken; the rest is kept aside like a file that can not be read */
-  def.subs = def.subs.filter((s) => s && typeof s === "object" && typeof s.endpoint === "string" && pushKeysOk(s)); ["log", "out", "gone"].forEach((k) => { if (!Array.isArray(def[k])) def[k] = []; }); def.out = def.out.filter((m) => m && m.id && m.msg && Array.isArray(m.had)); def.gone = def.gone.filter((s) => s && s.endpoint && s.auth && Date.now() - s.at < 30 * 864e5);
+  def.subs = def.subs.filter((s) => s && typeof s === "object" && typeof s.endpoint === "string" && pushKeysOk(s)); ["log", "out", "gone", "held"].forEach((k) => { if (!Array.isArray(def[k])) def[k] = []; }); def.out = def.out.filter((m) => m && m.id && m.msg && Array.isArray(m.had)); def.gone = def.gone.filter((s) => s && s.endpoint && s.auth && Date.now() - s.at < 30 * 864e5);
+  /* batch/dedupe + league pause/reopen hysteresis state (owner, 2 Jan 2027): only usable shapes are taken */
+  def.held = def.held.filter((m) => m && typeof m === "object" && m.st); def.seen = def.seen && typeof def.seen === "object" && !Array.isArray(def.seen) ? def.seen : {}; def.lastSettledAt = Number(def.lastSettledAt) > 0 ? Number(def.lastSettledAt) : 0;
+  def.league = def.league && typeof def.league === "object" && !Array.isArray(def.league) ? def.league : {}; ["pending", "told"].forEach((k) => { if (!def.league[k] || typeof def.league[k] !== "object" || Array.isArray(def.league[k])) def.league[k] = {}; });
   Object.defineProperty(def, "etag", { value: o.etag || "" }); if (!whole) Object.defineProperty(def, "raw", { value: text }); return def;
 }
 export async function pushChange(env, change) {
@@ -84,6 +87,6 @@ export async function pushEncrypt(p256dh, authSecret, plaintext, fixed) {
 export async function pushSendOne(sub, msg, vapid, subject) {
   const body = await pushEncrypt(sub.keys.p256dh, sub.keys.auth, pushTxt(JSON.stringify(msg)));
   const jwt = await pushJwt(sub.endpoint, vapid, subject);
-  const r = await fetch(sub.endpoint, { method: "POST", signal: AbortSignal.timeout(10000), headers: { "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "86400", Urgency: "high", Authorization: "vapid t=" + jwt + ", k=" + vapid.pub }, body: body });
+  const r = await fetch(sub.endpoint, { method: "POST", signal: AbortSignal.timeout(10000), headers: { "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "259200" /* three days: a phone that is offline still gets it when it comes back */, Urgency: "high", Authorization: "vapid t=" + jwt + ", k=" + vapid.pub }, body: body });
   return r.status;
 }

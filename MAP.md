@@ -176,7 +176,7 @@ The big files `index.html` are joined from the parts by `node tools/build.mjs`; 
 |---|---|---|---|---|---|
 | 95 | `parts/17-phone-app/01-refresh-fab.js` | 94 | clamp, vw, vh, place, saved, save, wait, refreshToNewest and 2 more | 150, 153, 161 | open |
 | 96 | `parts/17-phone-app/02-app-notify-02.js` | 31 | appNotifyPanel | 94, 97, 144, 149, 161 | open |
-| 97 | `parts/17-phone-app/02-app-notify.js` | 101 | cfg, saveCfg, txt, perm, swReg, show, api, keyBytes and 13 more | 37, 61, 76, 96, 147, 156, 159 | open |
+| 97 | `parts/17-phone-app/02-app-notify.js` | 104 | cfg, saveCfg, txt, perm, swReg, show, api, keyBytes and 13 more | 37, 61, 76, 96, 147, 156, 159 | open |
 | 98 | `parts/17-phone-app/03-app-fullbleed.js` | 32 | solid, bgOf, overlayAt, check, soon, start | 150 | open |
 | 99 | `parts/17-phone-app/04-refresh-on-open-02.js` | 15 | __refreshOnOpen | 100 | open |
 | 100 | `parts/17-phone-app/04-refresh-on-open.js` | 101 | touched, busy, held, offer, typing, reloadOnce, askWorker, check | 59, 85, 99, 147, 149, 153, 208 | open |
@@ -265,7 +265,7 @@ The big files `index.html` are joined from the parts by `node tools/build.mjs`; 
 | 168 | `worker/books-03.js` | 2 |  |  | open |
 | 169 | `worker/books-sport.js` | 17 | OU, PREFIX, AHEAD_H, MARKETS, NAMES, SPORT_NAME, FULL, APP | 212 | open |
 | 170 | `worker/books.js` | 2 |  |  | open |
-| 171 | `worker/bz-worker-01.js` | 98 | ownPagesOnly, ratingsRoute, BZ_LOCK, BZ_PUSH_CFG, BUILD, CORS, json, OWN_PAGE and 3 more | 172, 173, 177, 178, 184, 185, 187, 190, 194, 195 | open |
+| 171 | `worker/bz-worker-01.js` | 138 | ownPagesOnly, cronSlot, claimOwed, releaseOwed, ratingsRoute, BZ_LOCK, BZ_PUSH_CFG, BUILD and 8 more | 172, 173, 177, 178, 184, 185, 187, 190, 194, 195 | open |
 | 172 | `worker/bz-worker-02.js` | 21 | appMirrorRoute | 171, 173 | open |
 | 173 | `worker/bz-worker.js` | 5 |  | 171, 172 | open |
 | 174 | `worker/config-lab.js` | 14 | configLab, LAB, range, ruleName | 183 | open |
@@ -277,7 +277,7 @@ The big files `index.html` are joined from the parts by `node tools/build.mjs`; 
 | 180 | `worker/league-trust.js` | 73 | wilson, tally, leagueStats, evaluateLeagues, leaguePaused, LEAGUE_TRUST_RULES, R, r3 | 183 | open |
 | 181 | `worker/learn-01.js` | 94 | cleanDq, cleanFinal, cleanLearnRow, learnPost, savedPredictions, playedLine, settleLearn, DAY and 5 more | 182, 183, 184, 196, 197 | open |
 | 182 | `worker/learn-02.js` | 102 | winScore, scoreAt, pairedGain, erfc, tuneOne, oneEach, playingVersion, tuneThresholds and 4 more | 181, 183, 184, 196, 197 | open |
-| 183 | `worker/learn-03.js` | 30 | labRows, leagueTrustPass, leagueTrustGet, LAB_NAME | 174, 180, 181, 182, 184, 197 | open |
+| 183 | `worker/learn-03.js` | 31 | labRows, leagueTrustPass, leagueTrustGet, LAB_NAME | 174, 180, 181, 182, 184, 197 | open |
 | 184 | `worker/learn.js` | 5 |  | 171, 181, 182, 183, 188 | open |
 | 185 | `worker/legacy.js` 🔒 | 275 | leagueOfName, leagueOf, linesOnly, compactUpcoming, getText, putText, pageSizeFor, learnPageSize and 35 more | 165, 171, 178, 179, 197 | open |
 | 186 | `worker/lines-sport.js` | 4 | PREFIX | 187 | open |
@@ -285,8 +285,8 @@ The big files `index.html` are joined from the parts by `node tools/build.mjs`; 
 | 188 | `worker/picks-01.js` | 98 | userOf, sbIdOf, cleanPick, movedOf, picksDelete, byHand, picksPost, DAY and 4 more | 184, 189, 190, 196, 197 | open |
 | 189 | `worker/picks-02.js` | 62 | picksGet, settlePicks, goneNow, newerPick, newestOf | 188, 190, 194, 196, 197 | open |
 | 190 | `worker/picks.js` | 4 |  | 171, 188, 189 | open |
-| 191 | `worker/push-01.js` | 89 | pushBucket, pushB64u, pushUnb64u, pushCat, pushHmac, pushLoad, pushChange, pushKeysOk and 11 more | 192, 193, 194 | open |
-| 192 | `worker/push-02.js` | 77 | pushSendAll, pushSettledMessage, pushSettled, pushOut, pushRetry, pushCleanSub, pushRenew, PUSH_ICON and 1 more | 191, 193, 194 | open |
+| 191 | `worker/push-01.js` | 92 | pushBucket, pushB64u, pushUnb64u, pushCat, pushHmac, pushLoad, pushChange, pushKeysOk and 11 more | 192, 193, 194 | open |
+| 192 | `worker/push-02.js` | 159 | pushSendAll, pushDedupeItems, pushSettledMessage, pushEnqueue, pushSettled, pushLeagueMessage, pushLeague, pushOut and 8 more | 191, 193, 194 | open |
 | 193 | `worker/push-03.js` | 42 | pushRoute, pushItemOf | 191, 192, 194 | open |
 | 194 | `worker/push.js` | 5 |  | 171, 189, 191, 192, 193 | open |
 | 195 | `worker/season.js` | 14 | seasonStep, KEY, LOOK_AWAKE | 171, 178, 197 | open |
@@ -299,7 +299,7 @@ The big files `index.html` are joined from the parts by `node tools/build.mjs`; 
 
 | No. | File | Lines | What stands in it | Works with | Audit |
 |---|---|---|---|---|---|
-| 200 | `sw-app.js` | 143 | mine, relPath, keyOf, timed, savedCopy, isHome, sameBytes, roomLeft and 15 more |  | open |
+| 200 | `sw-app.js` | 150 | mine, relPath, keyOf, timed, savedCopy, isHome, sameBytes, roomLeft and 15 more |  | open |
 
 ## 23. Jobs and tools that run on GitHub
 
@@ -354,7 +354,7 @@ The big files `index.html` are joined from the parts by `node tools/build.mjs`; 
 | 242 | `.github/workflows/deploy-bz-worker.yml` | 160 |  | 205 | open |
 | 243 | `.github/workflows/locked-inputs.yml` | 19 |  | 205 | open |
 | 244 | `.github/workflows/shadow-run.yml` | 113 |  | 205, 207, 210, 229, 236, 237 | open |
-| 245 | `.github/workflows/tests.yml` | 204 |  | 205 | open |
+| 245 | `.github/workflows/tests.yml` | 205 |  | 205 | open |
 
 ## The paths between the files
 
